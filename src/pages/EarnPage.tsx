@@ -17,16 +17,16 @@ export const EarnPage: React.FC = () => {
     totalCommissionUsd: number;
     levels: { 1: any[]; 2: any[]; 3: any[] };
   }>({
-    referralLink: 'https://t.me/teslaFarmbot?start=84789',
-    totalReferrals: 3,
-    totalCommissionTokens: 2165,
-    totalCommissionUsd: 0.2165,
+    referralLink: `https://t.me/teslaFarmbot?start=${typeof window !== 'undefined' && window.Telegram?.WebApp?.initDataUnsafe?.user?.id ? window.Telegram.WebApp.initDataUnsafe.user.id : '84789'}`,
+    totalReferrals: typeof window !== 'undefined' && window.Telegram?.WebApp?.initDataUnsafe?.user?.id ? 0 : 3,
+    totalCommissionTokens: typeof window !== 'undefined' && window.Telegram?.WebApp?.initDataUnsafe?.user?.id ? 0 : 2165,
+    totalCommissionUsd: typeof window !== 'undefined' && window.Telegram?.WebApp?.initDataUnsafe?.user?.id ? 0 : 0.2165,
     levels: {
-      1: [
+      1: typeof window !== 'undefined' && window.Telegram?.WebApp?.initDataUnsafe?.user?.id ? [] : [
         { id: '1', name: 'VAHEED VAHEED', commissionEarnedTokens: 1515, commissionEarnedUsd: 0.1515 },
         { id: '2', name: 'CryptoWhale_TON', commissionEarnedTokens: 450, commissionEarnedUsd: 0.0450 },
       ],
-      2: [
+      2: typeof window !== 'undefined' && window.Telegram?.WebApp?.initDataUnsafe?.user?.id ? [] : [
         { id: '3', name: 'Alex Miner', commissionEarnedTokens: 200, commissionEarnedUsd: 0.0200 },
       ],
       3: [],
@@ -34,7 +34,7 @@ export const EarnPage: React.FC = () => {
   });
 
   useEffect(() => {
-    api.getReferrals('84789').then((data) => {
+    api.getReferrals().then((data) => {
       if (data) setReferralData(data);
     }).catch(() => {});
   }, []);

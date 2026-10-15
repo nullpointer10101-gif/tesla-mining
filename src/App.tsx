@@ -27,24 +27,25 @@ export const App: React.FC = () => {
     setTab(tab);
   };
 
-  // User State matching AI Lab Screenshots:
-  // Default values from user's screenshot: $0.1519 USD, 265.94757 Tokens, 55 915 Power
-  const [usdBalance, setUsdBalance] = useState<number>(0.1519);
-  const [tokens, setTokens] = useState<number>(265.94757);
-  const [power, setPower] = useState<number>(55915);
+  // User State:
+  // If user opens inside real Telegram, initialize with 0 fresh balance and 10,000 starter power
+  const isRealTg = Boolean(typeof window !== 'undefined' && window.Telegram?.WebApp?.initDataUnsafe?.user?.id);
+  const [usdBalance, setUsdBalance] = useState<number>(isRealTg ? 0.0 : 0.1519);
+  const [tokens, setTokens] = useState<number>(isRealTg ? 0.0 : 265.94757);
+  const [power, setPower] = useState<number>(isRealTg ? 10000 : 55915);
   const [isAgentActive, setIsAgentActive] = useState<boolean>(true);
-  const [agentExpiresAt, setAgentExpiresAt] = useState<number>(Date.now() + (5 * 3600 * 1000 + 45 * 60 * 1000));
+  const [agentExpiresAt, setAgentExpiresAt] = useState<number>(Date.now() + (6 * 3600 * 1000));
   const [totalDepositedUsd, setTotalDepositedUsd] = useState<number>(0);
   const [totalReinvestedUsd, setTotalReinvestedUsd] = useState<number>(0);
 
-  // Fetch live state from backend
+  // Fetch live state from backend for the active Telegram user
   const refreshUserData = useCallback(async () => {
     try {
-      const data = await api.getUser('84789');
+      const data = await api.getUser();
       if (data) {
-        setUsdBalance(data.usdBalance ?? 0.1519);
-        setTokens(data.totalTokens ?? data.tokens ?? 265.94757);
-        setPower(data.power ?? 55915);
+        setUsdBalance(data.usdBalance ?? (isRealTg ? 0.0 : 0.1519));
+        setTokens(data.totalTokens ?? data.tokens ?? (isRealTg ? 0.0 : 265.94757));
+        setPower(data.power ?? (isRealTg ? 10000 : 55915));
         setIsAgentActive(Boolean(data.isAgentActive));
         setTotalDepositedUsd(data.totalDepositedUsd ?? 0);
         setTotalReinvestedUsd(data.totalReinvestedUsd ?? 0);
@@ -55,7 +56,7 @@ export const App: React.FC = () => {
     } catch (e) {
       console.warn('Backend sync error:', e);
     }
-  }, []);
+  }, [isRealTg]);
 
   useEffect(() => {
     refreshUserData();
@@ -66,7 +67,7 @@ export const App: React.FC = () => {
 
   const handleStartAgent = async () => {
     try {
-      const res = await api.startAgent('84789');
+      const res = await api.startAgent();
       setIsAgentActive(true);
       if (res?.agentExpiresAt) {
         setAgentExpiresAt(res.agentExpiresAt);

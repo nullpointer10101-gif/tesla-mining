@@ -83,3 +83,6 @@ export const triggerHaptic = (
   }
 };
 
+export const getActiveTelegramId = (): string => {
+  return String(TelegramService.getUser()?.id || '84789');
+};

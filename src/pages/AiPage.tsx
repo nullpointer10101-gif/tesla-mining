@@ -100,7 +100,7 @@ export const AiPage: React.FC<AiPageProps> = ({
 
     try {
       setIsSelling(true);
-      await api.sellTokens('84789', prevTokens);
+      await api.sellTokens(undefined, prevTokens);
       onSuccess();
     } catch (e: any) {
       // Rollback on failure

@@ -5,6 +5,7 @@ import confetti from 'canvas-confetti';
 import { api } from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
 import { triggerHaptic } from '../utils/telegram';
+import { getActiveTelegramId } from '../services/telegram';
 
 interface PayoutPageProps {
   usdBalance: number;
@@ -18,6 +19,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   onSuccess,
 }) => {
   const { t } = useLanguage();
+  const activeTelegramId = getActiveTelegramId();
   const [activeMode, setActiveMode] = useState<'payout' | 'deposit'>('payout');
   const [selectedNetwork, setSelectedNetwork] = useState<string | null>(null);
   const [withdrawAddress, setWithdrawAddress] = useState('');
@@ -141,7 +143,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
     try {
       setIsProcessing(true);
-      const res = await api.reinvest('84789', reinvestAmount);
+      const res = await api.reinvest(activeTelegramId, reinvestAmount);
       triggerHaptic('success');
       confetti({ particleCount: 55, spread: 65, origin: { y: 0.6 } });
       toast.success(res.message || 'Reinvested successfully with +5% bonus!');
@@ -171,7 +173,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   const handleVerifyDeposit = async (networkId: string) => {
     try {
       setIsProcessing(true);
-      const res = await api.verifyDeposit('84789', networkId, depositAmount, txHashInput);
+      const res = await api.verifyDeposit(activeTelegramId, networkId, depositAmount, txHashInput);
       triggerHaptic('success');
       confetti({ particleCount: 60, spread: 75, origin: { y: 0.6 } });
       toast.success(res.message || `Deposit of $${depositAmount.toFixed(2)} USD verified & credited!`);
@@ -189,7 +191,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   const handleSimulateDeposit = async (networkId: string) => {
     try {
       setIsProcessing(true);
-      const res = await api.simulateDeposit('84789', networkId, depositAmount);
+      const res = await api.simulateDeposit(activeTelegramId, networkId, depositAmount);
       triggerHaptic('success');
       confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
       toast.success(`Deposit of $${depositAmount.toFixed(2)} USD credited!`);
@@ -222,7 +224,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
     try {
       setIsProcessing(true);
-      const res = await api.requestPayout('84789', networkId, withdrawAddress, withdrawAmount);
+      const res = await api.requestPayout(activeTelegramId, networkId, withdrawAddress, withdrawAmount);
       triggerHaptic('success');
       toast.success(res.message || 'Withdrawal request submitted!');
       setSelectedNetwork(null);
@@ -453,10 +455,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                         </div>
                         <div className="flex items-center justify-between mt-1 gap-2">
                           <span className="font-mono text-xs font-black text-white select-all">
-                            84789
+                            {activeTelegramId}
                           </span>
                           <button
-                            onClick={() => handleCopyAddress('84789')}
+                            onClick={() => handleCopyAddress(activeTelegramId)}
                             className="px-2 py-1 rounded-lg bg-[#141e38] text-xs font-bold text-cyan-300 hover:bg-[#1d2a4e] shrink-0"
                           >
                             Copy Memo
@@ -470,7 +472,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                       {net.id === 'GRAM' && (
                         <button
                           onClick={() => {
-                            window.open(`ton://transfer/${net.address}?text=84789`, '_blank');
+                            window.open(`ton://transfer/${net.address}?text=${activeTelegramId}`, '_blank');
                           }}
                           className="w-full py-2.5 rounded-xl font-black text-white text-xs tracking-wide uppercase transition-all duration-150 cursor-pointer border border-cyan-400/40 active:scale-[0.98] flex items-center justify-center gap-1.5"
                           style={{

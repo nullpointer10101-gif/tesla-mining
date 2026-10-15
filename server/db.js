@@ -248,23 +248,24 @@ export function getUser(telegramId) {
   const id = String(telegramId || '84789');
   if (!db.users[id]) {
     const now = Date.now();
+    const isMock = id === '84789';
     db.users[id] = {
       telegramId: id,
       username: `user_${id}`,
-      fullName: `Agent #${id.slice(-4)}`,
-      usdBalance: 0.1519,
-      tokens: 268.77293,
-      power: 55915,
+      fullName: `Miner #${id.slice(-4)}`,
+      usdBalance: isMock ? 0.1519 : 0.0,
+      tokens: isMock ? 268.77293 : 0.0,
+      power: isMock ? 55915 : 10000, // 10,000 starter power (free miner)
       isAgentActive: true,
-      agentStartedAt: now - (15 * 60 * 1000),
-      agentExpiresAt: now + (AILAB_MATH.SESSION_DURATION_MS - 15 * 60 * 1000),
+      agentStartedAt: now,
+      agentExpiresAt: now + AILAB_MATH.SESSION_DURATION_MS,
       lastHarvestAt: now,
-      totalDepositedUsd: 5.59,
+      totalDepositedUsd: 0.0,
       totalWithdrawnUsd: 0.0,
       totalReinvestedUsd: 0.0,
       referralCode: id,
       referredBy: null,
-      createdAt: now - (7 * 86400 * 1000),
+      createdAt: now,
     };
     saveDb(db.users[id]);
   } else {

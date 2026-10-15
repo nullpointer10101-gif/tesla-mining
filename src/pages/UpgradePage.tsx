@@ -56,7 +56,7 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
 
     try {
       setIsSubmitting(true);
-      const res = await api.buyPower('84789', usdAmount);
+      const res = await api.buyPower(undefined, usdAmount);
       triggerHaptic('success');
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
       toast.success(res.message || t.purchaseSuccess || `Purchased ${receivedPower.toLocaleString()} Power!`);
