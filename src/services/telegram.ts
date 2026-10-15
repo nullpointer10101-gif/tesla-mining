@@ -17,8 +17,8 @@ export class TelegramService {
       try {
         tg.ready();
         tg.expand();
-        if (tg.setHeaderColor) tg.setHeaderColor('#060814');
-        if (tg.setBackgroundColor) tg.setBackgroundColor('#060814');
+        if (tg.setHeaderColor) tg.setHeaderColor('#060207');
+        if (tg.setBackgroundColor) tg.setBackgroundColor('#060207');
         if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
         if (tg.enableClosingConfirmation) tg.enableClosingConfirmation();
       } catch (e) {
@@ -32,13 +32,17 @@ export class TelegramService {
     if (tg?.initDataUnsafe?.user) {
       return tg.initDataUnsafe.user;
     }
-    return {
-      id: 84789,
-      first_name: 'VAHEED',
-      last_name: 'VAHEED',
-      username: 'VaheedVaheed',
-      language_code: 'en',
-    };
+    // Try parsing initData string
+    if (tg?.initData) {
+      try {
+        const parsed = new URLSearchParams(tg.initData);
+        const userStr = parsed.get('user');
+        if (userStr) {
+          return JSON.parse(userStr);
+        }
+      } catch (e) {}
+    }
+    return null;
   }
 
   static hapticImpact(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft' = 'medium') {
@@ -83,6 +87,38 @@ export const triggerHaptic = (
   }
 };
 
+/**
+ * Returns unique Telegram user ID for the current user.
+ * 1. Checks URL query param: ?tgId=... (passed by Bot button)
+ * 2. Checks Telegram WebApp user object
+ * 3. Checks parsed initData
+ * 4. Fallback to unique local ID (never a shared mock user)
+ */
 export const getActiveTelegramId = (): string => {
-  return String(TelegramService.getUser()?.id || '84789');
+  if (typeof window !== 'undefined') {
+    // 1. Check URL query params
+    const urlParams = new URLSearchParams(window.location.search);
+    const qId = urlParams.get('tgId') || urlParams.get('id') || urlParams.get('telegramId');
+    if (qId && qId.trim().length > 0) {
+      localStorage.setItem('tesla_mining_uid', qId.trim());
+      return qId.trim();
+    }
+
+    // 2. Check window.Telegram user
+    const tgUser = TelegramService.getUser();
+    if (tgUser?.id) {
+      const realId = String(tgUser.id);
+      localStorage.setItem('tesla_mining_uid', realId);
+      return realId;
+    }
+
+    // 3. Check persistent localStorage
+    let storedId = localStorage.getItem('tesla_mining_uid');
+    if (!storedId) {
+      storedId = 'user_' + Math.floor(100000 + Math.random() * 900000);
+      localStorage.setItem('tesla_mining_uid', storedId);
+    }
+    return storedId;
+  }
+  return 'guest';
 };

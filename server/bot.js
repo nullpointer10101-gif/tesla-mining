@@ -86,6 +86,8 @@ async function sendWelcome(chatId, fromUser, refCode) {
 
 Your first tokens are waiting! 👇`;
 
+  const userAppUrl = `${BOT_CONFIG.webAppUrl}?tgId=${fromId}`;
+
   // 1. Send the scene photo with the inline "OPEN APP" button matching reference screenshot
   await tgRequest('sendPhoto', {
     chat_id: chatId,
@@ -95,7 +97,7 @@ Your first tokens are waiting! 👇`;
     reply_markup: {
       inline_keyboard: [
         [
-          { text: '⚡ OPEN APP ⚡', web_app: { url: BOT_CONFIG.webAppUrl } }
+          { text: '⚡ OPEN APP ⚡', web_app: { url: userAppUrl } }
         ]
       ]
     }
@@ -109,7 +111,7 @@ Your first tokens are waiting! 👇`;
     reply_markup: {
       keyboard: [
         [
-          { text: '⚡ Launch Tesla Mining', web_app: { url: BOT_CONFIG.webAppUrl } }
+          { text: '⚡ Launch Tesla Mining', web_app: { url: userAppUrl } }
         ],
         [
           { text: '💸 Users payouts' },
@@ -156,7 +158,7 @@ Tap below to check verified transaction receipts:`,
             { text: '💸 View Payouts Channel ➔', url: channelLink }
           ],
           [
-            { text: '⚡ Launch Tesla Mining', web_app: { url: BOT_CONFIG.webAppUrl } }
+            { text: '⚡ Launch Tesla Mining', web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${fromUser?.id || chatId}` } }
           ]
         ]
       }
@@ -180,7 +182,7 @@ Join our community below:`,
             { text: 'ℹ️ Join Info Channel ➔', url: BOT_CONFIG.infoChannelUrl }
           ],
           [
-            { text: '⚡ Launch Tesla Mining', web_app: { url: BOT_CONFIG.webAppUrl } }
+            { text: '⚡ Launch Tesla Mining', web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${fromUser?.id || chatId}` } }
           ]
         ]
       }
@@ -209,7 +211,7 @@ Tap below to open the mining app:`,
       reply_markup: {
         inline_keyboard: [
           [
-            { text: '⚡ OPEN APP ⚡', web_app: { url: BOT_CONFIG.webAppUrl } }
+            { text: '⚡ OPEN APP ⚡', web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${fromUser?.id || chatId}` } }
           ]
         ]
       }

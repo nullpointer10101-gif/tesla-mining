@@ -14,90 +14,13 @@ if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-// Initial DB template
+// Initial DB template - Clean production state (no dummy records)
 const defaultDb = {
-  users: {
-    '84789': {
-      telegramId: '84789',
-      username: 'VaheedVaheed',
-      fullName: 'VAHEED VAHEED',
-      usdBalance: 0.1519,
-      tokens: 265.94757,
-      power: 55915,
-      isAgentActive: true,
-      agentStartedAt: Date.now() - (14 * 3600 * 1000),
-      lastHarvestAt: Date.now() - (2 * 3600 * 1000),
-      totalDepositedUsd: 5.59,
-      totalWithdrawnUsd: 0.0,
-      totalReinvestedUsd: 0.0,
-      referralCode: '84789',
-      referredBy: null,
-      createdAt: Date.now() - (7 * 86400 * 1000),
-    },
-  },
-  deposits: [
-    {
-      id: 'dep_1',
-      telegramId: '84789',
-      network: 'USDT',
-      amountCrypto: '5.00',
-      amountUsd: 5.00,
-      txHash: '0x3a89f9c7e124890...',
-      status: 'CONFIRMED',
-      timestamp: Date.now() - (3 * 86400 * 1000),
-    },
-  ],
+  users: {},
+  deposits: [],
   payouts: [],
-  transactions: [
-    {
-      id: 'tx_1',
-      telegramId: '84789',
-      type: 'POWER_PURCHASE',
-      amountUsd: 3.00,
-      powerGained: 30000,
-      timestamp: Date.now() - (3 * 86400 * 1000),
-    },
-    {
-      id: 'tx_2',
-      telegramId: '84789',
-      type: 'POWER_PURCHASE',
-      amountUsd: 2.00,
-      powerGained: 20000,
-      timestamp: Date.now() - (2 * 86400 * 1000),
-    },
-  ],
-  referrals: [
-    {
-      id: 'ref_1',
-      referrerId: '84789',
-      referredId: '102938',
-      name: 'VAHEED VAHEED',
-      level: 1,
-      commissionEarnedTokens: 1515,
-      commissionEarnedUsd: 0.1515,
-      joinedAt: Date.now() - (2 * 86400 * 1000),
-    },
-    {
-      id: 'ref_2',
-      referrerId: '84789',
-      referredId: '102939',
-      name: 'CryptoWhale_TON',
-      level: 1,
-      commissionEarnedTokens: 450,
-      commissionEarnedUsd: 0.0450,
-      joinedAt: Date.now() - (1 * 86400 * 1000),
-    },
-    {
-      id: 'ref_3',
-      referrerId: '84789',
-      referredId: '102940',
-      name: 'Alex Miner',
-      level: 2,
-      commissionEarnedTokens: 200,
-      commissionEarnedUsd: 0.0200,
-      joinedAt: Date.now() - (12 * 3600 * 1000),
-    },
-  ],
+  transactions: [],
+  referrals: [],
   tasks: [
     {
       id: 'task_topup_5',
@@ -245,17 +168,16 @@ export function saveDb(targetUser = null) {
 }
 
 export function getUser(telegramId) {
-  const id = String(telegramId || '84789');
+  const id = String(telegramId || 'guest');
   if (!db.users[id]) {
     const now = Date.now();
-    const isMock = id === '84789';
     db.users[id] = {
       telegramId: id,
       username: `user_${id}`,
       fullName: `Miner #${id.slice(-4)}`,
-      usdBalance: isMock ? 0.1519 : 0.0,
-      tokens: isMock ? 268.77293 : 0.0,
-      power: isMock ? 55915 : 10000, // 10,000 starter power (free miner)
+      usdBalance: 0.0,
+      tokens: 0.0,
+      power: 100, // Strictly 100 starter power free (no bonus)
       isAgentActive: true,
       agentStartedAt: now,
       agentExpiresAt: now + AILAB_MATH.SESSION_DURATION_MS,
