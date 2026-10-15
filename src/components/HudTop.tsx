@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Settings } from 'lucide-react';
+import { Settings, Headphones } from 'lucide-react';
 import { FlagIcon } from './FlagIcon';
 import { useLanguage } from '../i18n/LanguageContext';
-import { triggerHaptic } from '../utils/telegram';
+import { triggerHaptic, TelegramService } from '../utils/telegram';
 import { sound, playFeedback } from '../services/sound';
 
 interface HudTopProps {
@@ -22,6 +22,11 @@ export const HudTop: React.FC<HudTopProps> = ({
   const handleOpenDeposit = () => {
     playFeedback('tap');
     onOpenDeposit();
+  };
+
+  const handleOpenSupport = () => {
+    playFeedback('tap');
+    TelegramService.openLink('https://t.me/TeslaCs99');
   };
 
   const handleOpenLanguage = () => {
@@ -85,8 +90,24 @@ export const HudTop: React.FC<HudTopProps> = ({
           </div>
         </button>
 
-        {/* Right: Rounded-square dark translucent buttons (Language flag + Settings gear) */}
+        {/* Right: Rounded-square dark translucent buttons (Support care + Language flag + Settings gear) */}
         <div className="flex items-center gap-2">
+          {/* Support Care Button (@TeslaCs99) */}
+          <button
+            type="button"
+            onClick={handleOpenSupport}
+            className="w-9 h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md group"
+            style={{
+              backgroundColor: 'rgba(24, 6, 14, 0.88)',
+              borderRadius: '12px',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
+            }}
+            title="Customer Support (@TeslaCs99)"
+          >
+            <Headphones className="w-4 h-4 text-slate-300 group-hover:text-cyan-400 group-hover:scale-110 transition-all duration-150" />
+          </button>
+
           {/* Flag Button */}
           <button
             type="button"
