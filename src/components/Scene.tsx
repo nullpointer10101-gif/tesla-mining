@@ -23,33 +23,33 @@ export const Scene: React.FC<SceneProps> = ({
       <div
         className="absolute pointer-events-none select-none z-0 inset-0 w-full h-full"
         style={{
-          background: 'radial-gradient(ellipse at 50% 15%, #2a050e 0%, #120307 55%, #050106 100%)',
+          background: 'radial-gradient(ellipse at 50% 10%, #300710 0%, #140308 50%, #060207 100%)',
         }}
       >
-        {/* Tesla Cosmic Red Nebula Backdrop (full coverage, seamless) */}
+        {/* Tesla Cosmic Red Nebula Backdrop (no duplicate plates) */}
         <img
           src={cosmicSpaceImg}
           alt="Tesla Cosmic Atmosphere"
-          className="w-full h-full object-cover opacity-70 mix-blend-screen pointer-events-none"
+          className="w-full h-[65%] object-cover opacity-35 mix-blend-screen pointer-events-none"
         />
 
-        {/* Ambient Red Core Glow */}
+        {/* Radial Red Core Glow */}
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
-            background: 'radial-gradient(circle at 50% 30%, rgba(239, 68, 68, 0.22) 0%, transparent 68%)',
+            background: 'radial-gradient(circle at 50% 28%, rgba(239, 68, 68, 0.25) 0%, transparent 65%)',
           }}
         />
       </div>
 
-      {/* 2. Central Non-Clickable Tesla Robot Artwork */}
-      <div className="relative z-10 w-full flex flex-col items-center justify-center shrink-0 pointer-events-none select-none my-auto">
+      {/* 2. Central Non-Clickable Tesla Orb Artwork with Orbiting Coins */}
+      <div className="relative z-10 w-full flex flex-col items-center justify-center shrink-0 pointer-events-none select-none mt-0.5">
         <NeuronCore power={power} />
       </div>
 
-      {/* 3. Dynamic Cybernetic Token Accumulator Plate */}
-      <div className="relative z-10 flex flex-col items-center text-center pb-2.5 shrink-0">
-        <p className="text-[10px] sm:text-[11px] font-cyber font-bold text-red-400/90 uppercase tracking-[0.25em] drop-shadow-[0_0_10px_rgba(239,68,68,0.7)] mb-1">
+      {/* 3. Dynamic Cybernetic Token Accumulator Plate (from 2nd Image) */}
+      <div className="relative z-10 flex flex-col items-center text-center my-auto shrink-0">
+        <p className="text-[9px] sm:text-[11px] font-cyber font-bold text-red-300/90 uppercase tracking-[0.2em] drop-shadow-sm mb-0.5">
           MINED TESLA ACCUMULATOR
         </p>
 
