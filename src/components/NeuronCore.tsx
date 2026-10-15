@@ -9,29 +9,24 @@ export interface NeuronCoreProps {
   forceTier?: 'high' | 'low' | 'auto';
 }
 
-export const NeuronCore: React.FC<NeuronCoreProps> = ({ power }) => {
+export const NeuronCore: React.FC<NeuronCoreProps> = () => {
   return (
     <div className="relative w-full flex items-center justify-center select-none pointer-events-none">
-      {/* 1. Ambient Tesla Red & Crimson Glow behind Robot Miner */}
+      {/* 1. Ambient Tesla Crimson Nebula Flare behind Miner */}
       <div
-        className="absolute w-[220px] h-[220px] sm:w-[260px] sm:h-[260px] rounded-full opacity-60 blur-[36px] pointer-events-none"
+        className="absolute w-[240px] h-[240px] sm:w-[300px] sm:h-[300px] rounded-full opacity-55 blur-[44px] pointer-events-none"
         style={{
-          background: 'radial-gradient(circle, rgba(239, 68, 68, 0.7) 0%, rgba(185, 28, 28, 0.4) 45%, rgba(56, 189, 248, 0.15) 70%, transparent 85%)',
+          background: 'radial-gradient(circle, rgba(239, 68, 68, 0.65) 0%, rgba(185, 28, 28, 0.3) 45%, transparent 75%)',
         }}
       />
 
-      {/* 2. Transparent Tesla Robot Miner Artwork */}
-      <div className="relative w-[190px] h-[175px] sm:w-[230px] sm:h-[210px] md:w-[260px] md:h-[235px] max-h-[26vh] flex items-center justify-center pointer-events-none">
+      {/* 2. Transparent Tesla Optimus Robot Miner Artwork */}
+      <div className="relative w-[215px] sm:w-[265px] md:w-[290px] aspect-[1024/936] flex items-center justify-center pointer-events-none">
         <img
           src={teslaRobotMinerImg}
           alt="Tesla Optimus Robot Miner"
-          className="w-full h-full object-contain pointer-events-none select-none drop-shadow-[0_0_25px_rgba(239,68,68,0.6)]"
+          className="w-full h-full object-contain pointer-events-none select-none drop-shadow-[0_6px_28px_rgba(239,68,68,0.55)]"
         />
-
-        {/* Crisp TH/s Badge */}
-        <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 font-cyber font-bold text-amber-300 text-[10px] sm:text-[11px] tracking-wider drop-shadow-md whitespace-nowrap bg-[#120408]/90 px-3 py-0.5 rounded-full border border-red-500/60 pointer-events-none shadow-[0_0_12px_rgba(239,68,68,0.5)]">
-          {power.toLocaleString()} TH/s
-        </div>
       </div>
     </div>
   );
