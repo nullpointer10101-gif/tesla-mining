@@ -1,0 +1,144 @@
+import React, { useState } from 'react';
+import { Settings } from 'lucide-react';
+import { FlagIcon } from './FlagIcon';
+import { useLanguage } from '../i18n/LanguageContext';
+import { triggerHaptic } from '../utils/telegram';
+
+interface HudTopProps {
+  usdBalance: number;
+  onOpenDeposit: () => void;
+  onRefresh?: () => void;
+}
+
+export const HudTop: React.FC<HudTopProps> = ({
+  usdBalance,
+  onOpenDeposit,
+}) => {
+  const { language, setIsLanguageModalOpen, t } = useLanguage();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  const handleOpenDeposit = () => {
+    triggerHaptic('selection');
+    onOpenDeposit();
+  };
+
+  const handleOpenLanguage = () => {
+    triggerHaptic('selection');
+    setIsLanguageModalOpen(true);
+  };
+
+  const handleOpenSettings = () => {
+    triggerHaptic('selection');
+    setIsSettingsOpen(true);
+  };
+
+  return (
+    <>
+      <header
+        className="w-full px-3.5 pt-2 pb-1 flex items-center justify-between z-30 relative select-none"
+        style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0.75rem))' }}
+      >
+        {/* Left: Rounded dark translucent pill with cash icon, BALANCE label, and USD value */}
+        <button
+          type="button"
+          onClick={handleOpenDeposit}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-pill hover:bg-[#200812] active:scale-95 transition-all duration-150 shadow-glossy cursor-pointer backdrop-blur-md"
+          style={{
+            backgroundColor: 'rgba(24, 6, 14, 0.88)',
+            borderRadius: '14px',
+            border: '1px solid rgba(239, 68, 68, 0.35)',
+            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
+          }}
+        >
+          {/* Small Cash / Coin Icon */}
+          <div
+            className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(239,68,68,0.5)]"
+            style={{
+              background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+              borderRadius: '9999px',
+            }}
+          >
+            <span className="text-white font-black font-game text-sm leading-none">$</span>
+          </div>
+
+          {/* Amount Display */}
+          <div className="flex flex-col items-start leading-tight">
+            <span className="text-[9px] font-cyber font-black text-slate-400 uppercase tracking-widest">
+              BALANCE
+            </span>
+            <div className="flex items-baseline gap-1 font-cyber">
+              <span className="text-white font-extrabold text-[15px] sm:text-[16px] tracking-tight tabular-nums">
+                {usdBalance.toFixed(4)}
+              </span>
+              <span className="text-red-400 font-cyber font-bold text-[10px] uppercase">
+                {t.usd || 'USD'}
+              </span>
+            </div>
+          </div>
+        </button>
+
+        {/* Right: Rounded-square dark translucent buttons (Language flag + Settings gear) */}
+        <div className="flex items-center gap-2">
+          {/* Flag Button */}
+          <button
+            type="button"
+            onClick={handleOpenLanguage}
+            className="w-9 h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md"
+            style={{
+              backgroundColor: 'rgba(24, 6, 14, 0.88)',
+              borderRadius: '12px',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
+            }}
+            title="Language"
+          >
+            <FlagIcon code={language} className="w-5 h-4 rounded-sm shadow-sm" />
+          </button>
+
+          {/* Settings Button */}
+          <button
+            type="button"
+            onClick={handleOpenSettings}
+            className="w-9 h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md group"
+            style={{
+              backgroundColor: 'rgba(24, 6, 14, 0.88)',
+              borderRadius: '12px',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
+            }}
+            title="Settings"
+          >
+            <Settings className="w-4 h-4 text-slate-300 group-hover:rotate-45 group-hover:text-red-400 transition-all duration-200" />
+          </button>
+        </div>
+      </header>
+
+      {/* Simple Settings Modal */}
+      {isSettingsOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in">
+          <div className="w-full max-w-[320px] bg-[#0c142c] border border-cyan-500/30 rounded-2xl p-4 text-white shadow-2xl space-y-4">
+            <h3 className="font-game text-base text-center text-cyan-300 tracking-wide">
+              SETTINGS
+            </h3>
+            <div className="space-y-3 font-label text-xs">
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.04]">
+                <span>Haptic Vibration</span>
+                <span className="text-emerald-400 font-bold">Enabled</span>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.04]">
+                <span>Sound FX</span>
+                <span className="text-emerald-400 font-bold">Active</span>
+              </div>
+            </div>
+            <button
+              onClick={() => setIsSettingsOpen(false)}
+              className="w-full py-2.5 rounded-xl font-game text-white text-xs bg-slate-800 hover:bg-slate-700 active:scale-95 transition-all border border-slate-600"
+            >
+              CLOSE
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

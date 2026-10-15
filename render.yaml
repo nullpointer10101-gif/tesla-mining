@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: tesla-mining-backend
+    env: node
+    plan: free
+    region: oregon
+    buildCommand: npm install
+    startCommand: node server/index.js
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: WEBAPP_URL
+        value: https://tesla-mini-app.vercel.app
+      - key: BOT_PHOTO_URL
+        value: https://tesla-mini-app.vercel.app/tesla_core_scene.jpg
+      - key: PAYOUT_CHANNEL_URL
+        value: https://t.me/TeslaMiningPayouts
+      - key: INFO_CHANNEL_URL
+        value: https://t.me/TeslaMiningPayouts
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false

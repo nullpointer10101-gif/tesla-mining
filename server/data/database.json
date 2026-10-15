@@ -1,0 +1,268 @@
+{
+  "users": {
+    "84789": {
+      "telegramId": "84789",
+      "username": "VaheedVaheed",
+      "fullName": "VAHEED VAHEED",
+      "usdBalance": 1.2099201468822063,
+      "tokens": 184.9222367781328,
+      "power": 156415,
+      "isAgentActive": true,
+      "agentStartedAt": 1792083777296,
+      "lastHarvestAt": 1792083777296,
+      "totalDepositedUsd": 5,
+      "totalWithdrawnUsd": 0,
+      "totalReinvestedUsd": 0,
+      "referralCode": "84789",
+      "referredBy": null,
+      "createdAt": 1791451530242,
+      "agentExpiresAt": 1792105377296
+    },
+    "6446145632": {
+      "telegramId": "6446145632",
+      "username": "kiopajje",
+      "fullName": "Kanzx",
+      "usdBalance": 0.1519,
+      "tokens": 268.77293,
+      "power": 55915,
+      "isAgentActive": true,
+      "agentStartedAt": 1792085555069,
+      "agentExpiresAt": 1792107155069,
+      "lastHarvestAt": 1792086455069,
+      "totalDepositedUsd": 5.59,
+      "totalWithdrawnUsd": 0,
+      "totalReinvestedUsd": 0,
+      "referralCode": "6446145632",
+      "referredBy": null,
+      "createdAt": 1791481655069
+    }
+  },
+  "deposits": [
+    {
+      "id": "dep_1",
+      "telegramId": "84789",
+      "network": "USDT",
+      "amountCrypto": "5.00",
+      "amountUsd": 5,
+      "txHash": "0x3a89f9c7e124890...",
+      "status": "CONFIRMED",
+      "timestamp": 1791797130242
+    },
+    {
+      "id": "dep_1792056898677",
+      "telegramId": "84789",
+      "network": "USDT",
+      "amountUsd": 5,
+      "txHash": "0xcbfae0a7e04318...",
+      "status": "CONFIRMED",
+      "timestamp": 1792056898677
+    },
+    {
+      "id": "dep_1792060006321",
+      "telegramId": "84789",
+      "network": "BNB",
+      "amountUsd": 1,
+      "txHash": "0xec306357c3c5f...",
+      "status": "CONFIRMED",
+      "timestamp": 1792060006321
+    },
+    {
+      "id": "dep_1792069353404",
+      "telegramId": "84789",
+      "network": "GRAM",
+      "amountUsd": 5,
+      "txHash": "0x0b66be6a8dc2d8...",
+      "status": "CONFIRMED",
+      "timestamp": 1792069353404
+    }
+  ],
+  "payouts": [],
+  "transactions": [
+    {
+      "id": "tx_1",
+      "telegramId": "84789",
+      "type": "POWER_PURCHASE",
+      "amountUsd": 3,
+      "powerGained": 30000,
+      "timestamp": 1791797130242
+    },
+    {
+      "id": "tx_2",
+      "telegramId": "84789",
+      "type": "POWER_PURCHASE",
+      "amountUsd": 2,
+      "powerGained": 20000,
+      "timestamp": 1791883530242
+    },
+    {
+      "id": "tx_1792056909429",
+      "telegramId": "84789",
+      "type": "POWER_PURCHASE",
+      "amountUsd": 3,
+      "powerGained": 30000,
+      "timestamp": 1792056909429
+    },
+    {
+      "id": "tx_1792060253240",
+      "telegramId": "84789",
+      "type": "TOKEN_SELL",
+      "tokensSold": 385.20877713329537,
+      "usdGained": 0.038520877713329536,
+      "timestamp": 1792060253240
+    },
+    {
+      "id": "tx_1792062735551",
+      "telegramId": "84789",
+      "type": "TOKEN_SELL",
+      "tokensSold": 24.16734,
+      "usdGained": 0.0024167340000000002,
+      "timestamp": 1792062735551
+    },
+    {
+      "id": "tx_1792062852491",
+      "telegramId": "84789",
+      "type": "TOKEN_SELL",
+      "tokensSold": 12.656869658695369,
+      "usdGained": 0.001265686965869537,
+      "timestamp": 1792062852491
+    },
+    {
+      "id": "tx_1792063066076",
+      "telegramId": "84789",
+      "type": "TOKEN_SELL",
+      "tokensSold": 3.0806446088888717,
+      "usdGained": 0.0003080644608888872,
+      "timestamp": 1792063066076
+    },
+    {
+      "id": "tx_1792063083689",
+      "telegramId": "84789",
+      "type": "REINVEST",
+      "amountUsd": 1,
+      "powerGained": 10500,
+      "bonusPower": 500,
+      "timestamp": 1792063083689
+    },
+    {
+      "id": "tx_1792064854366",
+      "telegramId": "84789",
+      "type": "TOKEN_SELL",
+      "tokensSold": 28.43151831307871,
+      "usdGained": 0.002843151831307871,
+      "timestamp": 1792064854366
+    },
+    {
+      "id": "tx_1792072809521",
+      "telegramId": "84789",
+      "type": "TOKEN_SELL",
+      "tokensSold": 126.65631910810177,
+      "usdGained": 0.012665631910810177,
+      "timestamp": 1792072809521
+    },
+    {
+      "id": "tx_1792081628373",
+      "telegramId": "84789",
+      "type": "POWER_PURCHASE",
+      "amountUsd": 3,
+      "powerGained": 30000,
+      "timestamp": 1792081628373
+    },
+    {
+      "id": "tx_1792081634935",
+      "telegramId": "84789",
+      "type": "POWER_PURCHASE",
+      "amountUsd": 3,
+      "powerGained": 30000,
+      "timestamp": 1792081634935
+    }
+  ],
+  "referrals": [
+    {
+      "id": "ref_1",
+      "referrerId": "84789",
+      "referredId": "102938",
+      "name": "VAHEED VAHEED",
+      "level": 1,
+      "commissionEarnedUsd": 0.1515,
+      "joinedAt": 1791883530242
+    },
+    {
+      "id": "ref_2",
+      "referrerId": "84789",
+      "referredId": "102939",
+      "name": "CryptoWhale_TON",
+      "level": 1,
+      "commissionEarnedUsd": 0.045,
+      "joinedAt": 1791969930242
+    },
+    {
+      "id": "ref_3",
+      "referrerId": "84789",
+      "referredId": "102940",
+      "name": "Alex Miner",
+      "level": 2,
+      "commissionEarnedUsd": 0.02,
+      "joinedAt": 1792013130242
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_topup_5",
+      "category": "other",
+      "title": "Top Up Balance: $5",
+      "rewardPower": 10000,
+      "icon": "chip",
+      "target": 5,
+      "current": 0,
+      "completed": false
+    },
+    {
+      "id": "task_reinvest_5",
+      "category": "other",
+      "title": "Reinvest: $5",
+      "rewardPower": 10000,
+      "icon": "chip",
+      "target": 5,
+      "current": 0,
+      "completed": false
+    },
+    {
+      "id": "task_join_tg",
+      "category": "follow",
+      "title": "Join official Telegram",
+      "rewardPower": 5000,
+      "icon": "telegram",
+      "link": "https://t.me/NeuronFarmNews",
+      "completed": false
+    },
+    {
+      "id": "task_follow_x",
+      "category": "follow",
+      "title": "Follow on X (Twitter)",
+      "rewardPower": 5000,
+      "icon": "x",
+      "link": "https://x.com/NeuronFarm",
+      "completed": false
+    },
+    {
+      "id": "task_invite_3",
+      "category": "referral",
+      "title": "Invite 3 Friends",
+      "rewardPower": 15000,
+      "icon": "friends",
+      "target": 3,
+      "current": 2,
+      "completed": false
+    },
+    {
+      "id": "task_invite_10",
+      "category": "referral",
+      "title": "Invite 10 Friends",
+      "rewardPower": 50000,
+      "icon": "friends",
+      "target": 10,
+      "current": 2,
+      "completed": false
+    }
+  ]
+}

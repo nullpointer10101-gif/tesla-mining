@@ -1,0 +1,304 @@
+@import "tailwindcss";
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* Tesla Cosmic Red & Neon Blue Palette */
+  --color-bg-dusk-start: #060207;
+  --color-bg-dusk-mid: #18040a;
+  --color-bg-dusk-cyan: #280812;
+  
+  /* Glass Panels & Pills */
+  --color-panel: rgba(20, 6, 12, 0.94);
+  --color-panel-border: rgba(239, 68, 68, 0.25);
+  --color-panel-inner-glow: rgba(255, 255, 255, 0.12);
+  
+  --color-pill-bg: rgba(26, 8, 16, 0.85);
+  --color-pill-border: rgba(239, 68, 68, 0.3);
+  
+  /* Chunky 3D Buttons */
+  --color-btn-sell: #0284c7;
+  --color-btn-sell-edge: #075985;
+  --color-btn-upgrade-start: #818cf8;
+  --color-btn-upgrade-end: #4f46e5;
+  --color-btn-upgrade-edge: #3730a3;
+  --color-btn-timer: #16a34a;
+  --color-btn-timer-edge: #14532d;
+  
+  /* Glowing Tesla Core */
+  --color-core-cyan: #ef4444;
+  --color-core-purple: #f43f5e;
+  --color-core-gold: #f59e0b;
+  
+  /* Radii Tokens */
+  --radius-pill: 14px;
+  --radius-button: 16px;
+  --radius-panel: 24px;
+}
+
+@layer base {
+  html, body {
+    height: 100%;
+    height: 100dvh;
+    min-height: 100%;
+    min-height: 100dvh;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #060207;
+    color: #f8fafc;
+    font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+    overflow: hidden;
+  }
+
+  button {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+  }
+
+  #root {
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+}
+
+/* Custom smooth mobile scrollbar */
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.2);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.4);
+}
+
+.font-cyber {
+  font-family: 'Chakra Petch', monospace, sans-serif;
+}
+
+/* Glassmorphism Classes */
+.glass-panel {
+  background: rgba(11, 17, 32, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(56, 189, 248, 0.12);
+}
+
+.glass-card {
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-button {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(139, 92, 246, 0.2));
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-button:active {
+  transform: scale(0.96);
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.35), rgba(139, 92, 246, 0.35));
+}
+
+/* Neon Glows */
+.glow-cyan {
+  box-shadow: 0 0 25px rgba(6, 182, 212, 0.45);
+}
+
+.glow-purple {
+  box-shadow: 0 0 25px rgba(139, 92, 246, 0.45);
+}
+
+.glow-amber {
+  box-shadow: 0 0 25px rgba(245, 158, 11, 0.45);
+}
+
+.glow-green {
+  box-shadow: 0 0 25px rgba(16, 185, 129, 0.45);
+}
+
+.text-glow-cyan {
+  text-shadow: 0 0 12px rgba(6, 182, 212, 0.6);
+}
+
+.text-glow-purple {
+  text-shadow: 0 0 12px rgba(139, 92, 246, 0.6);
+}
+
+/* Keyframe Animations */
+@keyframes pulse-slow {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+
+@keyframes float-particle {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-80px) scale(1.4);
+    opacity: 0;
+  }
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes scanline {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(1000%);
+  }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 3s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spin-slow 18s linear infinite;
+}
+
+.floating-number {
+  position: fixed;
+  pointer-events: none;
+  font-family: 'Lilita One', cursive, sans-serif;
+  font-weight: 800;
+  font-size: 1.5rem;
+  color: #22d3ee;
+  text-shadow: 0 0 15px rgba(34, 211, 238, 0.9);
+  animation: float-particle 0.8s ease-out forwards;
+  z-index: 9999;
+}
+
+.font-game {
+  font-family: 'Lilita One', cursive, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.font-label {
+  font-family: 'Nunito', sans-serif;
+}
+
+/* Chunky 3D Button Utilities matching Image 2 */
+.btn-3d-sell {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 50%, #0369a1 100%);
+  box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.6), 0 4px 0 #075985, 0 8px 16px rgba(2, 132, 199, 0.35);
+  transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease;
+}
+.btn-3d-sell:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 2px 0 #075985, 0 4px 8px rgba(2, 132, 199, 0.3);
+}
+
+.btn-3d-upgrade {
+  background: linear-gradient(180deg, #818cf8 0%, #6366f1 50%, #4f46e5 100%);
+  box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.6), 0 4px 0 #3730a3, 0 8px 16px rgba(99, 102, 241, 0.35);
+  transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease;
+}
+.btn-3d-upgrade:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 2px 0 #3730a3, 0 4px 8px rgba(99, 102, 241, 0.3);
+}
+
+.btn-3d-timer {
+  background: linear-gradient(180deg, #22c55e 0%, #16a34a 55%, #15803d 100%);
+  box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.5), 0 4px 0 #14532d, 0 8px 20px rgba(22, 163, 74, 0.4);
+  transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease;
+}
+.btn-3d-timer:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 2px 0 #14532d, 0 4px 8px rgba(22, 163, 74, 0.35);
+}
+
+.rounded-pill {
+  border-radius: var(--radius-pill, 14px) !important;
+}
+
+.rounded-btn {
+  border-radius: var(--radius-button, 16px) !important;
+}
+
+.rounded-panel {
+  border-radius: var(--radius-panel, 24px) !important;
+}
+
+.rounded-t-panel {
+  border-top-left-radius: var(--radius-panel, 24px) !important;
+  border-top-right-radius: var(--radius-panel, 24px) !important;
+}
+
+@keyframes float-fade {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -20%) scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -60%) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -100%) scale(1.15);
+  }
+}
+
+@keyframes particle-burst {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+.animate-float-fade {
+  animation: float-fade 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-particle-burst {
+  animation: particle-burst 0.6s ease-out forwards;
+}

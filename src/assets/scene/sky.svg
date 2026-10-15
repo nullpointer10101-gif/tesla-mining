@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 932" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- Rich Futuristic Dusk Sky Gradient -->
+    <linearGradient id="duskSkyVibrant" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0a122c" />
+      <stop offset="30%" stop-color="#181d4a" />
+      <stop offset="55%" stop-color="#3b1b68" />
+      <stop offset="75%" stop-color="#1a2d6b" />
+      <stop offset="92%" stop-color="#093a5c" />
+      <stop offset="100%" stop-color="#051f33" />
+    </linearGradient>
+
+    <!-- Twilight Horizon Atmospheric Glow -->
+    <radialGradient id="horizonGlow" cx="50%" cy="65%" r="60%">
+      <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.3" />
+      <stop offset="40%" stop-color="#a855f7" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Dusk Light Sunburst Rays -->
+    <linearGradient id="rayCyan" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.15" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- Sky Base -->
+  <rect width="100%" height="100%" fill="url(#duskSkyVibrant)" />
+  <rect width="100%" height="100%" fill="url(#horizonGlow)" />
+
+  <!-- Diagonal Dusk Rays radiating down -->
+  <polygon points="120,0 215,600 160,600" fill="url(#rayCyan)" />
+  <polygon points="260,0 350,600 290,600" fill="url(#rayCyan)" />
+  <polygon points="380,0 450,500 410,500" fill="url(#rayCyan)" />
+  <polygon points="40,0 90,500 60,500" fill="url(#rayCyan)" />
+
+  <!-- Twinkling Neural Stars -->
+  <g fill="#ffffff">
+    <circle cx="45" cy="70" r="1.5" opacity="0.8" />
+    <circle cx="110" cy="110" r="2" opacity="0.9" />
+    <circle cx="195" cy="60" r="1.5" opacity="0.7" />
+    <circle cx="310" cy="85" r="2" opacity="0.85" />
+    <circle cx="385" cy="130" r="1.8" opacity="0.75" />
+    <circle cx="75" cy="180" r="1.5" opacity="0.6" />
+    <circle cx="160" cy="210" r="2.2" opacity="0.9" />
+    <circle cx="270" cy="170" r="1.5" opacity="0.7" />
+    <circle cx="340" cy="230" r="2" opacity="0.8" />
+    <circle cx="50" cy="290" r="1.5" opacity="0.6" />
+    <circle cx="380" cy="280" r="1.8" opacity="0.85" />
+  </g>
+</svg>

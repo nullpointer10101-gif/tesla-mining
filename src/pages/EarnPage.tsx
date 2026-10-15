@@ -1,0 +1,255 @@
+import React, { useState, useEffect } from 'react';
+import { Link2, Users, Gift, Copy, Check, ChevronRight } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { api } from '../services/api';
+import { useLanguage } from '../i18n/LanguageContext';
+import { triggerHaptic } from '../utils/telegram';
+
+export const EarnPage: React.FC = () => {
+  const { t } = useLanguage();
+  const [activeSubTab, setActiveSubTab] = useState<'invite' | 'bonuses'>('invite');
+  const [activeLevel, setActiveLevel] = useState<1 | 2 | 3>(1);
+  const [copied, setCopied] = useState(false);
+  const [referralData, setReferralData] = useState<{
+    referralLink: string;
+    totalReferrals: number;
+    totalCommissionTokens: number;
+    totalCommissionUsd: number;
+    levels: { 1: any[]; 2: any[]; 3: any[] };
+  }>({
+    referralLink: 'https://t.me/teslaFarmbot?start=84789',
+    totalReferrals: 3,
+    totalCommissionTokens: 2165,
+    totalCommissionUsd: 0.2165,
+    levels: {
+      1: [
+        { id: '1', name: 'VAHEED VAHEED', commissionEarnedTokens: 1515, commissionEarnedUsd: 0.1515 },
+        { id: '2', name: 'CryptoWhale_TON', commissionEarnedTokens: 450, commissionEarnedUsd: 0.0450 },
+      ],
+      2: [
+        { id: '3', name: 'Alex Miner', commissionEarnedTokens: 200, commissionEarnedUsd: 0.0200 },
+      ],
+      3: [],
+    },
+  });
+
+  useEffect(() => {
+    api.getReferrals('84789').then((data) => {
+      if (data) setReferralData(data);
+    }).catch(() => {});
+  }, []);
+
+  const handleCopy = () => {
+    triggerHaptic('success');
+    navigator.clipboard.writeText(referralData.referralLink);
+    setCopied(true);
+    toast.success(t.copied || 'Referral link copied to clipboard!');
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleInviteTelegram = () => {
+    triggerHaptic('medium');
+    const text = encodeURIComponent('🚀 Join Neuron Farm (AI Lab) and earn 1.43% daily profit on your cloud computing power! +5,000 Power free on join:');
+    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(referralData.referralLink)}&text=${text}`;
+    window.open(shareUrl, '_blank');
+  };
+
+  const handleSwitchTab = (tab: 'invite' | 'bonuses') => {
+    triggerHaptic('selection');
+    setActiveSubTab(tab);
+  };
+
+  const handleSwitchLevel = (lvl: 1 | 2 | 3) => {
+    triggerHaptic('selection');
+    setActiveLevel(lvl);
+  };
+
+  const currentLevelList = referralData.levels[activeLevel] || [];
+
+  return (
+    <div className="flex-1 w-full px-3 py-2 flex flex-col items-center select-none overflow-y-auto">
+      {/* 1. Header Title */}
+      <h1 className="text-xl font-extrabold text-white text-center mb-3.5 tracking-wide drop-shadow-sm font-sans">
+        {t.navEarn || 'Earn'}
+      </h1>
+
+      {/* 2. Subtab Segmented Switcher */}
+      <div className="w-full max-w-sm flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner">
+        <button
+          onClick={() => handleSwitchTab('invite')}
+          className={`flex-1 py-2 rounded-xl font-black text-xs tracking-wide transition-all cursor-pointer ${
+            activeSubTab === 'invite'
+              ? 'bg-[#141d33] text-white shadow-sm border border-[#232f52]'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          Invite
+        </button>
+        <button
+          onClick={() => handleSwitchTab('bonuses')}
+          className={`flex-1 py-2 rounded-xl font-black text-xs tracking-wide transition-all cursor-pointer ${
+            activeSubTab === 'bonuses'
+              ? 'bg-[#141d33] text-white shadow-sm border border-[#232f52]'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          Bonuses
+        </button>
+      </div>
+
+      {activeSubTab === 'invite' ? (
+        <div className="w-full max-w-sm space-y-3.5">
+          {/* Card: Personal Referral Link */}
+          <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-3xl p-4 shadow-2xl">
+            <label className="block text-slate-300 font-extrabold text-xs mb-2">
+              Your personal referral link:
+            </label>
+
+            {/* Input with Link + Copy Button */}
+            <div className="flex items-center bg-[#060a14] border border-[#18233f] rounded-2xl p-1.5 pl-3 mb-3.5">
+              <span className="text-slate-300 font-cyber text-xs truncate flex-1 select-all">
+                {referralData.referralLink}
+              </span>
+              <button
+                onClick={handleCopy}
+                className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white flex items-center justify-center shrink-0 shadow-md active:scale-95 transition-transform cursor-pointer"
+              >
+                {copied ? <Check className="w-4 h-4 text-emerald-300" /> : <Link2 className="w-4 h-4" />}
+              </button>
+            </div>
+
+            {/* Big 3D Tactile Button: INVITE FRIEND */}
+            <button
+              onClick={handleInviteTelegram}
+              className="w-full py-3.5 rounded-2xl font-black text-white text-sm tracking-wider uppercase transition-all duration-150 cursor-pointer border border-cyan-400/40 active:translate-y-0.5"
+              style={{
+                background: 'linear-gradient(180deg, #38bdf8 0%, #0284c7 50%, #0369a1 100%)',
+                boxShadow: '0 4px 14px rgba(14,165,233,0.4)',
+              }}
+            >
+              <span className="drop-shadow-sm">INVITE FRIEND</span>
+            </button>
+          </div>
+
+          {/* Section: Your referrals by level */}
+          <div className="space-y-2.5">
+            <h3 className="text-slate-300 font-extrabold text-xs text-center tracking-wide">
+              Your referrals by level
+            </h3>
+
+            {/* Level Selector Pills (15%, 7%, 2% from target bot screenshot) */}
+            <div className="flex items-center gap-1.5 bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c]">
+              {([1, 2, 3] as const).map((lvl) => (
+                <button
+                  key={lvl}
+                  onClick={() => handleSwitchLevel(lvl)}
+                  className={`flex-1 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                    activeLevel === lvl
+                      ? 'bg-[#141d33] text-white shadow-sm border border-[#232f52]'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {lvl} Level {lvl === 1 ? '(15%)' : lvl === 2 ? '(7%)' : '(2%)'}
+                </button>
+              ))}
+            </div>
+
+            {/* Referrals Table */}
+            <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-2xl overflow-hidden shadow-xl">
+              {/* Header */}
+              <div className="flex items-center justify-between px-3.5 py-2 bg-[#0d1428] border-b border-[#16213c] text-[11px] font-extrabold text-slate-400">
+                <span>Name</span>
+                <span>Commission (Tokens)</span>
+              </div>
+
+              {/* Rows */}
+              <div className="divide-y divide-[#141d36]">
+                {currentLevelList.length > 0 ? (
+                  currentLevelList.map((ref: any, idx: number) => {
+                    const tokensReward =
+                      ref.commissionEarnedTokens ??
+                      Math.floor((ref.commissionEarnedUsd || 0) * 10000);
+                    return (
+                      <div key={idx} className="flex items-center justify-between px-3.5 py-2.5 text-xs">
+                        <span className="font-extrabold text-white uppercase tracking-wider">
+                          {ref.name}
+                        </span>
+                        <span className="font-cyber font-black text-cyan-400">
+                          +{tokensReward.toLocaleString()} Tokens
+                        </span>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="p-5 text-center text-slate-500 text-xs">
+                    No referrals yet in Level {activeLevel}. Invite friends to earn token rewards!
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Bonuses Subtab (1:1 with Target Bot Reference Screenshot) */
+        <div className="w-full max-w-sm space-y-3 pb-3">
+          <h2 className="text-[#38bdf8] font-extrabold text-[15px] tracking-wide text-left mb-1">
+            Earn Rewards for Inviting Friends!
+          </h2>
+
+          <div className="bg-[#0b1020]/95 backdrop-blur-md border border-[#1c2948] rounded-2xl p-4 shadow-xl space-y-3.5 text-xs text-slate-300">
+            <p className="leading-relaxed">
+              Boost your AI Agent power by{' '}
+              <strong className="text-white font-extrabold">+200 Power</strong> for every user who
+              registers through your unique referral link!
+            </p>
+
+            <div className="p-3 rounded-xl bg-[#060914] border border-[#18233f] text-slate-300 space-y-1">
+              <span className="font-extrabold text-white block">Important!</span>
+              <p className="text-[11px] leading-relaxed text-slate-400">
+                The 200 Power referral bonus is added to the bonus for completing the friend invitation
+                task. This means you will receive at least 450 Power to your AI Agent for each invited
+                friend.
+              </p>
+            </div>
+
+            <p className="leading-relaxed">
+              Get <strong className="text-white font-extrabold">2,500 Power</strong> when your referred
+              friend makes their first deposit — no matter the amount!
+            </p>
+
+            <div className="space-y-1.5 pt-1">
+              <p className="leading-relaxed">
+                Plus, earn ongoing commissions from all{' '}
+                <strong className="text-white font-extrabold">spending/deposits</strong> made by your
+                referrals within the project:
+              </p>
+              <ul className="space-y-1.5 text-slate-200 font-medium pl-1 text-[11px]">
+                <li>
+                  - <strong className="text-white font-bold">15%</strong> of the amount spent by your 1st-level referrals
+                </li>
+                <li>
+                  - <strong className="text-white font-bold">7%</strong> of the amount spent by your 2nd-level referrals
+                </li>
+                <li>
+                  - <strong className="text-white font-bold">2%</strong> of the amount spent by your 3rd-level referrals
+                </li>
+              </ul>
+            </div>
+
+            <div className="p-3 rounded-xl bg-[#060914] border border-[#18233f] text-[11px] leading-relaxed text-slate-300">
+              *Rewards are credited instantly to your balance, and you can request a payout at any time.
+            </div>
+
+            <div className="flex items-start gap-2 text-[11px] text-amber-300/90 leading-relaxed pt-1">
+              <span className="text-sm">⚠️</span>
+              <p>
+                <strong>Important:</strong> To prevent fraud, the bonus for inviting a friend is
+                awarded only after they start the Agent in the app.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
