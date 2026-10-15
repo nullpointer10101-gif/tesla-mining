@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 import { useLanguage } from '../i18n/LanguageContext';
 import { triggerHaptic } from '../utils/telegram';
+import { playFeedback } from '../services/sound';
 
 interface TasksPageProps {
   totalDepositedUsd?: number;
@@ -113,7 +114,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   };
 
   const handleClaim = (taskId: string, reward: string) => {
-    triggerHaptic('success');
+    playFeedback('coin');
     confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
     toast.success(`Claimed ${reward}!`, { icon: '🎉' });
     setTasksState((prev) => ({
@@ -123,12 +124,12 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   };
 
   const handleTabSwitch = (tab: 'referral' | 'follow' | 'other') => {
-    triggerHaptic('selection');
+    playFeedback('tab');
     setActiveTab(tab);
   };
 
   return (
-    <div className="flex-1 w-full px-3 py-2 flex flex-col items-center select-none overflow-y-auto">
+    <div className="w-full max-w-sm mx-auto px-1 py-1 flex flex-col items-center select-none">
       {/* 1. Header Title */}
       <h1 className="text-xl font-extrabold text-white text-center mb-3.5 tracking-wide drop-shadow-sm font-sans">
         {tr.tasksTitle || 'Tasks'}

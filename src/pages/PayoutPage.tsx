@@ -6,6 +6,7 @@ import { api } from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
 import { triggerHaptic } from '../utils/telegram';
 import { getActiveTelegramId } from '../services/telegram';
+import { playFeedback } from '../services/sound';
 
 interface PayoutPageProps {
   usdBalance: number;
@@ -239,7 +240,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   };
 
   return (
-    <div className="flex-1 w-full px-3 py-2 flex flex-col items-center select-none overflow-y-auto">
+    <div className="w-full max-w-sm mx-auto px-1 py-1 flex flex-col items-center select-none">
       {/* 1. Header Title (1:1 with Screenshot) */}
       <h1 className="text-xl font-extrabold text-white text-center mb-3.5 tracking-wide drop-shadow-sm font-sans">
         {activeMode === 'payout' ? (t.payoutTitle || 'Payout') : (t.depositTitle || 'Deposit')}
@@ -247,7 +248,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
       {/* 2. Top Card: Reinvest +5% (1:1 with Screenshot) */}
       <div
-        onClick={() => setIsReinvestModalOpen(true)}
+        onClick={() => {
+          playFeedback('select');
+          setIsReinvestModalOpen(true);
+        }}
         className="w-full max-w-sm mb-3.5 p-3.5 rounded-2xl flex items-center justify-between shadow-[0_6px_20px_rgba(147,51,234,0.35)] active:scale-[0.98] transition-all cursor-pointer border border-purple-400/30"
         style={{
           background: 'linear-gradient(135deg, #7c3aed 0%, #9333ea 50%, #b855f7 100%)',
@@ -283,6 +287,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       <div className="w-full max-w-sm flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3.5">
         <button
           onClick={() => {
+            playFeedback('tab');
             setActiveMode('payout');
             setSelectedNetwork(null);
           }}
@@ -296,6 +301,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
         </button>
         <button
           onClick={() => {
+            playFeedback('tab');
             setActiveMode('deposit');
             setSelectedNetwork(null);
           }}
@@ -339,7 +345,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           return (
             <div key={net.id} className="transition-colors hover:bg-white/[0.02]">
               <div
-                onClick={() => setSelectedNetwork(isSelected ? null : net.id)}
+                onClick={() => {
+                  playFeedback('select');
+                  setSelectedNetwork(isSelected ? null : net.id);
+                }}
                 className="flex items-center justify-between px-4 py-3.5 cursor-pointer select-none"
               >
                 <div className="flex items-center gap-3.5">
@@ -494,7 +503,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                           {[1, 5, 10, 50].map((amt) => (
                             <button
                               key={amt}
-                              onClick={() => setDepositAmount(amt)}
+                              onClick={() => {
+                                playFeedback('select');
+                                setDepositAmount(amt);
+                              }}
                               className={`py-1.5 rounded-lg text-xs font-bold transition-all ${
                                 depositAmount === amt
                                   ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md'

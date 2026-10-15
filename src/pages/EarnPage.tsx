@@ -5,6 +5,7 @@ import { api } from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
 import { triggerHaptic } from '../utils/telegram';
 import { getActiveTelegramId } from '../services/telegram';
+import { playFeedback } from '../services/sound';
 
 export const EarnPage: React.FC = () => {
   const { t } = useLanguage();
@@ -36,7 +37,7 @@ export const EarnPage: React.FC = () => {
   }, []);
 
   const handleCopy = () => {
-    triggerHaptic('success');
+    playFeedback('coin');
     navigator.clipboard.writeText(referralData.referralLink);
     setCopied(true);
     toast.success(t.copied || 'Referral link copied to clipboard!');
@@ -44,26 +45,26 @@ export const EarnPage: React.FC = () => {
   };
 
   const handleInviteTelegram = () => {
-    triggerHaptic('medium');
+    playFeedback('tap');
     const text = encodeURIComponent('🚀 Join Neuron Farm (AI Lab) and earn 1.43% daily profit on your cloud computing power! +5,000 Power free on join:');
     const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(referralData.referralLink)}&text=${text}`;
     window.open(shareUrl, '_blank');
   };
 
   const handleSwitchTab = (tab: 'invite' | 'bonuses') => {
-    triggerHaptic('selection');
+    playFeedback('tab');
     setActiveSubTab(tab);
   };
 
   const handleSwitchLevel = (lvl: 1 | 2 | 3) => {
-    triggerHaptic('selection');
+    playFeedback('select');
     setActiveLevel(lvl);
   };
 
   const currentLevelList = referralData.levels[activeLevel] || [];
 
   return (
-    <div className="flex-1 w-full px-3 py-2 flex flex-col items-center select-none overflow-y-auto">
+    <div className="w-full max-w-sm mx-auto px-1 py-1 flex flex-col items-center select-none">
       {/* 1. Header Title */}
       <h1 className="text-xl font-extrabold text-white text-center mb-3.5 tracking-wide drop-shadow-sm font-sans">
         {t.navEarn || 'Earn'}

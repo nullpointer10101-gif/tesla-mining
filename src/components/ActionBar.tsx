@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { triggerHaptic } from '../utils/telegram';
+import { playFeedback } from '../services/sound';
 
 interface ActionBarProps {
   onSellTokens: () => void;
@@ -30,21 +31,21 @@ export const ActionBar: React.FC<ActionBarProps> = ({
   const [clickedBtn, setClickedBtn] = useState<'sell' | 'upgrade' | 'timer' | null>(null);
 
   const handleSellClick = () => {
-    triggerHaptic('medium');
+    playFeedback('tap');
     setClickedBtn('sell');
     setTimeout(() => setClickedBtn(null), 400);
     onSellTokens();
   };
 
   const handleUpgradeClick = () => {
-    triggerHaptic('medium');
+    playFeedback('tab');
     setClickedBtn('upgrade');
     setTimeout(() => setClickedBtn(null), 400);
     onUpgradeAgent();
   };
 
   const handleTimerClick = () => {
-    triggerHaptic('medium');
+    playFeedback('success');
     setClickedBtn('timer');
     setTimeout(() => setClickedBtn(null), 400);
     onTimerClick();

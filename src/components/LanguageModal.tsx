@@ -3,6 +3,7 @@ import { FlagIcon, LanguageCode } from './FlagIcon';
 import { SUPPORTED_LANGUAGES } from '../i18n/translations';
 import { useLanguage } from '../i18n/LanguageContext';
 import { triggerHaptic } from '../utils/telegram';
+import { playFeedback } from '../services/sound';
 
 export const LanguageModal: React.FC = () => {
   const { language, setLanguage, isLanguageModalOpen, setIsLanguageModalOpen, t } = useLanguage();
@@ -16,7 +17,7 @@ export const LanguageModal: React.FC = () => {
   const col2 = SUPPORTED_LANGUAGES.slice(6);
 
   const handleSelectLanguage = (code: LanguageCode) => {
-    triggerHaptic('selection');
+    playFeedback('select');
     setLanguage(code);
     setIsLanguageModalOpen(false);
   };

@@ -13,6 +13,8 @@ import { api } from './services/api';
 import { initTelegramWebApp, triggerHaptic } from './utils/telegram';
 import { useUiStore } from './store/uiStore';
 
+import { playFeedback } from './services/sound';
+
 export const App: React.FC = () => {
   // Zustand UI store for active tab navigation
   const { currentTab, setTab } = useUiStore();
@@ -23,7 +25,7 @@ export const App: React.FC = () => {
   }, []);
 
   const handleTabChange = (tab: TabType) => {
-    triggerHaptic('selection');
+    playFeedback('tab');
     setTab(tab);
   };
 
@@ -116,9 +118,9 @@ export const App: React.FC = () => {
           onRefresh={refreshUserData}
         />
 
-        {/* 3. Main View Port - Fills space without scroll on AI, scrollable on forms */}
+        {/* 3. Main View Port - Fills space without scroll on AI, scrollable on forms with smooth momentum & safe bottom padding */}
         <main className={`flex-1 min-h-0 w-full flex flex-col relative z-10 overscroll-contain ${
-          currentTab === 'ai' ? 'overflow-hidden px-0 py-0' : 'overflow-y-auto px-3 py-1 pb-3'
+          currentTab === 'ai' ? 'overflow-hidden px-0 py-0' : 'overflow-y-auto px-3 py-1.5 pb-24 scroll-smooth'
         }`}>
           {currentTab === 'upgrade' && (
             <UpgradePage

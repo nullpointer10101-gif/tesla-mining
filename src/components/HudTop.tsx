@@ -3,6 +3,7 @@ import { Settings } from 'lucide-react';
 import { FlagIcon } from './FlagIcon';
 import { useLanguage } from '../i18n/LanguageContext';
 import { triggerHaptic } from '../utils/telegram';
+import { sound, playFeedback } from '../services/sound';
 
 interface HudTopProps {
   usdBalance: number;
@@ -16,20 +17,27 @@ export const HudTop: React.FC<HudTopProps> = ({
 }) => {
   const { language, setIsLanguageModalOpen, t } = useLanguage();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isSoundOn, setIsSoundOn] = useState<boolean>(sound.isEnabled());
 
   const handleOpenDeposit = () => {
-    triggerHaptic('selection');
+    playFeedback('tap');
     onOpenDeposit();
   };
 
   const handleOpenLanguage = () => {
-    triggerHaptic('selection');
+    playFeedback('tap');
     setIsLanguageModalOpen(true);
   };
 
   const handleOpenSettings = () => {
-    triggerHaptic('selection');
+    playFeedback('tap');
     setIsSettingsOpen(true);
+  };
+
+  const handleToggleSound = () => {
+    const next = sound.toggle();
+    setIsSoundOn(next);
+    if (next) sound.tap();
   };
 
   return (
@@ -125,13 +133,21 @@ export const HudTop: React.FC<HudTopProps> = ({
                 <span>Haptic Vibration</span>
                 <span className="text-emerald-400 font-bold">Enabled</span>
               </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.04]">
+              <div
+                onClick={handleToggleSound}
+                className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.04] cursor-pointer hover:bg-white/[0.08] transition-all"
+              >
                 <span>Sound FX</span>
-                <span className="text-emerald-400 font-bold">Active</span>
+                <span className={`font-bold px-2 py-0.5 rounded text-[11px] ${isSoundOn ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/20 text-red-400 border border-red-500/30'}`}>
+                  {isSoundOn ? 'Active 🔊' : 'Muted 🔇'}
+                </span>
               </div>
             </div>
             <button
-              onClick={() => setIsSettingsOpen(false)}
+              onClick={() => {
+                playFeedback('tap');
+                setIsSettingsOpen(false);
+              }}
               className="w-full py-2.5 rounded-xl font-game text-white text-xs bg-slate-800 hover:bg-slate-700 active:scale-95 transition-all border border-slate-600"
             >
               CLOSE

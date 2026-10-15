@@ -5,6 +5,7 @@ import confetti from 'canvas-confetti';
 import { api } from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
 import { triggerHaptic } from '../utils/telegram';
+import { playFeedback } from '../services/sound';
 
 interface UpgradePageProps {
   usdBalance: number;
@@ -34,7 +35,7 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
   const quickPicks = [1, 3, 5, 10, 25, 50, 100];
 
   const handlePickAmount = (amt: number) => {
-    triggerHaptic('selection');
+    playFeedback('select');
     setUsdAmount(amt);
   };
 
@@ -57,7 +58,7 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
     try {
       setIsSubmitting(true);
       const res = await api.buyPower(undefined, usdAmount);
-      triggerHaptic('success');
+      playFeedback('success');
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
       toast.success(res.message || t.purchaseSuccess || `Purchased ${receivedPower.toLocaleString()} Power!`);
       onSuccess();
@@ -70,7 +71,7 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
   };
 
   return (
-    <div className="flex-1 w-full px-3 py-2 flex flex-col items-center select-none overflow-y-auto">
+    <div className="w-full max-w-sm mx-auto px-1 py-1 flex flex-col items-center select-none">
       {/* 1. Header Title */}
       <h1 className="text-xl font-extrabold text-white text-center mb-3.5 tracking-wide drop-shadow-sm font-sans">
         {t.powerStore || 'Power Store'}
