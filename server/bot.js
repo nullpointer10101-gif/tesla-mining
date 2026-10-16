@@ -86,7 +86,7 @@ async function sendWelcome(chatId, fromUser, refCode) {
 
 Your first tokens are waiting! 👇`;
 
-  const userAppUrl = `${BOT_CONFIG.webAppUrl}?tgId=${fromId}`;
+  const userAppUrl = `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${fromId}`;
 
   // 1. Send the scene photo with the inline "OPEN APP" button matching reference screenshot
   await tgRequest('sendPhoto', {
@@ -158,7 +158,7 @@ Tap below to check verified transaction receipts:`,
             { text: '💸 View Payouts Channel ➔', url: channelLink }
           ],
           [
-            { text: '⚡ Launch Tesla Mining', web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${fromUser?.id || chatId}` } }
+            { text: '⚡ Launch Tesla Mining', web_app: { url: `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${fromUser?.id || chatId}` } }
           ]
         ]
       }
@@ -252,7 +252,7 @@ Your first tokens are waiting! 👇`
       menu_button: {
         type: 'web_app',
         text: '⚡ Launch Tesla Mining',
-        web_app: { url: BOT_CONFIG.webAppUrl }
+        web_app: { url: `${BOT_CONFIG.webAppUrl}?v=2.2` }
       }
     });
 

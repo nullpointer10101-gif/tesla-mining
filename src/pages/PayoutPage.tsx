@@ -163,6 +163,25 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     },
   ];
 
+  const [liveNetworks, setLiveNetworks] = useState(cryptoNetworks);
+
+  // Sync with live backend master addresses
+  React.useEffect(() => {
+    api.getConfig().then((cfg) => {
+      if (cfg?.networks && Array.isArray(cfg.networks)) {
+        setLiveNetworks((prev) =>
+          prev.map((net) => {
+            const found = cfg.networks.find((n: any) => n.id === net.id);
+            if (found && found.address) {
+              return { ...net, address: found.address };
+            }
+            return net;
+          })
+        );
+      }
+    });
+  }, []);
+
   const [isReinvestModalOpen, setIsReinvestModalOpen] = useState(false);
   const [reinvestAmount, setReinvestAmount] = useState<number>(usdBalance > 0 ? usdBalance : 0.1);
 
@@ -425,7 +444,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
       {/* 4. Crypto Options List (Single Cohesive Card 1:1 with Screenshot) */}
       <div className="w-full max-w-sm bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] rounded-3xl overflow-hidden shadow-2xl divide-y divide-[#151f38]">
-        {cryptoNetworks.map((net) => {
+        {liveNetworks.map((net) => {
           const isSelected = selectedNetwork === net.id;
           return (
             <div key={net.id} className="transition-colors hover:bg-white/[0.02]">

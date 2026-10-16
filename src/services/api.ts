@@ -34,6 +34,15 @@ export const api = {
       return { maintenance: { active: false }, announcement: { active: false } };
     }
   },
+  // Get Master Config & Live Deposit Networks from Backend
+  getConfig: async () => {
+    try {
+      const res = await axios.get(`${API_BASE}/config`);
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
 
   // Get User Profile with live mined tokens
   getUser: async (telegramId: string = getActiveTelegramId()) => {
