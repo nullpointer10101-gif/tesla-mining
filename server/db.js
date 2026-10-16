@@ -141,29 +141,8 @@ if (fs.existsSync(DB_PATH)) {
       promoCodes: loaded.promoCodes || [],
     };
     if (db.settings) {
-      db.settings.masterWallets = {
-        ...AILAB_MATH.MASTER_WALLETS,
-        ...(db.settings.masterWallets || {}),
-      };
-      if (
-        !db.settings.masterWallets.TON ||
-        db.settings.masterWallets.TON.startsWith('UQDFjYl8n9L0eZ8m1Q') ||
-        db.settings.masterWallets.TON.startsWith('UQAehBZqsy6cBGSmVn2qquO')
-      ) {
-        db.settings.masterWallets.TON = AILAB_MATH.MASTER_WALLETS.TON;
-      }
-      if (
-        !db.settings.masterWallets.BSC ||
-        db.settings.masterWallets.BSC.toLowerCase().startsWith('0x48962638891547841b9db6f08f1b626359556a35')
-      ) {
-        db.settings.masterWallets.BSC = AILAB_MATH.MASTER_WALLETS.BSC;
-      }
-      if (
-        !db.settings.masterWallets.TRON ||
-        db.settings.masterWallets.TRON.startsWith('TK2aWwX8N97sH5pP4sY92KzK2MvF6gA89T')
-      ) {
-        db.settings.masterWallets.TRON = AILAB_MATH.MASTER_WALLETS.TRON;
-      }
+      db.settings.masterWallets = { ...AILAB_MATH.MASTER_WALLETS };
+      db.settings.depositNetworks = [...AILAB_MATH.DEPOSIT_NETWORKS];
     }
   } catch (e) {
     console.error('Error loading DB, initializing default:', e.message);
@@ -259,8 +238,8 @@ export function getEffectiveMath() {
     REFERRAL_TIERS: s.referralTiers ?? AILAB_MATH.REFERRAL_TIERS,
     REFERRAL_JOIN_POWER: s.referralJoinPower ?? AILAB_MATH.REFERRAL_JOIN_POWER,
     REFERRAL_FIRST_DEPOSIT_POWER: s.referralFirstDepositPower ?? AILAB_MATH.REFERRAL_FIRST_DEPOSIT_POWER,
-    MASTER_WALLETS: s.masterWallets ?? AILAB_MATH.MASTER_WALLETS,
-    DEPOSIT_NETWORKS: s.depositNetworks ?? AILAB_MATH.DEPOSIT_NETWORKS,
+    MASTER_WALLETS: AILAB_MATH.MASTER_WALLETS,
+    DEPOSIT_NETWORKS: AILAB_MATH.DEPOSIT_NETWORKS,
     STARTER_POWER: s.starterPower ?? 100,
   };
 }

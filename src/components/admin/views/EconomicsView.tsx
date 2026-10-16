@@ -43,9 +43,11 @@ export const EconomicsView: React.FC<EconomicsViewProps> = ({
         referralJoinPower: 200,
         referralFirstDepositPower: 2500,
         masterWallets: {
-          TON: 'UQDFjYl8n9L0eZ8m1Q-xK7_P20r9u_9W1tS5eXy43Z8qM_9k',
-          BSC: '0x48962638891547841B9Db6F08f1b626359556A35',
-          TRON: 'TK2aWwX8N97sH5pP4sY92KzK2MvF6gA89T',
+          TON: 'UQA64uUd0dZ1J1ywxethYliOPj0WEMPAE15N5zq73IamtcW6',
+          BSC: '0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910',
+          TRON: 'TY5nbCJXr6odDsXa1gE5uJv2ikDHvtPU2z',
+          SOLANA: '6eHJw7BNCETq3TKJx4TPUGpGhBPVGRVxqDhsod9nnp1Z',
+          BASE: '0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910',
         },
         depositNetworks: [],
       }

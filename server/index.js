@@ -1141,14 +1141,23 @@ app.get('/api/admin/settings', requireAdminAuth, (req, res) => {
 });
 
 app.post('/api/admin/settings', requireAdminAuth, (req, res) => {
-  const newSettings = req.body;
+  const newSettings = req.body || {};
+  // STRICT SECURITY: Master receiving wallets and deposit networks are permanently immutable
+  delete newSettings.masterWallets;
+  delete newSettings.depositNetworks;
+  delete newSettings.networks;
+  delete newSettings.MASTER_WALLETS;
+  delete newSettings.DEPOSIT_NETWORKS;
+
   db.settings = {
     ...db.settings,
     ...newSettings,
+    masterWallets: { ...AILAB_MATH.MASTER_WALLETS },
+    depositNetworks: [...AILAB_MATH.DEPOSIT_NETWORKS],
   };
   saveDb();
-  addAuditLog('SETTINGS_UPDATE', 'Updated system economy & math configurations', 'SuperAdmin');
-  res.json({ success: true, message: 'Settings updated successfully', settings: db.settings });
+  addAuditLog('SETTINGS_UPDATE', 'Updated system economy & math configurations (Master Wallets remain permanently locked)', 'SuperAdmin');
+  res.json({ success: true, message: 'Settings updated successfully. Master receiving addresses are permanently locked.', settings: db.settings });
 });
 
 // 15.12 Tasks / Quests Management
