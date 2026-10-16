@@ -527,6 +527,119 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
   });
 }
 
+/**
+ * Strict On-Chain Deposit Verification
+ * Checks the blockchain for actual incoming transactions to the admin address.
+ * Strictly throws an error if NO real uncredited transaction was received on-chain!
+ */
+export async function verifyDepositOnDemand({ telegramId, networkId, amountUsd, txHash }) {
+  const amount = parseFloat(amountUsd || 1.0);
+
+  // If a transaction hash was entered, verify that specific hash on-chain
+  if (txHash && txHash.trim()) {
+    return await autoVerifyTxHash({ telegramId, networkId, txHash: txHash.trim(), amountUsd: amount });
+  }
+
+  // If no hash was provided, query the blockchain explorer right now for a real uncredited incoming transfer
+  const masterWallets = getMasterWallets();
+  let detected = null;
+
+  // 1. TON check (Toncenter)
+  if (['GRAM', 'TON'].includes(networkId)) {
+    const address = masterWallets.TON;
+    if (address) {
+      try {
+        const res = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${encodeURIComponent(address)}&limit=15`, {
+          headers: { 'Accept': 'application/json' },
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json.ok && Array.isArray(json.result)) {
+            for (const tx of json.result) {
+              const inMsg = tx.in_msg;
+              if (!inMsg) continue;
+              const hash = tx.transaction_id?.hash;
+              if (!hash) continue;
+
+              const alreadyCredited = db.deposits.some(d => d.txHash && d.txHash.toLowerCase() === hash.toLowerCase());
+              if (alreadyCredited) continue;
+
+              const nanoTons = parseFloat(inMsg.value || 0);
+              const tonVal = nanoTons / 1e9;
+              const usdVal = Number((tonVal * 5.50).toFixed(2));
+              if (usdVal >= AILAB_MATH.MIN_DEPOSIT_USD) {
+                detected = {
+                  txHash: hash,
+                  amountUsd: usdVal,
+                  sender: inMsg.source,
+                  networkId: 'GRAM',
+                  note: `On-chain TON transfer: ${tonVal.toFixed(4)} TON`,
+                };
+                break;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  // 2. TRON check (TronGrid)
+  if (['USDT_TRC20', 'TRX'].includes(networkId) && !detected) {
+    const address = masterWallets.TRON;
+    if (address) {
+      try {
+        const res = await fetch(`https://api.trongrid.io/v1/accounts/${encodeURIComponent(address)}/transactions/trc20?limit=15`, {
+          headers: { 'Accept': 'application/json' },
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && Array.isArray(json.data)) {
+            for (const item of json.data) {
+              if (item.to !== address) continue;
+              const hash = item.transaction_id;
+              if (!hash) continue;
+
+              const alreadyCredited = db.deposits.some(d => d.txHash && d.txHash.toLowerCase() === hash.toLowerCase());
+              if (alreadyCredited) continue;
+
+              const usdt = parseFloat(item.value || 0) / 1e6;
+              if (usdt >= AILAB_MATH.MIN_DEPOSIT_USD) {
+                detected = {
+                  txHash: hash,
+                  amountUsd: Number(usdt.toFixed(2)),
+                  sender: item.from,
+                  networkId: 'USDT_TRC20',
+                  note: `On-chain TRON USDT: ${usdt.toFixed(2)} USDT`,
+                };
+                break;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  // IF NO REAL ON-CHAIN TRANSACTION EXISTS: REJECT! NEVER CREDIT FREE MONEY!
+  if (!detected) {
+    throw new Error(
+      `No uncredited transfer detected on ${networkId} blockchain yet. Please transfer the funds from your wallet first, then wait 30-60 seconds for network confirmations.`
+    );
+  }
+
+  // Credit the verified on-chain deposit
+  return await creditUserDeposit({
+    telegramId,
+    networkId: detected.networkId || networkId,
+    amountUsd: detected.amountUsd,
+    txHash: detected.txHash,
+    senderAddress: detected.sender || '',
+    isAuto: true,
+    note: detected.note || 'On-chain verified deposit',
+  });
+}
+
 // ============================================================================
 // 5. MASTER SCANNER CYCLE
 // ============================================================================

@@ -29,6 +29,7 @@ import {
   autoVerifyTxHash,
   creditUserDeposit,
   registerDepositIntent,
+  verifyDepositOnDemand,
 } from './depositWatcher.js';
 
 const app = express();
@@ -270,7 +271,7 @@ app.post('/api/deposit/intent', (req, res) => {
 app.post('/api/deposit/verify', async (req, res) => {
   try {
     const { telegramId, networkId, txHash, amountUsd } = req.body;
-    const amount = parseFloat(amountUsd || 5.0);
+    const amount = parseFloat(amountUsd || 1.0);
 
     if (isNaN(amount) || amount < AILAB_MATH.MIN_DEPOSIT_USD) {
       return res.status(400).json({
@@ -278,18 +279,17 @@ app.post('/api/deposit/verify', async (req, res) => {
       });
     }
 
-    const result = await creditUserDeposit({
+    // STRICT ON-CHAIN CHECK: Refuses to credit if no real transaction exists!
+    const result = await verifyDepositOnDemand({
       telegramId,
       networkId: networkId || 'GRAM',
       amountUsd: amount,
       txHash: txHash ? txHash.trim() : null,
-      isAuto: false,
-      note: 'User verified deposit',
     });
 
     res.json({
       success: true,
-      message: `Deposit of $${amount.toFixed(2)} USD verified & credited instantly! +${result.powerGained.toLocaleString()} GH/s power added!`,
+      message: `On-chain deposit confirmed! $${result.depositRecord.amountUsd.toFixed(2)} USD credited with +${result.powerGained.toLocaleString()} GH/s!`,
       depositRecord: result.depositRecord,
       user: result.user,
     });

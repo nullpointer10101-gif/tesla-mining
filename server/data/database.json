@@ -865,34 +865,7 @@
       "createdAt": 1792185562564
     }
   },
-  "deposits": [
-    {
-      "id": "dep_1792182336844_4g1ld",
-      "telegramId": "681234567",
-      "network": "GRAM",
-      "amountUsd": 5,
-      "powerGained": 50000,
-      "txHash": "0xhash_auto_deposit_test_1",
-      "senderAddress": null,
-      "status": "CONFIRMED",
-      "isAuto": false,
-      "note": "Instant On-Chain Verified",
-      "timestamp": 1792182336844
-    },
-    {
-      "id": "dep_1792185311299_s1kuz",
-      "telegramId": "9988776655",
-      "network": "USDT_BEP20",
-      "amountUsd": 5,
-      "powerGained": 50000,
-      "txHash": "0xauto_1792185311299_840d61",
-      "senderAddress": null,
-      "status": "CONFIRMED",
-      "isAuto": false,
-      "note": "User verified deposit",
-      "timestamp": 1792185311299
-    }
-  ],
+  "deposits": [],
   "payouts": [],
   "transactions": [],
   "referrals": [],
