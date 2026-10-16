@@ -40,14 +40,16 @@ export const AILAB_MATH = {
   REFERRAL_JOIN_POWER: 200,          // +200 Power per registered friend
   REFERRAL_FIRST_DEPOSIT_POWER: 2500, // +2,500 Power on first deposit
 
-  // Master Deposit Wallets (Provide your real Tonkeeper, BSC, and Tron wallet addresses)
+  // Master Deposit Wallets (Provide your real Tonkeeper, BSC, Tron, Solana, and Base wallet addresses)
   MASTER_WALLETS: {
-    TON: process.env.MASTER_WALLET_TON || 'UQDFjYl8n9L0eZ8m1Q-xK7_P20r9u_9W1tS5eXy43Z8qM_9k',     // Tonkeeper (GRAM / TON)
-    BSC: process.env.MASTER_WALLET_BSC || '0x48962638891547841B9Db6F08f1b626359556A35',           // BEP20 (USDT & BNB)
-    TRON: process.env.MASTER_WALLET_TRON || 'TK2aWwX8N97sH5pP4sY92KzK2MvF6gA89T',                 // TRC20 (USDT & TRX)
+    TON: process.env.MASTER_WALLET_TON || 'UQA64uUd0dZ1J1ywxethYliOPj0WEMPAE15N5zq73IamtcW6',     // Trust Wallet (GRAM / TON)
+    BSC: process.env.MASTER_WALLET_BSC || '0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910',           // BEP20 (USDT & BNB)
+    TRON: process.env.MASTER_WALLET_TRON || 'TY5nbCJXr6odDsXa1gE5uJv2ikDHvtPU2z',                 // TRC20 (USDT & TRX)
+    SOLANA: process.env.MASTER_WALLET_SOLANA || '6eHJw7BNCETq3TKJx4TPUGpGhBPVGRVxqDhsod9nnp1Z',   // Solana (SOL & USDT)
+    BASE: process.env.MASTER_WALLET_BASE || '0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910',         // Base Network (ETH & USDC)
   },
 
-  // Deposit Networks & Official Addresses (Strict Order: GRAM -> USDT BEP20 -> USDT TRC20 -> BNB -> TRX)
+  // Deposit Networks & Official Addresses (Strict Order: GRAM -> USDT BEP20 -> USDT TRC20 -> BNB -> TRX -> SOL -> BASE)
   DEPOSIT_NETWORKS: [
     {
       id: 'GRAM',
@@ -55,7 +57,7 @@ export const AILAB_MATH = {
       network: 'TON Network',
       symbol: 'GRAM',
       icon: 'ton',
-      address: process.env.MASTER_WALLET_TON || 'UQDFjYl8n9L0eZ8m1Q-xK7_P20r9u_9W1tS5eXy43Z8qM_9k',
+      address: process.env.MASTER_WALLET_TON || 'UQA64uUd0dZ1J1ywxethYliOPj0WEMPAE15N5zq73IamtcW6',
       minDeposit: 0.2,
       minDepositUsd: 1.0,
       fee: 0,
@@ -67,7 +69,7 @@ export const AILAB_MATH = {
       network: 'BNB Smart Chain',
       symbol: 'USDT',
       icon: 'usdt',
-      address: process.env.MASTER_WALLET_BSC || '0x48962638891547841B9Db6F08f1b626359556A35',
+      address: process.env.MASTER_WALLET_BSC || '0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910',
       minDeposit: 1.0,
       minDepositUsd: 1.0,
       fee: 0,
@@ -79,7 +81,7 @@ export const AILAB_MATH = {
       network: 'Tron Network',
       symbol: 'USDT',
       icon: 'usdt',
-      address: process.env.MASTER_WALLET_TRON || 'TK2aWwX8N97sH5pP4sY92KzK2MvF6gA89T',
+      address: process.env.MASTER_WALLET_TRON || 'TY5nbCJXr6odDsXa1gE5uJv2ikDHvtPU2z',
       minDeposit: 1.0,
       minDepositUsd: 1.0,
       fee: 0,
@@ -91,7 +93,7 @@ export const AILAB_MATH = {
       network: 'BNB Smart Chain',
       symbol: 'BNB',
       icon: 'bnb',
-      address: process.env.MASTER_WALLET_BSC || '0x48962638891547841B9Db6F08f1b626359556A35',
+      address: process.env.MASTER_WALLET_BSC || '0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910',
       minDeposit: 0.002,
       minDepositUsd: 1.0,
       fee: 0,
@@ -103,8 +105,32 @@ export const AILAB_MATH = {
       network: 'Tron Network',
       symbol: 'TRX',
       icon: 'trx',
-      address: process.env.MASTER_WALLET_TRON || 'TK2aWwX8N97sH5pP4sY92KzK2MvF6gA89T',
+      address: process.env.MASTER_WALLET_TRON || 'TY5nbCJXr6odDsXa1gE5uJv2ikDHvtPU2z',
       minDeposit: 5.0,
+      minDepositUsd: 1.0,
+      fee: 0,
+      memoRequired: false,
+    },
+    {
+      id: 'SOL',
+      name: 'SOL (Solana)',
+      network: 'Solana Network',
+      symbol: 'SOL',
+      icon: 'sol',
+      address: process.env.MASTER_WALLET_SOLANA || '6eHJw7BNCETq3TKJx4TPUGpGhBPVGRVxqDhsod9nnp1Z',
+      minDeposit: 0.005,
+      minDepositUsd: 1.0,
+      fee: 0,
+      memoRequired: false,
+    },
+    {
+      id: 'BASE',
+      name: 'USDC / ETH (Base)',
+      network: 'Base Network',
+      symbol: 'BASE',
+      icon: 'base',
+      address: process.env.MASTER_WALLET_BASE || '0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910',
+      minDeposit: 1.0,
       minDepositUsd: 1.0,
       fee: 0,
       memoRequired: false,

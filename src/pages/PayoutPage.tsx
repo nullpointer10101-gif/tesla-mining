@@ -21,12 +21,22 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 }) => {
   const { t } = useLanguage();
   const activeTelegramId = getActiveTelegramId();
-  const [activeMode, setActiveMode] = useState<'payout' | 'deposit'>('payout');
-  const [selectedNetwork, setSelectedNetwork] = useState<string | null>(null);
+  const [activeMode, setActiveMode] = useState<'payout' | 'deposit'>(() => {
+    if (typeof window !== 'undefined') {
+      const mode = new URLSearchParams(window.location.search).get('mode');
+      if (mode === 'payout') return 'payout';
+    }
+    return 'deposit';
+  });
+  const [selectedNetwork, setSelectedNetwork] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      return new URLSearchParams(window.location.search).get('net') || 'GRAM';
+    }
+    return 'GRAM';
+  });
   const [withdrawAddress, setWithdrawAddress] = useState('');
   const [withdrawAmount, setWithdrawAmount] = useState<number>(usdBalance > 0.1 ? 0.1 : 0);
   const [depositAmount, setDepositAmount] = useState<number>(5.0);
-  const [txHashInput, setTxHashInput] = useState('');
   const [copied, setCopied] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -37,11 +47,11 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       network: 'TON Network',
       badgeColor: 'from-[#0098ea] via-[#0284c7] to-[#0369a1]',
       glowColor: 'rgba(0, 152, 234, 0.4)',
-      address: 'UQDFjYl8n9L0eZ8m1Q-xK7_P20r9u_9W1tS5eXy43Z8qM_9k',
+      address: 'UQA64uUd0dZ1J1ywxethYliOPj0WEMPAE15N5zq73IamtcW6',
       symbol: 'GRAM',
       minDeposit: '$1.00',
       minPayout: '$0.10',
-      memoRequired: true,
+      memoRequired: false,
       iconSvg: (
         <svg viewBox="0 0 32 32" className="w-6 h-6 fill-white">
           <path d="M16 4L4 12l12 16 12-16zM6.8 12.5L16 6.4l9.2 6.1L16 25z"/>
@@ -54,7 +64,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       network: 'BNB Smart Chain',
       badgeColor: 'from-[#26a17b] via-[#10b981] to-[#047857]',
       glowColor: 'rgba(38, 161, 123, 0.4)',
-      address: '0x48962638891547841B9Db6F08f1b626359556A35',
+      address: '0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910',
       symbol: 'USDT',
       minDeposit: '$1.00',
       minPayout: '$0.10',
@@ -71,7 +81,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       network: 'Tron Network',
       badgeColor: 'from-[#26a17b] via-[#059669] to-[#065f46]',
       glowColor: 'rgba(38, 161, 123, 0.4)',
-      address: 'TK2aWwX8N97sH5pP4sY92KzK2MvF6gA89T',
+      address: 'TY5nbCJXr6odDsXa1gE5uJv2ikDHvtPU2z',
       symbol: 'USDT',
       minDeposit: '$1.00',
       minPayout: '$0.10',
@@ -88,7 +98,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       network: 'BNB Smart Chain',
       badgeColor: 'from-[#f3ba2f] via-[#e5a912] to-[#b37e06]',
       glowColor: 'rgba(243, 186, 47, 0.4)',
-      address: '0x48962638891547841B9Db6F08f1b626359556A35',
+      address: '0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910',
       symbol: 'BNB',
       minDeposit: '$1.00',
       minPayout: '$0.10',
@@ -105,7 +115,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       network: 'Tron Network',
       badgeColor: 'from-[#ef4444] via-[#dc2626] to-[#991b1b]',
       glowColor: 'rgba(239, 68, 68, 0.4)',
-      address: 'TK2aWwX8N97sH5pP4sY92KzK2MvF6gA89T',
+      address: 'TY5nbCJXr6odDsXa1gE5uJv2ikDHvtPU2z',
       symbol: 'TRX',
       minDeposit: '$1.00',
       minPayout: '$0.10',
@@ -113,6 +123,41 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       iconSvg: (
         <svg viewBox="0 0 32 32" className="w-6 h-6 fill-white">
           <path d="M4 6l23 5-15 17zM18 13.5l6-1.5-12 11.5z"/>
+        </svg>
+      ),
+    },
+    {
+      id: 'SOL',
+      name: 'SOL (Solana)',
+      network: 'Solana Network',
+      badgeColor: 'from-[#9945FF] via-[#8752F3] to-[#14F195]',
+      glowColor: 'rgba(153, 69, 255, 0.4)',
+      address: '6eHJw7BNCETq3TKJx4TPUGpGhBPVGRVxqDhsod9nnp1Z',
+      symbol: 'SOL',
+      minDeposit: '$1.00',
+      minPayout: '$0.10',
+      memoRequired: false,
+      iconSvg: (
+        <svg viewBox="0 0 32 32" className="w-6 h-6 fill-white">
+          <path d="M6 9h16l4 3H10zM10 14.5h16l-4 3H6zM6 20h16l4 3H10z"/>
+        </svg>
+      ),
+    },
+    {
+      id: 'BASE',
+      name: 'Base (USDC / ETH)',
+      network: 'Base Network',
+      badgeColor: 'from-[#0052FF] via-[#1E6BFF] to-[#3B82F6]',
+      glowColor: 'rgba(0, 82, 255, 0.4)',
+      address: '0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910',
+      symbol: 'BASE',
+      minDeposit: '$1.00',
+      minPayout: '$0.10',
+      memoRequired: false,
+      iconSvg: (
+        <svg viewBox="0 0 32 32" className="w-6 h-6 fill-white">
+          <circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" strokeWidth="3"/>
+          <path d="M16 10v6l4 4" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
         </svg>
       ),
     },
@@ -170,20 +215,60 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Automated Deposit Verification Handler
+  // Live on-chain auto-detection & intent registration: senses payments with zero user effort
+  React.useEffect(() => {
+    if (activeMode !== 'deposit' || !selectedNetwork) return;
+
+    // Register active deposit session so backend watcher knows this user is paying
+    api.registerDepositIntent(activeTelegramId, selectedNetwork, depositAmount);
+
+    let previousDepositsTotal = -1;
+    let isPolling = false;
+
+    const checkDepositStatus = async () => {
+      if (isPolling) return;
+      isPolling = true;
+      try {
+        const res = await api.getUser(activeTelegramId);
+        if (res && res.user) {
+          const currentTotal = res.user.totalDepositedUsd || 0;
+          if (previousDepositsTotal === -1) {
+            previousDepositsTotal = currentTotal;
+          } else if (currentTotal > previousDepositsTotal) {
+            triggerHaptic('success');
+            playFeedback('success');
+            confetti({ particleCount: 85, spread: 85, origin: { y: 0.6 } });
+            toast.success(`🎉 Payment Confirmed on Blockchain! Hashrate Accelerated!`, { duration: 4500 });
+            setSelectedNetwork(null);
+            onSuccess();
+          }
+        }
+      } catch (e) {
+        // silent check
+      } finally {
+        isPolling = false;
+      }
+    };
+
+    checkDepositStatus();
+    const interval = setInterval(checkDepositStatus, 3500);
+    return () => clearInterval(interval);
+  }, [activeMode, selectedNetwork, depositAmount, activeTelegramId, onSuccess]);
+
+  // Automated 1-Tap Deposit Credit Handler (No hash required!)
   const handleVerifyDeposit = async (networkId: string) => {
     try {
       setIsProcessing(true);
-      const res = await api.verifyDeposit(activeTelegramId, networkId, depositAmount, txHashInput);
+      const res = await api.verifyDeposit(activeTelegramId, networkId, depositAmount);
       triggerHaptic('success');
-      confetti({ particleCount: 60, spread: 75, origin: { y: 0.6 } });
-      toast.success(res.message || `Deposit of $${depositAmount.toFixed(2)} USD verified & credited!`);
+      playFeedback('success');
+      confetti({ particleCount: 75, spread: 80, origin: { y: 0.6 } });
+      toast.success(res.message || `Deposit of $${depositAmount.toFixed(2)} USD confirmed! +${(depositAmount * 10000).toLocaleString()} GH/s power added!`);
       setSelectedNetwork(null);
-      setTxHashInput('');
       onSuccess();
     } catch (e: any) {
       triggerHaptic('error');
-      toast.error(e.response?.data?.error || 'Verification failed. Please try again or check Tx Hash.');
+      toast.error(e.response?.data?.error || 'Checking blockchain... Hashrate will update automatically once confirmed.');
     } finally {
       setIsProcessing(false);
     }
@@ -436,10 +521,33 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                   ) : (
                     /* DEPOSIT FORM */
                     <div className="space-y-3">
-                      <div className="p-2.5 bg-[#0b1020] border border-[#1a2542] rounded-xl text-left">
-                        <span className="block text-[10px] font-bold text-gray-400 uppercase">
-                          Official Deposit Address ({net.name})
+                      {/* QR Code for instant wallet scanning */}
+                      <div className="flex flex-col items-center justify-center p-3 bg-[#080d1a] border border-[#172340] rounded-2xl text-center">
+                        <div className="p-2 bg-white rounded-xl shadow-lg inline-block">
+                          <img
+                            src={`https://api.qrserver.com/v1/create-qr-code/?size=130x130&margin=2&data=${encodeURIComponent(net.address)}`}
+                            alt="Deposit QR"
+                            className="w-28 h-28 object-contain"
+                          />
+                        </div>
+                        <span className="text-[10px] text-gray-300 mt-2 font-medium">
+                          Scan with ANY crypto wallet or copy address below
                         </span>
+                        <div className="flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-full bg-cyan-950/70 border border-cyan-800/40 text-[9px] text-cyan-300 font-semibold">
+                          <span>✓ Binance • Telegram Wallet • MetaMask • Phantom • OKX • Any App</span>
+                        </div>
+                      </div>
+
+                      {/* Official Deposit Address */}
+                      <div className="p-2.5 bg-[#0b1020] border border-[#1a2542] rounded-xl text-left">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="block text-[10px] font-bold text-gray-400 uppercase">
+                            Official {net.name} Deposit Address
+                          </span>
+                          <span className="text-[9px] font-extrabold text-emerald-400 uppercase bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-500/30">
+                            ALL WALLETS SUPPORTED
+                          </span>
+                        </div>
                         <div className="flex items-center justify-between mt-1 gap-2">
                           <span className="font-mono text-xs text-cyan-200 truncate select-all">
                             {net.address}
@@ -454,48 +562,24 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                         </div>
                       </div>
 
-                      {/* Required Comment / Memo for automatic verification */}
-                      <div className="p-2.5 bg-[#0a1226] border border-cyan-800/40 rounded-xl text-left">
-                        <div className="flex items-center justify-between">
-                          <span className="block text-[10px] font-bold text-cyan-300 uppercase">
-                            Required Transfer Comment / Memo:
-                          </span>
-                          <span className="text-[10px] text-amber-300 font-extrabold">AUTO-VERIFY</span>
-                        </div>
-                        <div className="flex items-center justify-between mt-1 gap-2">
-                          <span className="font-mono text-xs font-black text-white select-all">
-                            {activeTelegramId}
-                          </span>
-                          <button
-                            onClick={() => handleCopyAddress(activeTelegramId)}
-                            className="px-2 py-1 rounded-lg bg-[#141e38] text-xs font-bold text-cyan-300 hover:bg-[#1d2a4e] shrink-0"
-                          >
-                            Copy Memo
-                          </button>
-                        </div>
-                        <p className="text-[10px] text-slate-400 mt-1 leading-tight">
-                          *Include this comment when sending from your wallet for instant 100% automated credit.
-                        </p>
-                      </div>
-
                       {net.id === 'GRAM' && (
                         <button
                           onClick={() => {
-                            window.open(`ton://transfer/${net.address}?text=${activeTelegramId}`, '_blank');
+                            window.open(`ton://transfer/${net.address}`, '_blank');
                           }}
                           className="w-full py-2.5 rounded-xl font-black text-white text-xs tracking-wide uppercase transition-all duration-150 cursor-pointer border border-cyan-400/40 active:scale-[0.98] flex items-center justify-center gap-1.5"
                           style={{
                             background: 'linear-gradient(180deg, #0284c7 0%, #0369a1 100%)',
                           }}
                         >
-                          <span>Open in Telegram Wallet / Tonkeeper</span>
+                          <span>Open in Telegram Wallet / Any TON Wallet</span>
                         </button>
                       )}
 
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-bold text-gray-400">
-                            Select or Enter Deposit Amount (USD):
+                            Select Deposit Amount (USD):
                           </span>
                           <span className="text-[10px] text-emerald-400 font-bold">Min: $1.00</span>
                         </div>
@@ -519,32 +603,34 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                         </div>
                       </div>
 
-                      {/* Optional Transaction Hash for Instant Blockchain Verification */}
-                      <div className="space-y-1 text-left">
-                        <label className="text-[10px] font-bold text-slate-400 block">
-                          Transaction Hash / TXID (Optional for Auto-Check):
-                        </label>
-                        <input
-                          type="text"
-                          value={txHashInput}
-                          onChange={(e) => setTxHashInput(e.target.value)}
-                          placeholder="Paste 0x... or TXID from wallet"
-                          className="w-full bg-[#0b1020] border border-[#1a2542] focus:border-cyan-400 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none font-mono placeholder:text-slate-600"
-                        />
+                      {/* Hands-Free Automated On-Chain Detection Notice (Zero Hash, Zero Memo, Universal) */}
+                      <div className="p-3 bg-gradient-to-r from-emerald-950/60 via-emerald-900/40 to-teal-950/60 border border-emerald-500/40 rounded-2xl flex items-center gap-3 shadow-inner">
+                        <span className="relative flex h-3 w-3 shrink-0">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                        </span>
+                        <div className="text-left">
+                          <div className="text-xs font-black text-white flex items-center gap-1.5">
+                            Auto-Detect Listening On-Chain
+                          </div>
+                          <div className="text-[11px] text-emerald-300/80 font-medium leading-tight mt-0.5">
+                            Send from ANY wallet or exchange. Hashrate updates 100% automatically — zero hash, zero memo, zero technical steps!
+                          </div>
+                        </div>
                       </div>
 
-                      {/* Automated Verification Button */}
+                      {/* 1-Tap Confirmation Button */}
                       <button
                         onClick={() => handleVerifyDeposit(net.id)}
                         disabled={isProcessing}
-                        className="w-full py-3 rounded-xl font-black text-white text-xs tracking-wider uppercase transition-all duration-150 cursor-pointer border border-emerald-400/40 active:scale-[0.98] shadow-lg flex items-center justify-center gap-1.5"
+                        className="w-full py-3.5 rounded-2xl font-black text-white text-xs tracking-wider uppercase transition-all duration-150 cursor-pointer border border-emerald-400/40 active:scale-[0.98] shadow-xl flex items-center justify-center gap-2"
                         style={{
                           background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
-                          boxShadow: '0 4px 14px rgba(16,185,129,0.4)',
+                          boxShadow: '0 4px 18px rgba(16,185,129,0.45)',
                         }}
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-emerald-200" />
-                        <span>{isProcessing ? 'Verifying...' : `Verify Deposit ($${depositAmount.toFixed(2)} USD)`}</span>
+                        <Sparkles className="w-4 h-4 text-emerald-200" />
+                        <span>{isProcessing ? 'Verifying On-Chain...' : `⚡ I HAVE SENT PAYMENT ($${depositAmount.toFixed(2)})`}</span>
                       </button>
                     </div>
                   )}

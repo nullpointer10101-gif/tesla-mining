@@ -1,4 +1,4 @@
-# 🧠 NEURON FARM — AI LAB & OIL PUMP HYBRID TYCOON ENGINE
+# ⚡ TESLA MINING FARM — AI CLUSTER & CRYPTO HASHRATE TYCOON ENGINE
 > **CONFIDENTIAL ARCHITECTURAL & MECHANICS MASTER SPECIFICATION**  
 > **Project Directory**: `d:\antigravity\NeuronFarm`  
 > **Strict Rule**: Zero HashBee mechanics. 100% authentic gameloop modeled on **@pumpoilbot** (Oil Pump Tycoon) and **@AiLab_robot** (AI Lab Data Center).

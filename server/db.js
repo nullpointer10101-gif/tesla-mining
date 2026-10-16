@@ -57,7 +57,7 @@ const defaultDb = {
       title: 'Follow on X (Twitter)',
       rewardPower: 5000,
       icon: 'x',
-      link: 'https://x.com/NeuronFarm',
+      link: 'https://x.com/TeslaMining',
       completed: false,
     },
     {
@@ -81,6 +81,38 @@ const defaultDb = {
       completed: false,
     },
   ],
+  settings: {
+    dailyProfitPercent: AILAB_MATH.DAILY_PROFIT_PERCENT,
+    powerPerUsd: AILAB_MATH.POWER_PER_USD,
+    tokensPerUsd: AILAB_MATH.TOKENS_PER_USD,
+    usdPerToken: AILAB_MATH.USD_PER_TOKEN,
+    sessionHours: AILAB_MATH.SESSION_HOURS,
+    reinvestBonusPercent: AILAB_MATH.REINVEST_BONUS_PERCENT,
+    minDepositUsd: AILAB_MATH.MIN_DEPOSIT_USD,
+    minPayoutUsd: AILAB_MATH.MIN_PAYOUT_USD,
+    minReinvestUsd: AILAB_MATH.MIN_REINVEST_USD,
+    starterPower: 100,
+    referralTiers: AILAB_MATH.REFERRAL_TIERS,
+    referralJoinPower: AILAB_MATH.REFERRAL_JOIN_POWER,
+    referralFirstDepositPower: AILAB_MATH.REFERRAL_FIRST_DEPOSIT_POWER,
+    masterWallets: { ...AILAB_MATH.MASTER_WALLETS },
+    depositNetworks: [...AILAB_MATH.DEPOSIT_NETWORKS],
+  },
+  announcement: {
+    active: false,
+    message: '⚡ Welcome to Tesla Mining Farm! Tap into high-frequency decentralized AI hashrate.',
+    type: 'info',
+    link: '',
+  },
+  maintenance: {
+    active: false,
+    message: '⚡ System undergoing scheduled high-capacity GPU cluster upgrade. Background mining continues safely.',
+  },
+  auditLogs: [],
+  bannedUsers: {},
+  scheduledBroadcasts: [],
+  broadcastHistory: [],
+  promoCodes: [],
 };
 
 let db = { ...defaultDb };
@@ -89,7 +121,50 @@ let db = { ...defaultDb };
 if (fs.existsSync(DB_PATH)) {
   try {
     const raw = fs.readFileSync(DB_PATH, 'utf-8');
-    db = JSON.parse(raw);
+    const loaded = JSON.parse(raw);
+    db = {
+      ...defaultDb,
+      ...loaded,
+      settings: { ...defaultDb.settings, ...(loaded.settings || {}) },
+      announcement: { ...defaultDb.announcement, ...(loaded.announcement || {}) },
+      maintenance: { ...defaultDb.maintenance, ...(loaded.maintenance || {}) },
+      auditLogs: loaded.auditLogs || [],
+      bannedUsers: loaded.bannedUsers || {},
+      users: loaded.users || {},
+      deposits: loaded.deposits || [],
+      payouts: loaded.payouts || [],
+      transactions: loaded.transactions || [],
+      referrals: loaded.referrals || [],
+      tasks: loaded.tasks && loaded.tasks.length > 0 ? loaded.tasks : defaultDb.tasks,
+      scheduledBroadcasts: loaded.scheduledBroadcasts || [],
+      broadcastHistory: loaded.broadcastHistory || [],
+      promoCodes: loaded.promoCodes || [],
+    };
+    if (db.settings) {
+      db.settings.masterWallets = {
+        ...AILAB_MATH.MASTER_WALLETS,
+        ...(db.settings.masterWallets || {}),
+      };
+      if (
+        !db.settings.masterWallets.TON ||
+        db.settings.masterWallets.TON.startsWith('UQDFjYl8n9L0eZ8m1Q') ||
+        db.settings.masterWallets.TON.startsWith('UQAehBZqsy6cBGSmVn2qquO')
+      ) {
+        db.settings.masterWallets.TON = AILAB_MATH.MASTER_WALLETS.TON;
+      }
+      if (
+        !db.settings.masterWallets.BSC ||
+        db.settings.masterWallets.BSC.toLowerCase().startsWith('0x48962638891547841b9db6f08f1b626359556a35')
+      ) {
+        db.settings.masterWallets.BSC = AILAB_MATH.MASTER_WALLETS.BSC;
+      }
+      if (
+        !db.settings.masterWallets.TRON ||
+        db.settings.masterWallets.TRON.startsWith('TK2aWwX8N97sH5pP4sY92KzK2MvF6gA89T')
+      ) {
+        db.settings.masterWallets.TRON = AILAB_MATH.MASTER_WALLETS.TRON;
+      }
+    }
   } catch (e) {
     console.error('Error loading DB, initializing default:', e.message);
   }
@@ -167,8 +242,32 @@ export function saveDb(targetUser = null) {
   }, 100);
 }
 
+export function getEffectiveMath() {
+  const s = db.settings || {};
+  return {
+    ...AILAB_MATH,
+    DAILY_PROFIT_PERCENT: s.dailyProfitPercent ?? AILAB_MATH.DAILY_PROFIT_PERCENT,
+    POWER_PER_USD: s.powerPerUsd ?? AILAB_MATH.POWER_PER_USD,
+    TOKENS_PER_USD: s.tokensPerUsd ?? AILAB_MATH.TOKENS_PER_USD,
+    USD_PER_TOKEN: s.usdPerToken ?? (1 / (s.tokensPerUsd || 10000)),
+    SESSION_HOURS: s.sessionHours ?? AILAB_MATH.SESSION_HOURS,
+    SESSION_DURATION_MS: (s.sessionHours ?? AILAB_MATH.SESSION_HOURS) * 3600 * 1000,
+    REINVEST_BONUS_PERCENT: s.reinvestBonusPercent ?? AILAB_MATH.REINVEST_BONUS_PERCENT,
+    MIN_DEPOSIT_USD: s.minDepositUsd ?? AILAB_MATH.MIN_DEPOSIT_USD,
+    MIN_PAYOUT_USD: s.minPayoutUsd ?? AILAB_MATH.MIN_PAYOUT_USD,
+    MIN_REINVEST_USD: s.minReinvestUsd ?? AILAB_MATH.MIN_REINVEST_USD,
+    REFERRAL_TIERS: s.referralTiers ?? AILAB_MATH.REFERRAL_TIERS,
+    REFERRAL_JOIN_POWER: s.referralJoinPower ?? AILAB_MATH.REFERRAL_JOIN_POWER,
+    REFERRAL_FIRST_DEPOSIT_POWER: s.referralFirstDepositPower ?? AILAB_MATH.REFERRAL_FIRST_DEPOSIT_POWER,
+    MASTER_WALLETS: s.masterWallets ?? AILAB_MATH.MASTER_WALLETS,
+    DEPOSIT_NETWORKS: s.depositNetworks ?? AILAB_MATH.DEPOSIT_NETWORKS,
+    STARTER_POWER: s.starterPower ?? 100,
+  };
+}
+
 export function getUser(telegramId) {
   const id = String(telegramId || 'guest');
+  const math = getEffectiveMath();
   if (!db.users[id]) {
     const now = Date.now();
     db.users[id] = {
@@ -177,10 +276,10 @@ export function getUser(telegramId) {
       fullName: `Miner #${id.slice(-4)}`,
       usdBalance: 0.0,
       tokens: 0.0,
-      power: 100, // Strictly 100 starter power free (no bonus)
+      power: math.STARTER_POWER || 100,
       isAgentActive: true,
       agentStartedAt: now,
-      agentExpiresAt: now + AILAB_MATH.SESSION_DURATION_MS,
+      agentExpiresAt: now + math.SESSION_DURATION_MS,
       lastHarvestAt: now,
       totalDepositedUsd: 0.0,
       totalWithdrawnUsd: 0.0,
@@ -193,7 +292,7 @@ export function getUser(telegramId) {
   } else {
     const user = db.users[id];
     if (!user.agentExpiresAt) {
-      user.agentExpiresAt = (user.agentStartedAt || Date.now()) + AILAB_MATH.SESSION_DURATION_MS;
+      user.agentExpiresAt = (user.agentStartedAt || Date.now()) + math.SESSION_DURATION_MS;
     }
     if (user.isAgentActive && Date.now() >= user.agentExpiresAt) {
       harvestUserTokens(user);
@@ -206,28 +305,230 @@ export function getUser(telegramId) {
 
 export function calculateLiveTokens(user) {
   if (!user.isAgentActive) return 0;
+  const math = getEffectiveMath();
   const now = Date.now();
-  const expiresAt = user.agentExpiresAt || (user.agentStartedAt + AILAB_MATH.SESSION_DURATION_MS);
+  const expiresAt = user.agentExpiresAt || (user.agentStartedAt + math.SESSION_DURATION_MS);
   const effectiveEnd = Math.min(now, expiresAt);
   const lastTime = user.lastHarvestAt || user.agentStartedAt || now;
 
   if (lastTime >= effectiveEnd) return 0;
 
   const elapsedSeconds = Math.max(0, (effectiveEnd - lastTime) / 1000);
-  return elapsedSeconds * user.power * AILAB_MATH.TOKENS_PER_SECOND_PER_POWER;
+  const dailyTokensPerPower = 428 / 30000;
+  const tokensPerSecPerPower = dailyTokensPerPower / 86400;
+  return elapsedSeconds * user.power * tokensPerSecPerPower;
 }
 
 export function harvestUserTokens(user) {
   if (!user.isAgentActive) return 0;
+  const math = getEffectiveMath();
   const mined = calculateLiveTokens(user);
   user.tokens += mined;
   user.lastHarvestAt = Date.now();
-  const expiresAt = user.agentExpiresAt || (user.agentStartedAt + AILAB_MATH.SESSION_DURATION_MS);
+  const expiresAt = user.agentExpiresAt || (user.agentStartedAt + math.SESSION_DURATION_MS);
   if (Date.now() >= expiresAt) {
     user.isAgentActive = false;
   }
   saveDb(user);
   return mined;
+}
+
+// Admin Audit Logging
+export function addAuditLog(action, details, adminUser = 'Admin') {
+  if (!db.auditLogs) db.auditLogs = [];
+  const entry = {
+    id: `audit_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+    action,
+    details,
+    adminUser,
+    timestamp: Date.now(),
+  };
+  db.auditLogs.unshift(entry);
+  if (db.auditLogs.length > 500) {
+    db.auditLogs = db.auditLogs.slice(0, 500);
+  }
+  saveDb();
+  return entry;
+}
+
+// Admin User Adjustments
+export function adjustUser(telegramId, { usdDelta = 0, tokensDelta = 0, powerDelta = 0, isAgentActive, resetSession }, adminUser = 'Admin') {
+  const user = getUser(telegramId);
+  harvestUserTokens(user);
+
+  const prev = {
+    usd: user.usdBalance,
+    tokens: user.tokens,
+    power: user.power,
+  };
+
+  if (usdDelta) user.usdBalance = Math.max(0, user.usdBalance + Number(usdDelta));
+  if (tokensDelta) user.tokens = Math.max(0, user.tokens + Number(tokensDelta));
+  if (powerDelta) user.power = Math.max(0, user.power + Number(powerDelta));
+
+  if (typeof isAgentActive === 'boolean') {
+    user.isAgentActive = isAgentActive;
+  }
+
+  if (resetSession) {
+    const math = getEffectiveMath();
+    const now = Date.now();
+    user.isAgentActive = true;
+    user.agentStartedAt = now;
+    user.agentExpiresAt = now + math.SESSION_DURATION_MS;
+    user.lastHarvestAt = now;
+  }
+
+  saveDb(user);
+
+  addAuditLog(
+    'USER_ADJUST',
+    `Adjusted user ${telegramId} (${user.username || 'unnamed'}): USD ${usdDelta >= 0 ? '+' : ''}${usdDelta}, Tokens ${tokensDelta >= 0 ? '+' : ''}${tokensDelta}, Power ${powerDelta >= 0 ? '+' : ''}${powerDelta}`,
+    adminUser
+  );
+
+  return user;
+}
+
+export function banUser(telegramId, reason = 'Administrative Action', adminUser = 'Admin') {
+  if (!db.bannedUsers) db.bannedUsers = {};
+  db.bannedUsers[String(telegramId)] = {
+    reason,
+    bannedAt: Date.now(),
+    adminUser,
+  };
+  addAuditLog('USER_BAN', `Banned user ${telegramId}: ${reason}`, adminUser);
+  saveDb();
+  return true;
+}
+
+export function unbanUser(telegramId, adminUser = 'Admin') {
+  if (db.bannedUsers && db.bannedUsers[String(telegramId)]) {
+    delete db.bannedUsers[String(telegramId)];
+    addAuditLog('USER_UNBAN', `Unbanned user ${telegramId}`, adminUser);
+    saveDb();
+  }
+  return true;
+}
+
+export function isUserBanned(telegramId) {
+  return Boolean(db.bannedUsers && db.bannedUsers[String(telegramId)]);
+}
+
+export function deleteUser(telegramId, adminUser = 'Admin') {
+  const id = String(telegramId);
+  if (db.users[id]) {
+    delete db.users[id];
+    addAuditLog('USER_DELETE', `Deleted user ${id}`, adminUser);
+    saveDb();
+    return true;
+  }
+  return false;
+}
+
+export function harvestAll(adminUser = 'Admin') {
+  let count = 0;
+  let totalHarvested = 0;
+  for (const user of Object.values(db.users)) {
+    if (user.isAgentActive) {
+      totalHarvested += harvestUserTokens(user);
+      count++;
+    }
+  }
+  addAuditLog('GLOBAL_HARVEST', `Harvested tokens for ${count} active miners (+${totalHarvested.toFixed(2)} tokens)`, adminUser);
+  return { count, totalHarvested };
+}
+
+
+export function addScheduledBroadcast(job) {
+  db.scheduledBroadcasts = db.scheduledBroadcasts || [];
+  const newJob = {
+    id: `sched_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    title: job.title || 'Untitled Broadcast',
+    message: job.message || '',
+    photoUrl: job.photoUrl || '',
+    buttons: job.buttons || [],
+    targetAudience: job.targetAudience || 'ALL',
+    scheduledFor: Number(job.scheduledFor) || Date.now(),
+    recurrence: job.recurrence || 'NONE',
+    status: 'PENDING',
+    createdAt: Date.now(),
+    createdByUser: job.adminUser || 'Admin',
+    lastExecutedAt: null,
+    totalSent: 0,
+    totalTargeted: 0,
+  };
+  db.scheduledBroadcasts.unshift(newJob);
+  saveDb();
+  return newJob;
+}
+
+export function cancelScheduledBroadcast(id) {
+  db.scheduledBroadcasts = db.scheduledBroadcasts || [];
+  const job = db.scheduledBroadcasts.find(j => j.id === id);
+  if (job) {
+    job.status = 'CANCELLED';
+    saveDb();
+    return true;
+  }
+  return false;
+}
+
+export function deleteScheduledBroadcast(id) {
+  db.scheduledBroadcasts = db.scheduledBroadcasts || [];
+  const idx = db.scheduledBroadcasts.findIndex(j => j.id === id);
+  if (idx !== -1) {
+    db.scheduledBroadcasts.splice(idx, 1);
+    saveDb();
+    return true;
+  }
+  return false;
+}
+
+export function recordBroadcastHistory(entry) {
+  db.broadcastHistory = db.broadcastHistory || [];
+  const record = {
+    id: `bcast_${Date.now()}`,
+    title: entry.title || 'Direct Broadcast',
+    message: entry.message || '',
+    photoUrl: entry.photoUrl || '',
+    buttons: entry.buttons || [],
+    targetAudience: entry.targetAudience || 'ALL',
+    sentCount: entry.sentCount || 0,
+    totalCount: entry.totalCount || 0,
+    failedCount: entry.failedCount || 0,
+    timestamp: Date.now(),
+    adminUser: entry.adminUser || 'Admin',
+  };
+  db.broadcastHistory.unshift(record);
+  if (db.broadcastHistory.length > 50) {
+    db.broadcastHistory = db.broadcastHistory.slice(0, 50);
+  }
+  saveDb();
+  return record;
+}
+
+export function executeGlobalAirdrop({ type, amount, targetAudience = 'ALL', adminUser = 'Admin' }) {
+  const users = Object.values(db.users || {});
+  let affectedCount = 0;
+  const numAmount = parseFloat(amount) || 0;
+  if (numAmount <= 0) return { affectedCount: 0 };
+
+  for (const user of users) {
+    if (targetAudience === 'ACTIVE_MINERS' && !user.isAgentActive) continue;
+    if (targetAudience === 'PAID_DEPOSITORS' && (user.totalDepositedUsd || 0) <= 0) continue;
+    
+    if (type === 'POWER') {
+      user.power = (user.power || 0) + Math.round(numAmount);
+    } else if (type === 'USD') {
+      user.usdBalance = (user.usdBalance || 0) + numAmount;
+    }
+    affectedCount++;
+  }
+
+  addAuditLog('GLOBAL_AIRDROP', `Airdropped ${numAmount} ${type} to ${affectedCount} miners (${targetAudience})`, adminUser);
+  saveDb();
+  return { affectedCount, amount: numAmount, type };
 }
 
 // Call init sync on module load

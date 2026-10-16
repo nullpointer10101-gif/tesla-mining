@@ -10,7 +10,7 @@ const __dirname = path.dirname(__filename);
 export const BOT_CONFIG = {
   token: process.env.TELEGRAM_BOT_TOKEN || '8725805191:AAGndyVEP3BJ5eBmGDwJI7SUT0Nth7g1uAE',
   webAppUrl: process.env.WEBAPP_URL || 'https://tesla-mini-app.vercel.app',
-  photoUrl: process.env.BOT_PHOTO_URL || 'https://tesla-mini-app.vercel.app/tesla_core_scene.jpg',
+  photoUrl: process.env.BOT_PHOTO_URL || 'https://tesla-mini-app.vercel.app/assets/tesla_broadcast_banner.jpg',
   payoutChannelUrl: process.env.PAYOUT_CHANNEL_URL || 'https://t.me/TeslaMiningPayouts',
   infoChannelUrl: process.env.INFO_CHANNEL_URL || 'https://t.me/tesla_news',
 };
@@ -294,4 +294,158 @@ Your first tokens are waiting! 👇`
 
 export function stopBot() {
   isPolling = false;
+}
+
+export async function broadcastTelegramMessage(payload) {
+  // Support both legacy string or rich options object
+  const options = typeof payload === 'string' ? { messageText: payload } : payload;
+  const {
+    messageText,
+    photoUrl,
+    buttons = [],
+    targetAudience = 'ALL',
+    testChatId,
+  } = options;
+
+  if (!messageText || !messageText.trim()) {
+    return { success: false, error: 'Empty message text', sent: 0, total: 0 };
+  }
+
+  // Build inline keyboard if buttons provided
+  let replyMarkup = undefined;
+  if (Array.isArray(buttons) && buttons.length > 0) {
+    const validButtons = buttons
+      .filter(b => b && b.text && b.text.trim())
+      .map(b => {
+        const text = b.text.trim();
+        const url = b.url?.trim() || BOT_CONFIG.webAppUrl;
+        if (b.isWebApp || url.includes('?tgId=')) {
+          return { text, web_app: { url } };
+        }
+        return { text, url };
+      });
+
+    if (validButtons.length > 0) {
+      // Chunk into rows of max 2 buttons
+      const rows = [];
+      for (let i = 0; i < validButtons.length; i += 2) {
+        rows.push(validButtons.slice(i, i + 2));
+      }
+      replyMarkup = { inline_keyboard: rows };
+    }
+  }
+
+  // Filter recipient chat IDs
+  let targetIds = [];
+  if (targetAudience === 'TEST_SINGLE' && testChatId) {
+    targetIds = [String(testChatId)];
+  } else {
+    const allUsers = Object.values(db.users || {});
+    targetIds = allUsers.filter(u => {
+      const chatId = String(u.telegramId);
+      if (isNaN(Number(chatId)) || Number(chatId) <= 1000) return false;
+
+      if (targetAudience === 'ACTIVE_MINERS') {
+        return Boolean(u.isAgentActive);
+      }
+      if (targetAudience === 'PAID_DEPOSITORS') {
+        return (u.totalDepositedUsd || 0) > 0;
+      }
+      if (targetAudience === 'NON_DEPOSITORS') {
+        return (u.totalDepositedUsd || 0) === 0;
+      }
+      if (targetAudience === 'INACTIVE_MINERS') {
+        const lastActive = u.lastHarvestAt || u.agentStartedAt || u.createdAt || 0;
+        return !u.isAgentActive || (Date.now() - lastActive > 24 * 3600 * 1000);
+      }
+      return true; // 'ALL'
+    }).map(u => String(u.telegramId));
+  }
+
+  let sent = 0;
+  let failed = 0;
+  const errors = [];
+
+  for (const chatId of targetIds) {
+    try {
+      let res;
+      if (photoUrl && photoUrl.trim().startsWith('http')) {
+        res = await tgRequest('sendPhoto', {
+          chat_id: chatId,
+          photo: photoUrl.trim(),
+          caption: messageText,
+          parse_mode: 'HTML',
+          reply_markup: replyMarkup,
+        });
+      } else {
+        res = await tgRequest('sendMessage', {
+          chat_id: chatId,
+          text: messageText,
+          parse_mode: 'HTML',
+          reply_markup: replyMarkup,
+        });
+      }
+
+      if (res && res.ok) {
+        sent++;
+      } else {
+        failed++;
+        if (errors.length < 5) errors.push(`Chat ${chatId}: ${res?.description || res?.error || 'Failed'}`);
+      }
+    } catch (e) {
+      failed++;
+      if (errors.length < 5) errors.push(`Chat ${chatId}: ${e.message}`);
+    }
+
+    // Micro delay to respect Telegram limits
+    if (targetIds.length > 5) {
+      await new Promise(r => setTimeout(r, 35));
+    }
+  }
+
+  return {
+    success: sent > 0 || targetIds.length === 0,
+    total: targetIds.length,
+    sent,
+    failed,
+    errors,
+  };
+}
+
+/**
+ * Dispatch an instant Telegram alert to the user when their deposit is credited
+ */
+export async function sendDepositNotification(chatId, amountUsd, powerGained, txHash, networkId) {
+  try {
+    const text = 
+`💎 <b>DEPOSIT CONFIRMED!</b>
+
+⚡ <b>$${Number(amountUsd).toFixed(2)} USD</b> has been credited to your account!
+
+• <b>Mining Power Added:</b> <code>+${Number(powerGained).toLocaleString()} GH/s</code>
+• <b>Network:</b> <code>${networkId || 'CRYPTO'}</code>
+• <b>Transaction ID:</b> <code>${txHash ? (txHash.length > 24 ? txHash.slice(0, 10) + '...' + txHash.slice(-8) : txHash) : 'On-Chain Verified'}</code>
+
+🚀 <i>Your AI mining rigs have been accelerated! Keep mining daily.</i>`;
+
+    const res = await tgRequest('sendMessage', {
+      chat_id: chatId,
+      text,
+      parse_mode: 'HTML',
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: '⚡ Launch Tesla Mining App', web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${chatId}` } }
+          ],
+          [
+            { text: '💸 Official Payouts Proofs', url: BOT_CONFIG.payoutChannelUrl }
+          ]
+        ]
+      }
+    });
+    return res;
+  } catch (err) {
+    console.error('[Telegram Bot] Deposit notification error:', err.message);
+    return null;
+  }
 }

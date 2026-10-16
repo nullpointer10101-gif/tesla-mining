@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Tesla Robot Miner | Telegram Mini App</title>
+  
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Google Fonts for High-Tech Sci-Fi Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app-container" class="app-container">
+    
+    <!-- Top Header HUD -->
+    <header class="hud-header">
+      <div class="user-badge">
+        <div class="user-avatar" id="user-avatar">⚡</div>
+        <div class="user-info">
+          <span class="user-name" id="user-name">Tesla Operative</span>
+          <span class="miner-rank">Neural Miner Mk-IV</span>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <button id="sound-btn" class="icon-btn" aria-label="Toggle Sound" title="Sound FX">
+          <span class="icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Coin Counter Card -->
+    <div class="counter-section">
+      <div class="coin-badge">
+        <img src="assets/tesla_coin_single.png" alt="Tesla Coin" class="coin-icon glow-pulse">
+        <span id="coin-counter" class="coin-amount">0</span>
+      </div>
+      <div class="hashrate-pill">
+        <span class="pulse-dot"></span>
+        <span id="hashrate-text">AUTO-MINER: ACTIVE (128.4 GH/s)</span>
+      </div>
+    </div>
+
+    <!-- Interactive Mining Stage -->
+    <main class="mining-stage" id="mining-stage">
+      
+      <!-- Background Ambient Cosmic Aura & Bobbing Coins -->
+      <div class="cosmic-bg">
+        <div class="nebula-glow"></div>
+        <div class="bg-coin coin-1">
+          <img src="assets/tesla_coin_single.png" alt="Tesla Coin">
+        </div>
+        <div class="bg-coin coin-2">
+          <img src="assets/tesla_coin_single.png" alt="Tesla Coin">
+        </div>
+        <div class="bg-coin coin-3">
+          <img src="assets/tesla_coin_single.png" alt="Tesla Coin">
+        </div>
+      </div>
+
+      <!-- Layered Robot Miner Container -->
+      <div class="robot-rig" id="robot-rig">
+        
+        <!-- Base Body Layer (Torso, Legs, Visor) -->
+        <div class="layer layer-body" id="layer-body">
+          <img src="assets/layer_body_only.png" alt="Tesla Robot Body" draggable="false">
+          <div class="visor-glow"></div>
+          <div class="chest-logo-glow"></div>
+        </div>
+
+        <!-- Animated Pickaxe Arm Layer -->
+        <div class="layer layer-arm" id="layer-arm">
+          <img src="assets/layer_arm_pick.png" alt="Tesla Pickaxe Arm" draggable="false">
+        </div>
+
+        <!-- Impact Zone & Glowing Red Rocks -->
+        <div class="rock-pile" id="rock-pile">
+          <div class="rock-core"></div>
+          <div class="impact-flash" id="impact-flash"></div>
+        </div>
+
+      </div>
+
+      <!-- 60FPS High-Speed Canvas for Sparks, Shards, & Light Pulses -->
+      <canvas id="particle-canvas" class="particle-canvas"></canvas>
+
+      <!-- Container for Floating Floating +1 Numbers -->
+      <div id="floaters-container" class="floaters-container"></div>
+
+      <!-- Tap Prompt / Instruction -->
+      <div class="tap-hint" id="tap-hint">
+        <span>TAP TO MINE TESLA COINS</span>
+      </div>
+    </main>
+
+    <!-- Bottom Status & Energy Bar HUD -->
+    <footer class="hud-footer">
+      <div class="energy-card">
+        <div class="energy-meta">
+          <span class="energy-label">⚡ NEURAL ENERGY</span>
+          <span class="energy-value"><span id="energy-current">500</span> / <span id="energy-max">500</span></span>
+        </div>
+        <div class="energy-progress-track">
+          <div id="energy-bar" class="energy-progress-fill" style="width: 100%;"></div>
+        </div>
+      </div>
+      
+      <div class="stats-grid">
+        <div class="stat-item">
+          <span class="stat-title">PER TAP</span>
+          <span class="stat-val">+1</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-title">AUTO RATE</span>
+          <span class="stat-val">+1 / 2.0s</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-title">COMBO</span>
+          <span class="stat-val" id="combo-multiplier">1.0x</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -60,6 +60,22 @@
     overflow: hidden;
   }
 
+  /* Sleek Minimal Scrollbar for Laptop Screens */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: rgba(5, 7, 14, 0.4);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.25);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(6, 182, 212, 0.5);
+  }
+
   button {
     background: transparent;
     border: none;

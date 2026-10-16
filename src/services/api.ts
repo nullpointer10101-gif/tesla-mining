@@ -1,9 +1,40 @@
 import axios from 'axios';
 import { getActiveTelegramId } from './telegram';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'https://tesla-mining.onrender.com/api';
+const getApiBaseUrl = () => {
+  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
+  if (typeof window !== 'undefined') {
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      return 'http://localhost:3001/api';
+    }
+  }
+  return 'https://tesla-mining.onrender.com/api';
+};
+
+export const API_BASE = getApiBaseUrl();
+
+// Auth helper for admin headers
+const getAdminHeaders = () => {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('tesla_admin_token') || 'tesla2026' : 'tesla2026';
+  return {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'x-admin-key': token,
+    },
+  };
+};
 
 export const api = {
+  // Get System Status (Maintenance & Live Announcements)
+  getSystemStatus: async () => {
+    try {
+      const res = await axios.get(`${API_BASE}/system/status`);
+      return res.data;
+    } catch {
+      return { maintenance: { active: false }, announcement: { active: false } };
+    }
+  },
+
   // Get User Profile with live mined tokens
   getUser: async (telegramId: string = getActiveTelegramId()) => {
     try {
@@ -45,9 +76,25 @@ export const api = {
     return res.data;
   },
 
+  // Register active deposit session (No hash, no info required)
+  registerDepositIntent: async (telegramId: string = getActiveTelegramId(), networkId: string, amountUsd: number) => {
+    try {
+      const res = await axios.post(`${API_BASE}/deposit/intent`, { telegramId, networkId, amountUsd });
+      return res.data;
+    } catch (e) {
+      return null;
+    }
+  },
+
   // Verify / Auto-credit blockchain deposit
   verifyDeposit: async (telegramId: string = getActiveTelegramId(), networkId: string, amountUsd: number, txHash?: string) => {
     const res = await axios.post(`${API_BASE}/deposit/verify`, { telegramId, networkId, amountUsd, txHash });
+    return res.data;
+  },
+
+  // On-chain active lookup auto-verify
+  autoVerifyDeposit: async (telegramId: string = getActiveTelegramId(), networkId: string, txHash: string, amountUsd: number) => {
+    const res = await axios.post(`${API_BASE}/deposit/auto-verify`, { telegramId, networkId, txHash, amountUsd });
     return res.data;
   },
 
@@ -75,3 +122,264 @@ export const api = {
     return res.data;
   },
 };
+
+// ============================================================================
+// TESLA MINING ADMIN PANEL API
+// ============================================================================
+export const adminApi = {
+  login: async (password: string) => {
+    const res = await axios.post(`${API_BASE}/admin/auth`, { password });
+    if (res.data?.token) {
+      localStorage.setItem('tesla_admin_token', res.data.token);
+    }
+    return res.data;
+  },
+
+  logout: () => {
+    localStorage.removeItem('tesla_admin_token');
+  },
+
+  getOverview: async () => {
+    const res = await axios.get(`${API_BASE}/admin/overview`, getAdminHeaders());
+    return res.data;
+  },
+
+  getUsers: async (params?: { search?: string; filter?: string; sortBy?: string; page?: number; limit?: number }) => {
+    const res = await axios.get(`${API_BASE}/admin/users`, {
+      ...getAdminHeaders(),
+      params,
+    });
+    return res.data;
+  },
+
+  adjustUser: async (data: {
+    telegramId: string;
+    usdDelta?: number;
+    tokensDelta?: number;
+    powerDelta?: number;
+    isAgentActive?: boolean;
+    resetSession?: boolean;
+    reason?: string;
+  }) => {
+    const res = await axios.post(`${API_BASE}/admin/users/adjust`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  banUser: async (telegramId: string, reason?: string) => {
+    const res = await axios.post(`${API_BASE}/admin/users/ban`, { telegramId, reason }, getAdminHeaders());
+    return res.data;
+  },
+
+  unbanUser: async (telegramId: string) => {
+    const res = await axios.post(`${API_BASE}/admin/users/unban`, { telegramId }, getAdminHeaders());
+    return res.data;
+  },
+
+  deleteUser: async (telegramId: string) => {
+    const res = await axios.delete(`${API_BASE}/admin/users/${telegramId}`, getAdminHeaders());
+    return res.data;
+  },
+
+  createUser: async (data: {
+    telegramId: string;
+    username?: string;
+    fullName?: string;
+    usdBalance?: number;
+    power?: number;
+    tokens?: number;
+  }) => {
+    const res = await axios.post(`${API_BASE}/admin/users/create`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  getDeposits: async (params?: { network?: string; search?: string }) => {
+    const res = await axios.get(`${API_BASE}/admin/deposits`, {
+      ...getAdminHeaders(),
+      params,
+    });
+    return res.data;
+  },
+
+  manualDeposit: async (data: {
+    telegramId: string;
+    network: string;
+    amountUsd: number;
+    txHash?: string;
+    note?: string;
+  }) => {
+    const res = await axios.post(`${API_BASE}/admin/deposits/manual`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  getAutoDepositStatus: async () => {
+    const res = await axios.get(`${API_BASE}/admin/auto-deposit/status`, getAdminHeaders());
+    return res.data;
+  },
+
+  scanDepositsNow: async () => {
+    const res = await axios.post(`${API_BASE}/admin/auto-deposit/scan-now`, {}, getAdminHeaders());
+    return res.data;
+  },
+
+  getPayouts: async (params?: { status?: string; search?: string }) => {
+    const res = await axios.get(`${API_BASE}/admin/payouts`, {
+      ...getAdminHeaders(),
+      params,
+    });
+    return res.data;
+  },
+
+  actionPayout: async (data: {
+    payoutId: string;
+    action: 'APPROVE' | 'REJECT';
+    txHash?: string;
+    rejectReason?: string;
+  }) => {
+    const res = await axios.post(`${API_BASE}/admin/payouts/action`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  getSettings: async () => {
+    const res = await axios.get(`${API_BASE}/admin/settings`, getAdminHeaders());
+    return res.data;
+  },
+
+  updateSettings: async (settings: any) => {
+    const res = await axios.post(`${API_BASE}/admin/settings`, settings, getAdminHeaders());
+    return res.data;
+  },
+
+  getTasks: async () => {
+    const res = await axios.get(`${API_BASE}/admin/tasks`, getAdminHeaders());
+    return res.data;
+  },
+
+  saveTask: async (task: any) => {
+    const res = await axios.post(`${API_BASE}/admin/tasks`, task, getAdminHeaders());
+    return res.data;
+  },
+
+  deleteTask: async (taskId: string) => {
+    const res = await axios.delete(`${API_BASE}/admin/tasks/${taskId}`, getAdminHeaders());
+    return res.data;
+  },
+
+  getAnnouncement: async () => {
+    const res = await axios.get(`${API_BASE}/admin/announcement`, getAdminHeaders());
+    return res.data;
+  },
+
+  saveAnnouncement: async (data: { active: boolean; message: string; type?: string; link?: string }) => {
+    const res = await axios.post(`${API_BASE}/admin/announcement`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  getMaintenance: async () => {
+    const res = await axios.get(`${API_BASE}/admin/maintenance`, getAdminHeaders());
+    return res.data;
+  },
+
+  saveMaintenance: async (data: { active: boolean; message: string }) => {
+    const res = await axios.post(`${API_BASE}/admin/maintenance`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  broadcast: async (data: {
+    title?: string;
+    message: string;
+    photoUrl?: string;
+    buttons?: Array<{ text: string; url: string; isWebApp?: boolean }>;
+    targetAudience?: string;
+    sendToTelegram?: boolean;
+    setAsBanner?: boolean;
+  }) => {
+    const res = await axios.post(`${API_BASE}/admin/broadcast`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  sendTestBroadcast: async (data: {
+    message: string;
+    photoUrl?: string;
+    buttons?: Array<{ text: string; url: string; isWebApp?: boolean }>;
+    testChatId: string;
+  }) => {
+    const res = await axios.post(`${API_BASE}/admin/broadcast/test`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  getScheduledBroadcasts: async () => {
+    const res = await axios.get(`${API_BASE}/admin/broadcast/scheduled`, getAdminHeaders());
+    return res.data;
+  },
+
+  scheduleBroadcast: async (data: {
+    title?: string;
+    message: string;
+    photoUrl?: string;
+    buttons?: Array<{ text: string; url: string; isWebApp?: boolean }>;
+    targetAudience?: string;
+    scheduledFor: number;
+    recurrence?: string;
+  }) => {
+    const res = await axios.post(`${API_BASE}/admin/broadcast/schedule`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  cancelScheduledBroadcast: async (id: string) => {
+    const res = await axios.post(`${API_BASE}/admin/broadcast/scheduled/${id}/cancel`, {}, getAdminHeaders());
+    return res.data;
+  },
+
+  deleteScheduledBroadcast: async (id: string) => {
+    const res = await axios.delete(`${API_BASE}/admin/broadcast/scheduled/${id}`, getAdminHeaders());
+    return res.data;
+  },
+
+  triggerScheduledBroadcast: async (id: string) => {
+    const res = await axios.post(`${API_BASE}/admin/broadcast/scheduled/${id}/trigger`, {}, getAdminHeaders());
+    return res.data;
+  },
+
+  getBroadcastHistory: async () => {
+    const res = await axios.get(`${API_BASE}/admin/broadcast/history`, getAdminHeaders());
+    return res.data;
+  },
+
+  airdropGlobal: async (data: {
+    type: 'POWER' | 'USD';
+    amount: number;
+    targetAudience?: string;
+    sendAnnouncement?: boolean;
+    announcementNote?: string;
+  }) => {
+    const res = await axios.post(`${API_BASE}/admin/airdrop-global`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  harvestAll: async () => {
+    const res = await axios.post(`${API_BASE}/admin/harvest-all`, {}, getAdminHeaders());
+    return res.data;
+  },
+
+  getUserDeep: async (telegramId: string) => {
+    const res = await axios.get(`${API_BASE}/admin/users/${telegramId}/deep`, getAdminHeaders());
+    return res.data;
+  },
+
+  saveUserNotes: async (telegramId: string, data: { notes?: string; verificationTag?: string }) => {
+    const res = await axios.post(`${API_BASE}/admin/users/${telegramId}/notes`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  getAuditLogs: async () => {
+    const res = await axios.get(`${API_BASE}/admin/audit-logs`, getAdminHeaders());
+    return res.data;
+  },
+
+  exportDatabaseUrl: () => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('tesla_admin_token') || 'tesla2026' : 'tesla2026';
+    return `${API_BASE}/admin/db/export?adminKey=${token}`;
+  },
+};
+
+

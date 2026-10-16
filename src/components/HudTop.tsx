@@ -9,11 +9,15 @@ interface HudTopProps {
   usdBalance: number;
   onOpenDeposit: () => void;
   onRefresh?: () => void;
+  onOpenAdmin?: () => void;
+  announcement?: { active: boolean; message: string; type?: string; link?: string };
 }
 
 export const HudTop: React.FC<HudTopProps> = ({
   usdBalance,
   onOpenDeposit,
+  onOpenAdmin,
+  announcement,
 }) => {
   const { language, setIsLanguageModalOpen, t } = useLanguage();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -142,6 +146,30 @@ export const HudTop: React.FC<HudTopProps> = ({
         </div>
       </header>
 
+      {/* Live In-App Announcement Banner (if configured by admin) */}
+      {announcement?.active && announcement.message && (
+        <div className="w-full px-3.5 pt-1 pb-1 z-20">
+          <div
+            onClick={() => {
+              if (announcement.link) {
+                TelegramService.openLink(announcement.link);
+              }
+            }}
+            className="w-full px-3 py-1.5 rounded-xl bg-gradient-to-r from-red-950/80 via-red-900/60 to-amber-950/80 border border-red-500/40 text-white text-[11px] font-bold flex items-center justify-between shadow-lg cursor-pointer animate-in fade-in"
+          >
+            <div className="flex items-center gap-2 truncate">
+              <span className="p-0.5 rounded bg-red-500 text-white text-[9px] font-mono px-1">ALERT</span>
+              <span className="truncate">{announcement.message}</span>
+            </div>
+            {announcement.link && (
+              <span className="text-[10px] text-red-300 font-mono ml-2 shrink-0 underline">
+                View &rarr;
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Simple Settings Modal */}
       {isSettingsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in">
@@ -163,6 +191,21 @@ export const HudTop: React.FC<HudTopProps> = ({
                   {isSoundOn ? 'Active 🔊' : 'Muted 🔇'}
                 </span>
               </div>
+
+              {/* Admin Panel Launch Button */}
+              {onOpenAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSettingsOpen(false);
+                    onOpenAdmin();
+                  }}
+                  className="w-full flex items-center justify-between p-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 cursor-pointer transition-all text-red-300 font-bold"
+                >
+                  <span className="flex items-center gap-1.5 font-mono">⚡ Control Center</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/30 text-white font-mono">ADMIN</span>
+                </button>
+              )}
             </div>
             <button
               onClick={() => {

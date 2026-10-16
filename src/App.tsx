@@ -6,18 +6,74 @@ import { EarnPage } from './pages/EarnPage';
 import { AiPage } from './pages/AiPage';
 import { TasksPage } from './pages/TasksPage';
 import { PayoutPage } from './pages/PayoutPage';
+import { AdminPanel } from './pages/AdminPanel';
 import { GlobalGameBackground } from './components/GlobalGameBackground';
 import { LanguageModal } from './components/LanguageModal';
 import { Toaster } from 'react-hot-toast';
 import { api } from './services/api';
 import { initTelegramWebApp, triggerHaptic } from './utils/telegram';
 import { useUiStore } from './store/uiStore';
+import { AlertTriangle, ShieldCheck, Zap } from 'lucide-react';
 
 import { playFeedback } from './services/sound';
 
 export const App: React.FC = () => {
   // Zustand UI store for active tab navigation
   const { currentTab, setTab } = useUiStore();
+
+  // Admin Panel Open State (detect from URL ?admin=true or hash #admin or path /admin)
+  const [isAdminOpen, setIsAdminOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return (
+        params.get('admin') === 'true' ||
+        window.location.hash === '#admin' ||
+        window.location.pathname.startsWith('/admin')
+      );
+    }
+    return false;
+  });
+
+  // System Status: Maintenance & Announcements
+  const [systemStatus, setSystemStatus] = useState<{
+    maintenance?: { active: boolean; message: string };
+    announcement?: { active: boolean; message: string; type?: string; link?: string };
+  }>({});
+
+  const checkSystemStatus = useCallback(async () => {
+    try {
+      const data = await api.getSystemStatus();
+      if (data) setSystemStatus(data);
+    } catch (e) {
+      console.warn('System status check error:', e);
+    }
+  }, []);
+
+  useEffect(() => {
+    checkSystemStatus();
+    const interval = setInterval(checkSystemStatus, 12000);
+    return () => clearInterval(interval);
+  }, [checkSystemStatus]);
+
+  // URL Hash/Query listener for admin navigation
+  useEffect(() => {
+    const handleUrlCheck = () => {
+      const params = new URLSearchParams(window.location.search);
+      if (
+        params.get('admin') === 'true' ||
+        window.location.hash === '#admin' ||
+        window.location.pathname.startsWith('/admin')
+      ) {
+        setIsAdminOpen(true);
+      }
+    };
+    window.addEventListener('popstate', handleUrlCheck);
+    window.addEventListener('hashchange', handleUrlCheck);
+    return () => {
+      window.removeEventListener('popstate', handleUrlCheck);
+      window.removeEventListener('hashchange', handleUrlCheck);
+    };
+  }, []);
 
   // Initialize Telegram WebApp for 100% mobile mini app compatibility
   useEffect(() => {
@@ -79,6 +135,27 @@ export const App: React.FC = () => {
     }
   };
 
+  if (isAdminOpen) {
+    return (
+      <div className="w-screen h-screen overflow-hidden bg-[#0D0E12] text-white">
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 2500,
+            style: {
+              background: '#16181F',
+              color: '#fff',
+              border: '1px solid #27272A',
+              borderRadius: '12px',
+              fontSize: '12px',
+            },
+          }}
+        />
+        <AdminPanel onClose={() => setIsAdminOpen(false)} />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen w-full bg-[#060207] flex items-center justify-center p-0 sm:p-4 overflow-hidden relative">
       {/* Full Screen Desktop Atmospheric Backdrop */}
@@ -116,7 +193,38 @@ export const App: React.FC = () => {
           usdBalance={usdBalance}
           onOpenDeposit={() => handleTabChange('payout')}
           onRefresh={refreshUserData}
+          onOpenAdmin={() => setIsAdminOpen(true)}
+          announcement={systemStatus.announcement}
         />
+
+        {/* 2b. Maintenance Mode Screen (if enabled by admin and admin panel is closed) */}
+        {systemStatus.maintenance?.active && !isAdminOpen && (
+          <div className="absolute inset-0 z-40 bg-[#060207]/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center space-y-4 animate-in fade-in select-none">
+            <div className="w-20 h-20 rounded-3xl bg-red-600/20 border border-red-500/40 flex items-center justify-center shadow-[0_0_50px_rgba(239,68,68,0.4)]">
+              <AlertTriangle className="w-10 h-10 text-red-500 animate-pulse" />
+            </div>
+            <div className="space-y-2 max-w-xs">
+              <h2 className="text-lg font-black font-mono tracking-wider text-white">
+                TESLA CLUSTER UPGRADE
+              </h2>
+              <p className="text-xs text-slate-300 leading-relaxed font-sans">
+                {systemStatus.maintenance.message ||
+                  'The AI GPU supercluster is undergoing scheduled efficiency maintenance. Your background hashrate calculations continue uninterrupted.'}
+              </p>
+            </div>
+            <div className="pt-4 flex flex-col gap-2 w-full max-w-xs">
+              <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono text-emerald-400">
+                ⚡ Background Mining Sessions: ACTIVE
+              </div>
+              <button
+                onClick={() => setIsAdminOpen(true)}
+                className="mt-2 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white font-mono text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" /> Administrator Bypass
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* 3. Main View Port - Fills space without scroll on AI, scrollable on forms with smooth momentum & safe bottom padding */}
         <main className={`flex-1 min-h-0 w-full flex flex-col relative z-10 overscroll-contain ${
@@ -168,7 +276,13 @@ export const App: React.FC = () => {
 
         {/* 4. Bottom Navigation */}
         <BottomNav currentTab={currentTab} onChangeTab={handleTabChange} />
+
       </div>
+
+      {/* 5. Enterprise Tesla Mining Admin Panel (Full Desktop / Laptop Viewport) */}
+      {isAdminOpen && (
+        <AdminPanel onClose={() => setIsAdminOpen(false)} />
+      )}
     </div>
   );
 };
