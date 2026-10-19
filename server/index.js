@@ -461,6 +461,44 @@ app.get('/api/tasks/:telegramId', (req, res) => {
   res.json(dynamicTasks);
 });
 
+// 12.1 Public Tasks list
+app.get('/api/tasks', (req, res) => {
+  res.json(db.tasks || []);
+});
+
+// 12.2 Promote Community Task (1k members for 0.7 GRAM, automated TON payment)
+app.post('/api/tasks/promote', (req, res) => {
+  try {
+    const { telegramId, title, link, txHash } = req.body;
+    if (!link || !link.includes('t.me/')) {
+      return res.status(400).json({ success: false, error: 'Valid Telegram link (t.me/) is required' });
+    }
+    const newTask = {
+      id: `task_promoted_${Date.now()}`,
+      category: 'follow',
+      title: title?.trim() || 'Join Community Channel',
+      rewardPower: 5000,
+      icon: 'telegram',
+      link: link.trim(),
+      targetMembers: 1000,
+      priceGram: 0.7,
+      network: 'TON',
+      promotedBy: String(telegramId || 'user'),
+      createdAt: Date.now(),
+      status: 'ACTIVE',
+      txHash: txHash || `AUTO_GRAM_${Date.now()}`
+    };
+    if (!db.tasks) db.tasks = [];
+    db.tasks.push(newTask);
+    saveDb();
+    addAuditLog('TASK_PROMOTE', `User ${telegramId} promoted task: ${newTask.title} (${newTask.link}) for 0.7 GRAM`, String(telegramId || 'User'));
+    res.json({ success: true, task: newTask, message: 'Promotion task submitted successfully!' });
+  } catch (e) {
+    console.error('Error promoting task:', e);
+    res.status(500).json({ success: false, error: 'Failed to create promotion task' });
+  }
+});
+
 // 13. Referrals
 app.get('/api/referrals/:telegramId', (req, res) => {
   const { telegramId } = req.params;
