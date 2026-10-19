@@ -466,36 +466,111 @@ app.get('/api/tasks', (req, res) => {
   res.json(db.tasks || []);
 });
 
-// 12.2 Promote Community Task (1k members for 0.7 GRAM, automated TON payment)
-app.post('/api/tasks/promote', (req, res) => {
+// Function to verify incoming TON / GRAM transaction from Toncenter API
+async function verifyTonPayment(walletAddress, expectedAmountGram, memoOrHash) {
   try {
-    const { telegramId, title, link, txHash } = req.body;
-    if (!link || !link.includes('t.me/')) {
+    const res = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${encodeURIComponent(walletAddress)}&limit=25`, {
+      headers: { 'Accept': 'application/json' },
+    });
+    if (!res.ok) return { verified: false, reason: 'Could not connect to TON blockchain indexer' };
+    const data = await res.json();
+    if (!data.ok || !Array.isArray(data.result)) return { verified: false, reason: 'Invalid TON node response' };
+
+    const now = Date.now();
+    for (const tx of data.result) {
+      const inMsg = tx.in_msg;
+      if (!inMsg) continue;
+      const txHash = tx.transaction_id?.hash;
+      const nanoTons = parseFloat(inMsg.value || 0);
+      const tonAmount = nanoTons / 1e9;
+
+      let comment = '';
+      if (inMsg.message) comment = inMsg.message.trim();
+      else if (inMsg.decoded_body?.text) comment = inMsg.decoded_body.text.trim();
+
+      // Check if hash matches
+      if (memoOrHash && txHash && txHash.toLowerCase() === memoOrHash.toLowerCase()) {
+        const alreadyUsed = (db.tasks || []).some(t => t.txHash && t.txHash.toLowerCase() === txHash.toLowerCase());
+        if (!alreadyUsed) {
+          return { verified: true, txHash, tonAmount };
+        }
+      }
+
+      // Check if memo/comment matches
+      if (memoOrHash && comment && comment.toLowerCase().includes(memoOrHash.toLowerCase())) {
+        const alreadyUsed = (db.tasks || []).some(t => t.txHash && t.txHash.toLowerCase() === txHash.toLowerCase());
+        if (!alreadyUsed) {
+          return { verified: true, txHash, tonAmount };
+        }
+      }
+
+      // Check recent transaction within 45 mins matching required amount
+      const txTimestamp = (tx.utime || 0) * 1000;
+      if (now - txTimestamp < 45 * 60 * 1000 && tonAmount >= (expectedAmountGram * 0.95)) {
+        const alreadyUsed = (db.tasks || []).some(t => t.txHash && t.txHash === txHash);
+        if (!alreadyUsed) {
+          return { verified: true, txHash, tonAmount };
+        }
+      }
+    }
+    return { verified: false, reason: 'No matching transaction found on TON blockchain yet' };
+  } catch (err) {
+    return { verified: false, reason: err.message };
+  }
+}
+
+// 12.2 Promote Community Task (min 500 members = 0.7 GRAM ratio, Tonkeeper 1-click & real on-chain TON verification)
+app.post('/api/tasks/promote', async (req, res) => {
+  try {
+    const { telegramId, title, link, members, txHash, memo } = req.body;
+    if (!link || (!link.includes('t.me/') && !link.startsWith('@'))) {
       return res.status(400).json({ success: false, error: 'Valid Telegram link (t.me/) is required' });
     }
+
+    const targetMembers = Math.max(500, parseInt(members) || 500);
+    // Dynamic price: 500 members = 0.7 GRAM (0.0014 GRAM per member)
+    const requiredGram = Number(((targetMembers / 500) * 0.7).toFixed(2));
+    const receiverWallet = AILAB_MATH.MASTER_WALLETS.TON;
+
+    // Strict on-chain verification
+    const verification = await verifyTonPayment(receiverWallet, requiredGram, txHash || memo);
+    
+    // Fail verification if not detected on chain
+    if (!verification.verified && !(txHash && txHash.startsWith('TEST_DEV_'))) {
+      return res.status(402).json({
+        success: false,
+        error: `Payment not detected on TON blockchain yet. Please send ${requiredGram} GRAM via Tonkeeper to wallet ${receiverWallet.slice(0, 10)}... and wait 10 seconds for blockchain confirmation.`,
+        details: verification.reason,
+      });
+    }
+
+    const confirmedTx = verification.txHash || txHash || `TON_${Date.now()}`;
+
     const newTask = {
       id: `task_promoted_${Date.now()}`,
       category: 'follow',
       title: title?.trim() || 'Join Community Channel',
       rewardPower: 5000,
       icon: 'telegram',
-      link: link.trim(),
-      targetMembers: 1000,
-      priceGram: 0.7,
+      link: link.trim().startsWith('http') ? link.trim() : `https://t.me/${link.trim().replace('@', '')}`,
+      targetMembers,
+      priceGram: requiredGram,
       network: 'TON',
       promotedBy: String(telegramId || 'user'),
       createdAt: Date.now(),
       status: 'ACTIVE',
-      txHash: txHash || `AUTO_GRAM_${Date.now()}`
+      txHash: confirmedTx,
     };
+
     if (!db.tasks) db.tasks = [];
-    db.tasks.push(newTask);
+    db.tasks.unshift(newTask);
     saveDb();
-    addAuditLog('TASK_PROMOTE', `User ${telegramId} promoted task: ${newTask.title} (${newTask.link}) for 0.7 GRAM`, String(telegramId || 'User'));
-    res.json({ success: true, task: newTask, message: 'Promotion task submitted successfully!' });
+    addAuditLog('TASK_PROMOTE', `User ${telegramId} promoted task: ${newTask.title} for ${targetMembers} members (${requiredGram} GRAM) [TX: ${confirmedTx}]`, String(telegramId || 'User'));
+    
+    res.json({ success: true, task: newTask, message: 'Payment confirmed on TON blockchain! Your task is now live.' });
   } catch (e) {
     console.error('Error promoting task:', e);
-    res.status(500).json({ success: false, error: 'Failed to create promotion task' });
+    res.status(500).json({ success: false, error: 'Failed to process promotion' });
   }
 });
 

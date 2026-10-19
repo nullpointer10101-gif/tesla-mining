@@ -125,8 +125,8 @@ export const api = {
     return res.data;
   },
 
-  // Promote Task (1k members for 0.7 GRAM, automated TON payment)
-  promoteTask: async (data: { telegramId?: string; title?: string; link: string; txHash?: string }) => {
+  // Promote Task (min 500 members for 0.7 GRAM ratio, automated TON payment)
+  promoteTask: async (data: { telegramId?: string; title?: string; link: string; members?: number; txHash?: string; memo?: string }) => {
     const telegramId = data.telegramId || getActiveTelegramId();
     const res = await axios.post(`${API_BASE}/tasks/promote`, { ...data, telegramId });
     return res.data;
