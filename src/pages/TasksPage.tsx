@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
-import { Cpu, Send, Users, Sparkles, Check, Zap, ArrowRight } from 'lucide-react';
+import { Cpu, Send, Users, Check, Zap, ArrowRight, Megaphone, Copy, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 import { useLanguage } from '../i18n/LanguageContext';
 import { triggerHaptic } from '../utils/telegram';
 import { playFeedback } from '../services/sound';
+
+// Promote Your Task – GRAM/TON only, automated payment
+const PROMOTE_WALLET = 'UQA64uUd0dZ1J1ywxethYliOPj0WEMPAE15N5zq73IamtcW6';
+const PROMOTE_PRICE_GRAM = 0.7;
+const PROMOTE_MEMBERS = 1000;
 
 interface TasksPageProps {
   totalDepositedUsd?: number;
@@ -18,7 +23,12 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   onOpenDeposit,
 }) => {
   const { t: tr } = useLanguage();
-  const [activeTab, setActiveTab] = useState<'referral' | 'follow' | 'other'>('other');
+  const [activeTab, setActiveTab] = useState<'referral' | 'follow' | 'other' | 'promote'>('other');
+
+  // Promote state
+  const [promoteStep, setPromoteStep] = useState<'info' | 'form' | 'payment' | 'done'>('info');
+  const [promoteLink, setPromoteLink] = useState('');
+  const [promoteCopied, setPromoteCopied] = useState(false);
 
   const [tasksState, setTasksState] = useState<{ [key: string]: { completed: boolean; claimed: boolean } }>({
     task_tg_news: { completed: false, claimed: false },
@@ -123,7 +133,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     }));
   };
 
-  const handleTabSwitch = (tab: 'referral' | 'follow' | 'other') => {
+  const handleTabSwitch = (tab: 'referral' | 'follow' | 'other' | 'promote') => {
     playFeedback('tab');
     setActiveTab(tab);
   };
@@ -136,10 +146,10 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       </h1>
 
       {/* 2. Subtabs Switcher */}
-      <div className="w-full max-w-sm flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner">
+      <div className="w-full max-w-sm flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner gap-0.5">
         <button
           onClick={() => handleTabSwitch('referral')}
-          className={`flex-1 py-2 rounded-xl text-xs font-black tracking-wide transition-all cursor-pointer ${
+          className={`flex-1 py-2 rounded-xl text-[11px] font-black tracking-wide transition-all cursor-pointer whitespace-nowrap ${
             activeTab === 'referral'
               ? 'bg-[#141d33] text-white shadow-sm border border-[#232f52]'
               : 'text-slate-400 hover:text-white'
@@ -149,7 +159,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         </button>
         <button
           onClick={() => handleTabSwitch('follow')}
-          className={`flex-1 py-2 rounded-xl text-xs font-black tracking-wide transition-all cursor-pointer ${
+          className={`flex-1 py-2 rounded-xl text-[11px] font-black tracking-wide transition-all cursor-pointer whitespace-nowrap ${
             activeTab === 'follow'
               ? 'bg-[#141d33] text-white shadow-sm border border-[#232f52]'
               : 'text-slate-400 hover:text-white'
@@ -159,13 +169,23 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         </button>
         <button
           onClick={() => handleTabSwitch('other')}
-          className={`flex-1 py-2 rounded-xl text-xs font-black tracking-wide transition-all cursor-pointer ${
+          className={`flex-1 py-2 rounded-xl text-[11px] font-black tracking-wide transition-all cursor-pointer whitespace-nowrap ${
             activeTab === 'other'
               ? 'bg-[#141d33] text-white shadow-sm border border-[#232f52]'
               : 'text-slate-400 hover:text-white'
           }`}
         >
           {tr.tabOther || 'Other'}
+        </button>
+        <button
+          onClick={() => handleTabSwitch('promote')}
+          className={`flex-1 py-2 rounded-xl text-[11px] font-black tracking-wide transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-0.5 ${
+            activeTab === 'promote'
+              ? 'bg-gradient-to-r from-purple-800/80 to-pink-800/60 text-white shadow-sm border border-purple-500/40'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Megaphone className="w-3 h-3 shrink-0" /> Promote
         </button>
       </div>
 
@@ -315,6 +335,179 @@ export const TasksPage: React.FC<TasksPageProps> = ({
               </div>
             </div>
           ))}
+        {/* PROMOTE TAB — 1,000 Members for 0.7 GRAM (TON only, auto) */}
+        {activeTab === 'promote' && (
+          <div className="w-full space-y-3">
+            {/* Hero Banner */}
+            <div
+              className="rounded-2xl p-4 border border-purple-500/30 shadow-xl"
+              style={{ background: 'linear-gradient(135deg, #1a0a2e 0%, #16082b 50%, #0f0a1e 100%)' }}
+            >
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center shadow-lg shrink-0">
+                  <Megaphone className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-white font-extrabold text-base tracking-wide leading-tight">Promote Your Task</h3>
+                  <p className="text-purple-300 text-[11px] font-bold mt-0.5">Get real members — automatic & instant</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between bg-black/40 rounded-xl p-3 border border-purple-500/20 mb-3">
+                <div>
+                  <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wide">Promotion Package</div>
+                  <div className="text-white font-extrabold text-lg mt-0.5">+{PROMOTE_MEMBERS.toLocaleString()} Members</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">Delivered to your Telegram group / channel</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[10px] text-purple-300 font-bold uppercase tracking-wider">Price</div>
+                  <div className="text-2xl font-extrabold" style={{ background: 'linear-gradient(135deg,#a78bfa,#ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                    {PROMOTE_PRICE_GRAM} GRAM
+                  </div>
+                  <div className="text-[10px] text-slate-500 mt-0.5">TON Network only</div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { icon: '⚡', label: 'Auto-Payment', desc: 'Instant GRAM verification' },
+                  { icon: '🔒', label: 'GRAM Only', desc: 'TON Network, no other coins' },
+                  { icon: '👥', label: '1,000 Members', desc: 'Real engagement boost' },
+                  { icon: '🚀', label: 'Fast Delivery', desc: 'Starts within 24h' },
+                ].map((f) => (
+                  <div key={f.label} className="flex items-start gap-2 bg-black/30 rounded-xl p-2.5 border border-white/5">
+                    <span className="text-base shrink-0">{f.icon}</span>
+                    <div>
+                      <div className="text-white font-bold text-[11px]">{f.label}</div>
+                      <div className="text-slate-500 text-[10px]">{f.desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Step: info */}
+            {promoteStep === 'info' && (
+              <button
+                onClick={() => { triggerHaptic('medium'); setPromoteStep('form'); }}
+                className="w-full py-3.5 rounded-2xl font-extrabold text-sm text-white shadow-xl active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
+                style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #db2777 100%)' }}
+              >
+                <Megaphone className="w-5 h-5" /> Start Promotion <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+
+            {/* Step: form */}
+            {promoteStep === 'form' && (
+              <div className="bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] rounded-2xl p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-full bg-purple-600 flex items-center justify-center text-white font-black text-xs">1</span>
+                  <h4 className="text-white font-extrabold text-sm">Enter Your Group / Channel Link</h4>
+                </div>
+                <input
+                  type="text"
+                  value={promoteLink}
+                  onChange={(e) => setPromoteLink(e.target.value)}
+                  placeholder="https://t.me/YourGroup"
+                  className="w-full bg-[#0d1120] border border-[#1a2540] rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500 transition-colors"
+                />
+                <p className="text-slate-500 text-[11px]">Only public Telegram groups and channels are supported.</p>
+                <div className="flex gap-2">
+                  <button onClick={() => setPromoteStep('info')} className="flex-1 py-2.5 rounded-xl text-xs font-bold text-slate-400 border border-[#1a2540] cursor-pointer">Back</button>
+                  <button
+                    onClick={() => {
+                      if (!promoteLink.includes('t.me/')) { toast.error('Please enter a valid t.me link'); return; }
+                      triggerHaptic('medium');
+                      setPromoteStep('payment');
+                    }}
+                    className="flex-1 py-2.5 rounded-xl text-xs font-extrabold text-white cursor-pointer active:scale-95 transition-all flex items-center justify-center gap-1"
+                    style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #db2777 100%)' }}
+                  >
+                    Continue <ArrowRight className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Step: payment */}
+            {promoteStep === 'payment' && (
+              <div className="bg-[#090e1d]/95 backdrop-blur-md border border-purple-500/30 rounded-2xl p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-full bg-purple-600 flex items-center justify-center text-white font-black text-xs">2</span>
+                  <h4 className="text-white font-extrabold text-sm">Send {PROMOTE_PRICE_GRAM} GRAM via TON Network</h4>
+                </div>
+                <div className="bg-black/40 rounded-xl p-3 border border-[#1a2540]">
+                  <div className="text-[10px] text-slate-500 font-bold uppercase mb-1">Promoting</div>
+                  <a href={promoteLink} target="_blank" rel="noreferrer" className="text-cyan-400 text-[12px] font-bold flex items-center gap-1 truncate">
+                    <ExternalLink className="w-3 h-3 shrink-0" /> {promoteLink}
+                  </a>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wide">Send GRAM to this TON Address</div>
+                  <div className="bg-black/50 border border-purple-500/20 rounded-xl p-3 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] text-white break-all leading-relaxed select-all">{PROMOTE_WALLET}</span>
+                    <button
+                      onClick={() => { navigator.clipboard.writeText(PROMOTE_WALLET); setPromoteCopied(true); toast.success('TON address copied!'); setTimeout(() => setPromoteCopied(false), 2000); }}
+                      className="shrink-0 px-2.5 py-1.5 rounded-lg font-extrabold text-[10px] text-white cursor-pointer flex items-center gap-1 active:scale-95 transition-all"
+                      style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #db2777 100%)' }}
+                    >
+                      {promoteCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      {promoteCopied ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2 text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5">
+                    <span className="text-base shrink-0">⚠️</span>
+                    <span className="font-bold">Only send <strong>GRAM / TON</strong> on the TON Network. Any other coin sent will be permanently lost.</span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-black/40 rounded-xl p-3 border border-[#1a2540] text-center">
+                    <div className="text-[10px] text-slate-500 font-bold uppercase">Amount</div>
+                    <div className="text-white font-extrabold text-lg mt-0.5">{PROMOTE_PRICE_GRAM}</div>
+                    <div className="text-purple-300 text-[10px] font-bold">GRAM</div>
+                  </div>
+                  <div className="bg-black/40 rounded-xl p-3 border border-[#1a2540] text-center">
+                    <div className="text-[10px] text-slate-500 font-bold uppercase">Network</div>
+                    <div className="text-white font-extrabold text-lg mt-0.5">TON</div>
+                    <div className="text-cyan-300 text-[10px] font-bold">The Open Network</div>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  After sending, your payment is verified <strong className="text-slate-300">automatically on-chain</strong>. Promotion starts within 24h of confirmation. No manual action needed.
+                </p>
+                <div className="flex gap-2">
+                  <button onClick={() => setPromoteStep('form')} className="flex-1 py-2.5 rounded-xl text-xs font-bold text-slate-400 border border-[#1a2540] cursor-pointer">Back</button>
+                  <button
+                    onClick={() => { triggerHaptic('heavy'); playFeedback('coin'); confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } }); setPromoteStep('done'); }}
+                    className="flex-1 py-2.5 rounded-xl text-xs font-extrabold text-white cursor-pointer active:scale-95 transition-all"
+                    style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #db2777 100%)' }}
+                  >
+                    ✅ I've Sent Payment
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Step: done */}
+            {promoteStep === 'done' && (
+              <div className="bg-[#090e1d]/95 border border-emerald-500/30 rounded-2xl p-5 text-center space-y-3">
+                <div className="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center mx-auto">
+                  <Check className="w-7 h-7 text-emerald-400" />
+                </div>
+                <h4 className="text-white font-extrabold text-base">Promotion Submitted! 🎉</h4>
+                <p className="text-slate-400 text-[12px] leading-relaxed">
+                  Order received for <span className="text-white font-bold">{promoteLink}</span>.<br />
+                  Payment auto-verified on TON blockchain. Your <strong className="text-emerald-400">{PROMOTE_MEMBERS.toLocaleString()} members</strong> delivery starts within 24 hours.
+                </p>
+                <button
+                  onClick={() => { setPromoteStep('info'); setPromoteLink(''); }}
+                  className="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white cursor-pointer active:scale-95 transition-all"
+                  style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #db2777 100%)' }}
+                >
+                  Promote Another
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

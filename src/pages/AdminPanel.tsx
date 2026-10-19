@@ -33,6 +33,7 @@ import {
   Activity,
   Database,
   Layers,
+  Edit,
 } from 'lucide-react';
 import {
   AdminUser,
@@ -135,6 +136,7 @@ export type MainTab =
   | 'deposits'
   | 'withdrawals'
   | 'broadcast'
+  | 'tasks'
   | 'settings';
 
 interface AdminPanelProps {
@@ -163,7 +165,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     if (tabParam === 'broadcast') return 'broadcast';
     if (tabParam === 'deposits') return 'deposits';
     if (tabParam === 'settings') return 'settings';
+    if (tabParam === 'tasks') return 'tasks';
     return 'overview';
+  });
+
+  // Admin Tasks / Bounties
+  const [adminTasks, setAdminTasks] = useState<any[]>([]);
+  const [taskModalOpen, setTaskModalOpen] = useState(false);
+  const [editingAdminTask, setEditingAdminTask] = useState<any | null>(null);
+  const [taskForm, setTaskForm] = useState({
+    id: '',
+    title: '',
+    category: 'social',
+    rewardPower: 5000,
+    target: 5.0,
+    current: 0,
+    icon: 'chip',
+    link: '',
   });
 
   const [isLoading, setIsLoading] = useState(false);
@@ -315,6 +333,49 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     }
   }, []);
 
+  const loadAdminTasks = useCallback(async () => {
+    try {
+      const data = await adminApi.getTasks();
+      setAdminTasks(data?.tasks || data || []);
+    } catch (e) {
+      console.error('Failed to load tasks:', e);
+    }
+  }, []);
+
+  const handleSaveAdminTask = async (task: any) => {
+    try {
+      await adminApi.saveTask(task);
+      toast.success(editingAdminTask ? 'Task updated' : 'Task created');
+      setTaskModalOpen(false);
+      loadAdminTasks();
+    } catch {
+      toast.error('Failed to save task');
+    }
+  };
+
+  const handleDeleteAdminTask = async (taskId: string) => {
+    if (!confirm('Delete this task?')) return;
+    try {
+      await adminApi.deleteTask(taskId);
+      toast.success('Task deleted');
+      loadAdminTasks();
+    } catch {
+      toast.error('Failed to delete task');
+    }
+  };
+
+  const handleOpenCreateTask = () => {
+    setEditingAdminTask(null);
+    setTaskForm({ id: `task_${Date.now()}`, title: '', category: 'social', rewardPower: 5000, target: 5.0, current: 0, icon: 'chip', link: '' });
+    setTaskModalOpen(true);
+  };
+
+  const handleOpenEditTask = (t: any) => {
+    setEditingAdminTask(t);
+    setTaskForm({ id: t.id, title: t.title, category: t.category || 'social', rewardPower: t.rewardPower || 5000, target: t.target || 5.0, current: t.current || 0, icon: t.icon || 'chip', link: t.link || '' });
+    setTaskModalOpen(true);
+  };
+
   const loadAllData = useCallback(async () => {
     setIsLoading(true);
     await Promise.allSettled([
@@ -323,9 +384,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       loadDeposits(),
       loadPayouts(),
       loadSettings(),
+      loadAdminTasks(),
     ]);
     setIsLoading(false);
-  }, [loadOverview, loadUsers, loadDeposits, loadPayouts, loadSettings]);
+  }, [loadOverview, loadUsers, loadDeposits, loadPayouts, loadSettings, loadAdminTasks]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -339,7 +401,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     if (isAuthenticated && currentTab === 'users') loadUsers();
     if (isAuthenticated && currentTab === 'deposits') loadDeposits();
     if (isAuthenticated && currentTab === 'withdrawals') loadPayouts();
-  }, [isAuthenticated, currentTab, loadUsers, loadDeposits, loadPayouts]);
+    if (isAuthenticated && currentTab === 'tasks') loadAdminTasks();
+  }, [isAuthenticated, currentTab, loadUsers, loadDeposits, loadPayouts, loadAdminTasks]);
 
   // Operational Actions
   const handleSendHypeBroadcast = async () => {
@@ -678,6 +741,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
             }`}
           >
             📢 Telegram Broadcast
+          </button>
+
+          <button
+            onClick={() => setCurrentTab('tasks')}
+            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+              currentTab === 'tasks'
+                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
+                : 'text-zinc-400 hover:text-white bg-[#12141A] border border-zinc-800/80'
+            }`}
+          >
+            🎯 Tasks & Bounties {adminTasks.length > 0 && <span className="bg-emerald-500 text-white text-[9px] px-1.5 rounded-full font-black">{adminTasks.length}</span>}
           </button>
 
           <button
@@ -1482,7 +1556,118 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         )}
 
         {/* =========================================================================
-            TAB 6: SETTINGS & PERMANENTLY LOCKED MASTER WALLETS
+            TAB 6: TASKS & BOUNTY CAMPAIGNS
+           ========================================================================= */}
+        {currentTab === 'tasks' && (
+          <div className="space-y-4 font-mono text-xs">
+            {/* Header */}
+            <div className="bg-[#12141A] border border-zinc-800/80 rounded-xl p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Award className="w-4 h-4 text-emerald-400" />
+                  <h3 className="font-bold text-white uppercase text-sm tracking-wide">COMMUNITY QUESTS & BOUNTY CAMPAIGNS</h3>
+                </div>
+                <p className="text-[11px] text-zinc-400 mt-0.5">Create tasks that appear in the mini-app Tasks tab. Reward miners with bonus hashrate for social actions.</p>
+              </div>
+              <button
+                onClick={handleOpenCreateTask}
+                className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 cursor-pointer transition-colors shadow-sm text-xs"
+              >
+                <Plus className="w-4 h-4" /> + Create New Task
+              </button>
+            </div>
+
+            {/* Task Cards */}
+            {adminTasks.length === 0 ? (
+              <div className="text-center py-12 text-zinc-500 text-xs">
+                No tasks yet. Click "+ Create New Task" to add a bounty campaign.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {adminTasks.map((t: any) => (
+                  <div key={t.id} className="p-4 rounded-xl bg-[#12141A] border border-zinc-800/80 flex flex-col justify-between space-y-4 hover:border-zinc-700 transition-colors">
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#181B22] text-zinc-300 border border-zinc-700 uppercase">{t.category || 'CAMPAIGN'}</span>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">+{(t.rewardPower || 0).toLocaleString()} GH/s</span>
+                      </div>
+                      <h4 className="font-bold text-white text-xs mt-3">{t.title}</h4>
+                      {t.link && (
+                        <a href={t.link} target="_blank" rel="noreferrer" className="text-[11px] text-cyan-400 hover:underline flex items-center gap-1 mt-1 truncate">
+                          <ExternalLink className="w-3 h-3" /><span className="truncate">{t.link}</span>
+                        </a>
+                      )}
+                      <div className="mt-3 space-y-1">
+                        <div className="flex justify-between text-[10px] text-zinc-500">
+                          <span>Milestone</span>
+                          <span>{t.current || 0} / {t.target || 1}</span>
+                        </div>
+                        <div className="h-1.5 w-full bg-[#0D0F17] rounded-full overflow-hidden">
+                          <div className="bg-emerald-500 h-full" style={{ width: `${Math.min(100, Math.max(5, ((t.current || 0) / (t.target || 1)) * 100))}%` }} />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+                      <button onClick={() => handleOpenEditTask(t)} className="px-2.5 py-1 rounded bg-[#181B22] hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 text-[11px] flex items-center gap-1 transition-colors cursor-pointer">
+                        <Edit className="w-3 h-3" /> Edit
+                      </button>
+                      <button onClick={() => handleDeleteAdminTask(t.id)} className="p-1 rounded bg-[#181B22] hover:bg-red-950/40 text-zinc-400 hover:text-red-400 border border-zinc-700 transition-colors cursor-pointer" title="Delete Task">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Task Editor Modal */}
+            {taskModalOpen && (
+              <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <form
+                  onSubmit={(e) => { e.preventDefault(); handleSaveAdminTask(taskForm); }}
+                  className="w-full max-w-md bg-[#0F1117] border border-zinc-800 rounded-xl p-5 space-y-4 shadow-2xl"
+                >
+                  <div className="flex items-center justify-between border-b border-zinc-800 pb-2.5">
+                    <span className="font-bold text-white uppercase tracking-wider text-xs">{editingAdminTask ? 'Edit Task' : 'Create New Task'}</span>
+                    <button type="button" onClick={() => setTaskModalOpen(false)} className="text-zinc-400 hover:text-white text-xs cursor-pointer">✕</button>
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Task Title</label>
+                      <input type="text" required value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })} placeholder="e.g. Follow on Twitter & Retweet" className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white text-xs" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Reward (GH/s Power)</label>
+                        <input type="number" required value={taskForm.rewardPower} onChange={(e) => setTaskForm({ ...taskForm, rewardPower: parseInt(e.target.value) || 0 })} className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white font-bold text-xs" />
+                      </div>
+                      <div>
+                        <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Category</label>
+                        <select value={taskForm.category} onChange={(e) => setTaskForm({ ...taskForm, category: e.target.value })} className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white cursor-pointer text-xs">
+                          <option value="social">Social (Twitter/TG/YT)</option>
+                          <option value="referral">Referral Milestone</option>
+                          <option value="deposit">Deposit Achievement</option>
+                          <option value="other">General Task</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Destination Link (optional)</label>
+                      <input type="text" value={taskForm.link} onChange={(e) => setTaskForm({ ...taskForm, link: e.target.value })} placeholder="https://t.me/... or https://x.com/..." className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white text-xs" />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 pt-3 border-t border-zinc-800">
+                    <button type="button" onClick={() => setTaskModalOpen(false)} className="px-3 py-1.5 rounded-lg bg-[#181B22] text-zinc-300 text-xs border border-zinc-700 cursor-pointer">Cancel</button>
+                    <button type="submit" className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">Save Task</button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB 7: SETTINGS & PERMANENTLY LOCKED MASTER WALLETS
            ========================================================================= */}
         {currentTab === 'settings' && (
           <div className="space-y-6 max-w-3xl mx-auto">
