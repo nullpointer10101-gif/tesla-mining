@@ -46,6 +46,7 @@ import { DeepUserModal } from '../components/admin/modals/DeepUserModal';
 import { AdjustUserModal } from '../components/admin/modals/AdjustUserModal';
 import { ManualDepositModal } from '../components/admin/modals/ManualDepositModal';
 import { PayoutActionModal } from '../components/admin/modals/PayoutActionModal';
+import { AutoMirrorWidget } from '../components/admin/AutoMirrorWidget';
 
 // STRICT SECURITY: Master receiving wallets locked permanently
 export const LOCKED_MASTER_WALLETS = [
@@ -1325,6 +1326,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
               </div>
             </div>
 
+            {/* Payouts Channel Auto-Mirror (Live Telegram Proofs) */}
+            <AutoMirrorWidget />
+
             {/* Withdrawals Table */}
             <div className="bg-[#12141A] border border-zinc-800/80 rounded-xl overflow-hidden shadow-lg">
               <div className="overflow-x-auto">
@@ -1436,6 +1440,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 Send rich notification announcements directly to all registered miners via the Telegram bot
               </p>
             </div>
+
+            {/* Payouts Channel Auto-Mirror Widget (Live Telegram Proofs) */}
+            <AutoMirrorWidget />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Message Composer */}

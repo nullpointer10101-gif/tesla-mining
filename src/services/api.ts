@@ -392,6 +392,26 @@ export const adminApi = {
     return res.data;
   },
 
+  getAutoMirror: async () => {
+    const res = await axios.get(`${API_BASE}/admin/auto-mirror`, getAdminHeaders());
+    return res.data;
+  },
+
+  saveAutoMirror: async (config: any) => {
+    const res = await axios.post(`${API_BASE}/admin/auto-mirror`, config, getAdminHeaders());
+    return res.data;
+  },
+
+  syncAutoMirror: async () => {
+    const res = await axios.post(`${API_BASE}/admin/auto-mirror/sync`, {}, getAdminHeaders());
+    return res.data;
+  },
+
+  testAutoMirrorPost: async (targetChannel?: string) => {
+    const res = await axios.post(`${API_BASE}/admin/auto-mirror/test-post`, { targetChannel }, getAdminHeaders());
+    return res.data;
+  },
+
   exportDatabaseUrl: () => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('tesla_admin_token') || 'tesla2026' : 'tesla2026';
     return `${API_BASE}/admin/db/export?adminKey=${token}`;

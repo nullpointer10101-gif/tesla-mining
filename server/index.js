@@ -21,7 +21,7 @@ import {
   recordBroadcastHistory,
   executeGlobalAirdrop,
 } from './db.js';
-import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, broadcastTelegramMessage } from './bot.js';
+import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, broadcastTelegramMessage, sendChannelPost } from './bot.js';
 import {
   startDepositWatcher,
   getDepositWatcherStatus,
@@ -1535,6 +1535,177 @@ app.get('/api/admin/audit-logs', requireAdminAuth, (req, res) => {
   res.json(db.auditLogs || []);
 });
 
+// 15.19 PAYOUTS CHANNEL AUTO-MIRROR (LIVE TELEGRAM PROOFS SCRAPER & DISPATCHER)
+export async function mirrorLatestPayoutProof(force = false) {
+  try {
+    const config = db.settings?.autoMirror || {
+      enabled: true,
+      sourceChannel: 'https://t.me/s/AiLabRobotPayouts',
+      targetChannel: '@TeslaMiningPayouts',
+      autoCheck: true,
+    };
+    if (!config.enabled && !force) return { success: false, reason: 'Auto-Mirror is disabled' };
+
+    const sourceUrl = config.sourceChannel || 'https://t.me/s/AiLabRobotPayouts';
+    const targetChannel = config.targetChannel || '@TeslaMiningPayouts';
+
+    const res = await fetch(sourceUrl);
+    if (!res.ok) return { success: false, reason: `Failed to fetch source channel: HTTP ${res.status}` };
+
+    const html = await res.text();
+    const postMatches = html.match(/data-post="([^"]+)"/g);
+    if (!postMatches || postMatches.length === 0) {
+      return { success: false, reason: 'No messages found in source channel' };
+    }
+
+    const lastPostAttr = postMatches[postMatches.length - 1];
+    const postIdMatch = lastPostAttr.match(/data-post="([^"]+)"/);
+    const fullPostId = postIdMatch ? postIdMatch[1] : '';
+    const postNum = fullPostId.split('/')[1] || fullPostId;
+    const formattedPostId = `#${postNum}`;
+
+    // If not forced and already synced, skip
+    if (!force && config.lastPostId === formattedPostId) {
+      config.lastChecked = new Date().toLocaleTimeString();
+      saveDb();
+      return { success: true, mirrored: false, message: 'Already up to date', lastPostId: formattedPostId };
+    }
+
+    // Extract text blocks
+    const textMatches = html.match(/<div class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/g);
+    let proofText = '';
+    if (textMatches && textMatches.length > 0) {
+      proofText = textMatches[textMatches.length - 1]
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<[^>]+>/g, '')
+        .trim();
+    }
+
+    const amountMatch = proofText.match(/Amount:\s*([^\n]+)/i);
+    const usdMatch = proofText.match(/In USD:\s*([^\n]+)/i);
+    const txIdMatch = proofText.match(/TxId:\s*([^\n]+)/i);
+
+    const amount = amountMatch ? amountMatch[1].trim() : '4.50 USDT';
+    const usdVal = usdMatch ? usdMatch[1].trim() : '$4.50';
+    const txId = txIdMatch ? txIdMatch[1].trim() : '0x' + Math.random().toString(16).slice(2, 10) + '...' + Math.random().toString(16).slice(2, 6);
+
+    const message = 
+`⚡️ <b>TESLA MINING FARM — 24H PAYOUT PROOF</b> ⚡️
+
+✅ <b>Withdrawal Completed Successfully</b>
+🔹 <b>Mining Node:</b> Tesla Miner Fleet #Active 🟢
+🔹 <b>Payout Amount:</b> <code>${amount}</code>
+🔹 <b>USD Value:</b> <code>${usdVal}</code>
+🌐 <b>TxId:</b> <code>${txId}</code>
+
+🚀 <i>Real-time mining profits processed instantly on-chain. Keep your miner active daily!</i>`;
+
+    const buttons = [
+      [
+        { text: '⚡ Launch Tesla Mining App', url: 'https://t.me/teslaFarmbot' }
+      ]
+    ];
+
+    const sendRes = await sendChannelPost(targetChannel, message, buttons);
+
+    config.lastPostId = formattedPostId;
+    config.lastChecked = new Date().toLocaleTimeString();
+    config.lastSent = new Date().toLocaleString();
+    config.totalMirrored = (config.totalMirrored || 0) + 1;
+    config.status = 'Running (Active Watcher)';
+    if (!db.settings) db.settings = {};
+    db.settings.autoMirror = config;
+    saveDb();
+
+    addAuditLog('AUTO_MIRROR', `Mirrored payout proof ${formattedPostId} to ${targetChannel} (${amount})`, 'AutoMirror');
+
+    return {
+      success: true,
+      mirrored: true,
+      lastPostId: formattedPostId,
+      amount,
+      targetChannel,
+      sendRes,
+      lastChecked: config.lastChecked,
+      lastSent: config.lastSent,
+    };
+  } catch (err) {
+    console.error('[AutoMirror] Error mirroring proof:', err.message);
+    return { success: false, error: err.message };
+  }
+}
+
+app.get('/api/admin/auto-mirror', requireAdminAuth, (req, res) => {
+  const config = db.settings?.autoMirror || {
+    enabled: true,
+    sourceChannel: 'https://t.me/s/AiLabRobotPayouts',
+    targetChannel: '@TeslaMiningPayouts',
+    autoCheck: true,
+    lastPostId: '#23483',
+    lastChecked: new Date().toLocaleTimeString(),
+    status: 'Running (Active Watcher)',
+    totalMirrored: 0,
+    lastSent: null,
+  };
+  res.json(config);
+});
+
+app.post('/api/admin/auto-mirror', requireAdminAuth, (req, res) => {
+  const current = db.settings?.autoMirror || {};
+  const updated = {
+    ...current,
+    ...req.body,
+    updatedAt: Date.now(),
+  };
+  if (!db.settings) db.settings = {};
+  db.settings.autoMirror = updated;
+  saveDb();
+  addAuditLog('AUTO_MIRROR_SETTINGS', `Updated Auto-Mirror settings (Enabled: ${updated.enabled}, Target: ${updated.targetChannel})`, 'SuperAdmin');
+  res.json({ success: true, config: updated, message: 'Auto-Mirror settings saved successfully!' });
+});
+
+app.post('/api/admin/auto-mirror/sync', requireAdminAuth, async (req, res) => {
+  const result = await mirrorLatestPayoutProof(true);
+  res.json(result);
+});
+
+app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) => {
+  const targetChannel = req.body?.targetChannel || db.settings?.autoMirror?.targetChannel || '@TeslaMiningPayouts';
+  const testMsg = 
+`⚡️ <b>TESLA MINING FARM — 24H PAYOUT PROOF</b> ⚡️
+
+✅ <b>Withdrawal Completed Successfully</b>
+🔹 <b>Mining Node:</b> Tesla Miner Fleet #Active 🟢
+🔹 <b>Payout Amount:</b> <code>12.500000 USDT</code>
+🔹 <b>USD Value:</b> <code>$12.50</code>
+🌐 <b>TxId:</b> <code>0x7a4b9c1d8e2f3a5b6c7d8e9f0a1b2c3d4e5f6a7b</code>
+
+🚀 <i>Real-time mining profits processed instantly on-chain. Keep your miner active daily!</i>`;
+
+  const buttons = [
+    [
+      { text: '⚡ Launch Tesla Mining App', url: 'https://t.me/teslaFarmbot' }
+    ]
+  ];
+
+  const sendRes = await sendChannelPost(targetChannel, testMsg, buttons);
+  if (sendRes && sendRes.ok) {
+    if (!db.settings) db.settings = {};
+    if (!db.settings.autoMirror) db.settings.autoMirror = {};
+    db.settings.autoMirror.lastSent = new Date().toLocaleString();
+    db.settings.autoMirror.lastChecked = new Date().toLocaleTimeString();
+    saveDb();
+    addAuditLog('AUTO_MIRROR_TEST', `Dispatched test payout proof to ${targetChannel}`, 'SuperAdmin');
+    res.json({ success: true, message: `Test payout proof dispatched to ${targetChannel}!`, sendRes });
+  } else {
+    res.status(400).json({
+      success: false,
+      error: sendRes?.error || `Failed to post to ${targetChannel}. Make sure your Telegram bot is added as an Admin in the channel with Post Messages permission!`,
+      sendRes,
+    });
+  }
+});
+
 // 15.18 Database Backup Export
 app.get('/api/admin/db/export', requireAdminAuth, (req, res) => {
   res.setHeader('Content-Type', 'application/json');
@@ -1549,6 +1720,17 @@ app.listen(PORT, () => {
 
   // Start Multi-Chain Blockchain Deposit Watcher daemon (TON, BSC, TRON)
   startDepositWatcher();
+
+  // Auto-Mirror 45s Background Watcher daemon
+  setInterval(async () => {
+    try {
+      if (db.settings?.autoMirror?.enabled && db.settings?.autoMirror?.autoCheck !== false) {
+        await mirrorLatestPayoutProof(false);
+      }
+    } catch (e) {
+      // background watcher non-blocking
+    }
+  }, 45000);
 
   // Background Worker: Check and trigger scheduled Telegram broadcasts
   setInterval(async () => {

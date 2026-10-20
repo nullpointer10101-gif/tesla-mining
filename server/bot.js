@@ -29,7 +29,7 @@ export function setInfoChannel(url) {
   }
 }
 
-async function tgRequest(method, payload) {
+export async function tgRequest(method, payload) {
   const url = `https://api.telegram.org/bot${BOT_CONFIG.token}/${method}`;
   try {
     const res = await fetch(url, {
@@ -40,6 +40,26 @@ async function tgRequest(method, payload) {
     return await res.json();
   } catch (err) {
     console.error(`[Telegram Bot] Error calling ${method}:`, err.message);
+    return { ok: false, error: err.message };
+  }
+}
+
+export async function sendChannelPost(targetChannel, text, buttons = []) {
+  try {
+    const payload = {
+      chat_id: targetChannel,
+      text,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+    };
+    if (buttons && buttons.length > 0) {
+      payload.reply_markup = {
+        inline_keyboard: buttons,
+      };
+    }
+    return await tgRequest('sendMessage', payload);
+  } catch (err) {
+    console.error('[Telegram Bot] sendChannelPost error:', err.message);
     return { ok: false, error: err.message };
   }
 }
