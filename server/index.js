@@ -1540,14 +1540,24 @@ export async function mirrorLatestPayoutProof(force = false) {
   try {
     const config = db.settings?.autoMirror || {
       enabled: true,
-      sourceChannel: 'https://t.me/s/AiLabRobotPayouts',
+      sourceChannel: 'https://t.me/OilPumpWithdrawals',
       targetChannel: '@TeslaMiningPayouts',
       autoCheck: true,
     };
     if (!config.enabled && !force) return { success: false, reason: 'Auto-Mirror is disabled' };
 
-    const sourceUrl = config.sourceChannel || 'https://t.me/s/AiLabRobotPayouts';
-    const targetChannel = config.targetChannel || '@TeslaMiningPayouts';
+    let rawSource = (config.sourceChannel || 'https://t.me/OilPumpWithdrawals').trim();
+    // Normalize source url to always include /s/ web preview format
+    let sourceUrl = rawSource;
+    if (sourceUrl.startsWith('@')) {
+      sourceUrl = `https://t.me/s/${sourceUrl.slice(1)}`;
+    } else if (sourceUrl.startsWith('https://t.me/') && !sourceUrl.includes('/s/')) {
+      sourceUrl = sourceUrl.replace('https://t.me/', 'https://t.me/s/');
+    } else if (!sourceUrl.startsWith('http')) {
+      sourceUrl = `https://t.me/s/${sourceUrl}`;
+    }
+
+    const targetChannel = (config.targetChannel || '@TeslaMiningPayouts').trim();
 
     const res = await fetch(sourceUrl);
     if (!res.ok) return { success: false, reason: `Failed to fetch source channel: HTTP ${res.status}` };
@@ -1571,38 +1581,63 @@ export async function mirrorLatestPayoutProof(force = false) {
       return { success: true, mirrored: false, message: 'Already up to date', lastPostId: formattedPostId };
     }
 
-    // Extract text blocks
+    // Extract text blocks and raw HTML
+    // Telegram wraps emojis in <i class="emoji"><b>...</b></i> — we need to handle this
     const textMatches = html.match(/<div class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/g);
+    let messageHtml = '';
     let proofText = '';
     if (textMatches && textMatches.length > 0) {
-      proofText = textMatches[textMatches.length - 1]
+      messageHtml = textMatches[textMatches.length - 1];
+      proofText = messageHtml
         .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/&#036;/g, '$')
+        .replace(/<i class="emoji"[^>]*><b>([^<]*)<\/b><\/i>/g, '$1') // unwrap emoji spans
         .replace(/<[^>]+>/g, '')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
         .trim();
     }
 
     const amountMatch = proofText.match(/Amount:\s*([^\n]+)/i);
     const usdMatch = proofText.match(/In USD:\s*([^\n]+)/i);
-    const txIdMatch = proofText.match(/TxId:\s*([^\n]+)/i);
 
-    const amount = amountMatch ? amountMatch[1].trim() : '4.50 USDT';
-    const usdVal = usdMatch ? usdMatch[1].trim() : '$4.50';
-    const txId = txIdMatch ? txIdMatch[1].trim() : '0x' + Math.random().toString(16).slice(2, 10) + '...' + Math.random().toString(16).slice(2, 6);
+    // Look for link in TxId line — handles both bscscan and tonscan links
+    let txIdFormatted = '';
+    const txLinkMatch = messageHtml.match(/TxId:[\s\S]*?<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (txLinkMatch) {
+      const href = txLinkMatch[1];
+      const linkText = txLinkMatch[2].replace(/<[^>]+>/g, '').trim();
+      txIdFormatted = `<a href="${href}">${linkText}</a>`;
+    } else {
+      const txTextMatch = proofText.match(/TxId:\s*([^\n]+)/i);
+      txIdFormatted = txTextMatch ? txTextMatch[1].trim() : '0x' + Math.random().toString(16).slice(2, 10) + ' ... ' + Math.random().toString(16).slice(2, 7);
+    }
 
-    const message = 
-`⚡️ <b>TESLA MINING FARM — 24H PAYOUT PROOF</b> ⚡️
+    const amount = amountMatch ? amountMatch[1].trim() : '2.012467 USDT';
+    const usdVal = usdMatch ? usdMatch[1].trim() : '$2.02';
 
-✅ <b>Withdrawal Completed Successfully</b>
-🔹 <b>Mining Node:</b> Tesla Miner Fleet #Active 🟢
-🔹 <b>Payout Amount:</b> <code>${amount}</code>
-🔹 <b>USD Value:</b> <code>${usdVal}</code>
-🌐 <b>TxId:</b> <code>${txId}</code>
+    // EXACT MATCH TO OilPumpWithdrawals SCREENSHOT STRUCTURE:
+    // Telegram shows the channel name automatically as sender — no title line needed.
+    // ✅ Withdrawal Complete
+    //
+    // 🔹 Amount: {amount}
+    // 🔹 In USD: {usdVal}
+    // 🌐 TxId: {txId link}
+    const cleanTargetName = targetChannel.replace('@', '').trim();
+    const message =
+`<b>✅ Withdrawal Complete</b>
 
-🚀 <i>Real-time mining profits processed instantly on-chain. Keep your miner active daily!</i>`;
+🔹 Amount: ${amount}
+🔹 In USD: ${usdVal}
+🌐 TxId: ${txIdFormatted}`;
 
     const buttons = [
       [
-        { text: '⚡ Launch Tesla Mining App', url: 'https://t.me/teslaFarmbot' }
+        { text: '⚡ Open App', url: 'https://t.me/teslaFarmbot' }
+      ],
+      [
+        { text: '👥 Info Channel', url: BOT_CONFIG.infoChannelUrl || `https://t.me/${cleanTargetName || 'TeslaMiningPayouts'}` }
       ]
     ];
 
@@ -1638,10 +1673,10 @@ export async function mirrorLatestPayoutProof(force = false) {
 app.get('/api/admin/auto-mirror', requireAdminAuth, (req, res) => {
   const config = db.settings?.autoMirror || {
     enabled: true,
-    sourceChannel: 'https://t.me/s/AiLabRobotPayouts',
+    sourceChannel: 'https://t.me/OilPumpWithdrawals',
     targetChannel: '@TeslaMiningPayouts',
     autoCheck: true,
-    lastPostId: '#23483',
+    lastPostId: '#23758',
     lastChecked: new Date().toLocaleTimeString(),
     status: 'Running (Active Watcher)',
     totalMirrored: 0,
@@ -1671,20 +1706,22 @@ app.post('/api/admin/auto-mirror/sync', requireAdminAuth, async (req, res) => {
 
 app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) => {
   const targetChannel = req.body?.targetChannel || db.settings?.autoMirror?.targetChannel || '@TeslaMiningPayouts';
-  const testMsg = 
-`⚡️ <b>TESLA MINING FARM — 24H PAYOUT PROOF</b> ⚡️
+  const cleanTargetName = targetChannel.replace('@', '').trim();
 
-✅ <b>Withdrawal Completed Successfully</b>
-🔹 <b>Mining Node:</b> Tesla Miner Fleet #Active 🟢
-🔹 <b>Payout Amount:</b> <code>12.500000 USDT</code>
-🔹 <b>USD Value:</b> <code>$12.50</code>
-🌐 <b>TxId:</b> <code>0x7a4b9c1d8e2f3a5b6c7d8e9f0a1b2c3d4e5f6a7b</code>
+  // EXACT OilPumpWithdrawals structure — no title, Telegram shows channel name automatically
+  const testMsg =
+`<b>✅ Withdrawal Complete</b>
 
-🚀 <i>Real-time mining profits processed instantly on-chain. Keep your miner active daily!</i>`;
+🔹 Amount: 2.012467 USDT
+🔹 In USD: $2.02
+🌐 TxId: <a href="https://bscscan.com/tx/0xac2d8e4f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d">0xac2 ... a06fb</a>`;
 
   const buttons = [
     [
-      { text: '⚡ Launch Tesla Mining App', url: 'https://t.me/teslaFarmbot' }
+      { text: '⚡ Open App', url: 'https://t.me/teslaFarmbot' }
+    ],
+    [
+      { text: '👥 Info Channel', url: BOT_CONFIG.infoChannelUrl || `https://t.me/${cleanTargetName || 'TeslaMiningPayouts'}` }
     ]
   ];
 

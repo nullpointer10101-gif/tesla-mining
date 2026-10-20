@@ -17,12 +17,12 @@ import { adminApi } from '../../services/api';
 
 export const AutoMirrorWidget: React.FC = () => {
   const [isEnabled, setIsEnabled] = useState(true);
-  const [sourceChannel, setSourceChannel] = useState('https://t.me/s/AiLabRobotPayouts');
+  const [sourceChannel, setSourceChannel] = useState('https://t.me/OilPumpWithdrawals');
   const [targetChannel, setTargetChannel] = useState('@TeslaMiningPayouts');
   const [autoCheck, setAutoCheck] = useState(true);
-  const [lastPostId, setLastPostId] = useState('#23483');
+  const [lastPostId, setLastPostId] = useState('#23758');
   const [lastChecked, setLastChecked] = useState('Just now');
-  const [lastSent, setLastSent] = useState<string>('10/19/2026, 9:01:49 PM');
+  const [lastSent, setLastSent] = useState<string>('10/20/2026, 3:52:08 PM');
   const [statusText, setStatusText] = useState('Running (Active Watcher)');
   const [isSyncing, setIsSyncing] = useState(false);
   const [isSendingTest, setIsSendingTest] = useState(false);
@@ -49,7 +49,7 @@ export const AutoMirrorWidget: React.FC = () => {
         try {
           const parsed = JSON.parse(saved);
           setIsEnabled(parsed.isEnabled ?? true);
-          setSourceChannel(parsed.sourceChannel || 'https://t.me/s/AiLabRobotPayouts');
+          setSourceChannel(parsed.sourceChannel || 'https://t.me/OilPumpWithdrawals');
           setTargetChannel(parsed.targetChannel || '@TeslaMiningPayouts');
           setAutoCheck(parsed.autoCheck ?? true);
         } catch (e) {
