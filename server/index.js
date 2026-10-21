@@ -1888,6 +1888,11 @@ app.listen(PORT, () => {
   startDepositWatcher();
 
   // Auto-Mirror Rapid Background Watcher daemon (polls every 5s with cache-busting)
+  // Immediate trigger on boot
+  setTimeout(() => {
+    mirrorLatestPayoutProof(false).catch(() => {});
+  }, 2000);
+
   setInterval(async () => {
     try {
       if (db.settings?.autoMirror?.enabled && db.settings?.autoMirror?.autoCheck !== false) {
