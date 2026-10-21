@@ -126,7 +126,7 @@ Your first tokens are waiting! 👇`;
   const userAppUrl = `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${fromId}${refCode ? `&startapp=${encodeURIComponent(refCode)}` : ''}`;
 
   // 1. Send the scene photo with the inline "OPEN APP" button matching reference screenshot
-  await tgRequest('sendPhoto', {
+  const photoRes = await tgRequest('sendPhoto', {
     chat_id: chatId,
     photo: BOT_CONFIG.photoUrl,
     caption: caption,
@@ -139,6 +139,22 @@ Your first tokens are waiting! 👇`;
       ]
     }
   });
+
+  if (!photoRes || !photoRes.ok) {
+    // Fallback to text message if photo fails
+    await tgRequest('sendMessage', {
+      chat_id: chatId,
+      text: caption,
+      parse_mode: 'HTML',
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: '⚡ OPEN APP ⚡', web_app: { url: userAppUrl } }
+          ]
+        ]
+      }
+    });
+  }
 
   // 2. Set the persistent bottom reply keyboard
   await tgRequest('sendMessage', {
