@@ -310,13 +310,15 @@ export async function startBot() {
       description: 
 `⚡ Welcome to Tesla Mining!
 
-Start mining, sell your Tesla tokens, and turn your production into real money you can withdraw!
+💸 Start mining, sell your Tesla tokens, and turn your production into real withdrawable cash!
 
-Your first tokens are waiting! 👇`
+🎁 Free +5,000 Power welcome bonus waiting for you!
+
+👇 Tap the START button below to activate your miner!`
     });
 
     await tgRequest('setMyShortDescription', {
-      short_description: '⚡ Mine Tesla tokens, boost hash power, and earn real withdrawable USD!'
+      short_description: '⚡ Mine Tesla tokens and earn real withdrawable USD! Tap Start to begin!'
     });
 
     await tgRequest('setChatMenuButton', {
