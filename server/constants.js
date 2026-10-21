@@ -37,8 +37,8 @@ export const AILAB_MATH = {
     { level: 2, percent: 7 },  // 7% on deposits/spending
     { level: 3, percent: 2 },  // 2% on deposits/spending
   ],
-  REFERRAL_JOIN_POWER: 200,          // +200 Power per registered friend
-  REFERRAL_FIRST_DEPOSIT_POWER: 2500, // +2,500 Power on first deposit
+  REFERRAL_JOIN_POWER: 250,          // +250 Power per registered friend
+  REFERRAL_FIRST_DEPOSIT_POWER: 3000, // +3,000 Power on first deposit (deposit only, not reinvest)
 
   // Master Deposit Wallets (Provide your real Tonkeeper, BSC, Tron, Solana, and Base wallet addresses)
   MASTER_WALLETS: {

@@ -134,7 +134,7 @@ export async function creditUserDeposit({
   if (user.referredBy && user.totalDepositedUsd === amount) {
     const referrer = db.users[user.referredBy];
     if (referrer) {
-      referrer.power = (referrer.power || 100) + (math.REFERRAL_FIRST_DEPOSIT_POWER || 2500);
+      referrer.power = (referrer.power || 100) + (math.REFERRAL_FIRST_DEPOSIT_POWER || 3000);
       const tier1Percent = math.REFERRAL_TIERS?.[0]?.percent || 15;
       const refComm = Number((amount * (tier1Percent / 100)).toFixed(4));
       referrer.usdBalance = Number(((referrer.usdBalance || 0) + refComm).toFixed(4));

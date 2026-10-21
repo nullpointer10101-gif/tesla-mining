@@ -196,22 +196,22 @@ export const EarnPage: React.FC = () => {
           <div className="bg-[#0b1020]/95 backdrop-blur-md border border-[#1c2948] rounded-2xl p-4 shadow-xl space-y-3.5 text-xs text-slate-300">
             <p className="leading-relaxed">
               Boost your AI Agent power by{' '}
-              <strong className="text-white font-extrabold">+200 Power</strong> for every user who
+              <strong className="text-white font-extrabold">+250 Power</strong> for every user who
               registers through your unique referral link!
             </p>
 
             <div className="p-3 rounded-xl bg-[#060914] border border-[#18233f] text-slate-300 space-y-1">
               <span className="font-extrabold text-white block">Important!</span>
               <p className="text-[11px] leading-relaxed text-slate-400">
-                The 200 Power referral bonus is added to the bonus for completing the friend invitation
-                task. This means you will receive at least 450 Power to your AI Agent for each invited
+                The 250 Power referral bonus is added to the bonus for completing the friend invitation
+                task. This means you will receive at least 500 Power to your AI Agent for each invited
                 friend.
               </p>
             </div>
 
             <p className="leading-relaxed">
-              Get <strong className="text-white font-extrabold">2,500 Power</strong> when your referred
-              friend makes their first deposit — no matter the amount!
+              Get <strong className="text-white font-extrabold">3,000 Power</strong> when your referred
+              friend makes their first deposit — no matter the amount! (external deposits only)
             </p>
 
             <div className="space-y-1.5 pt-1">
