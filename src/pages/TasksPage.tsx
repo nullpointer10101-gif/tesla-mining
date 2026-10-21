@@ -33,7 +33,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   onOpenDeposit,
 }) => {
   const { t: tr } = useLanguage();
-  const [activeTab, setActiveTab] = useState<'referral' | 'follow' | 'other' | 'promote'>('other');
+  const [activeTab, setActiveTab] = useState<'referral' | 'follow' | 'other' | 'promote'>('referral');
 
   // Promote flow state
   const [promoteStep, setPromoteStep] = useState<'info' | 'form' | 'payment' | 'done'>('info');
@@ -74,8 +74,16 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     }).catch(() => {});
   }, []);
 
-  const [tasksState, setTasksState] = useState<{ [key: string]: { completed: boolean; claimed: boolean } }>({
-    task_tg_payouts: { completed: false, claimed: false },
+  const [tasksState, setTasksState] = useState<{ [key: string]: { completed: boolean; claimed: boolean } }>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('tesla_tasks_state');
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+    }
+    return {
+      task_tg_payouts: { completed: false, claimed: false },
+    };
   });
 
   const actualDeposit = Math.max(0, totalDepositedUsd);
@@ -144,11 +152,15 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     };
   });
 
-  // Merge dynamic backend tasks into follow tasks
+  // Merge dynamic backend tasks into follow tasks (Exclude any X/Twitter tasks)
   const dynamicFollowTasks: FollowTaskItem[] = dynamicTasks
     .filter(
       (dt) =>
         (dt.category === 'follow' || dt.category === 'community' || dt.category === 'social') &&
+        dt.id !== 'task_follow_x' &&
+        dt.icon !== 'x' &&
+        !String(dt.title).toLowerCase().includes('twitter') &&
+        !String(dt.title).toLowerCase().includes('follow on x') &&
         !defaultFollowTasks.some((ft) => ft.id === dt.id || (dt.link && ft.link === dt.link))
     )
     .map((dt) => ({
@@ -182,10 +194,16 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     playFeedback('coin');
     confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
     toast.success(`Claimed ${reward}!`, { icon: '🎉' });
-    setTasksState((prev) => ({
-      ...prev,
-      [taskId]: { completed: true, claimed: true },
-    }));
+    setTasksState((prev) => {
+      const updated = {
+        ...prev,
+        [taskId]: { completed: true, claimed: true },
+      };
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('tesla_tasks_state', JSON.stringify(updated));
+      }
+      return updated;
+    });
   };
 
   const handleTabSwitch = (tab: 'referral' | 'follow' | 'other' | 'promote') => {
@@ -360,76 +378,86 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
         {/* FOLLOW TASKS */}
         {activeTab === 'follow' &&
-          allFollowTasks.map((t) => {
-            const state = tasksState[t.id] || { completed: false, claimed: false };
-            return (
-              <div
-                key={t.id}
-                className="bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] rounded-2xl p-3.5 flex items-center justify-between shadow-xl transition-all"
-              >
-                <div className="flex items-center gap-3 min-w-0 pr-2">
+          (allFollowTasks.filter((t) => !tasksState[t.id]?.claimed).length === 0 ? (
+            <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-2xl p-6 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
+              <Check className="w-8 h-8 text-emerald-400" />
+              <span className="font-bold text-white">All Follow Tasks Completed!</span>
+              <span>You've claimed all available channel rewards. Check back later for new partner channels.</span>
+            </div>
+          ) : (
+            allFollowTasks
+              .filter((t) => !tasksState[t.id]?.claimed)
+              .map((t) => {
+                const state = tasksState[t.id] || { completed: false, claimed: false };
+                return (
                   <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
-                      t.icon === 'telegram'
-                        ? 'bg-gradient-to-tr from-[#0088cc]/30 to-[#0088cc]/10 border-[#0088cc]/40 text-[#0088cc]'
-                        : 'bg-gradient-to-tr from-gray-800 to-gray-900 border-gray-700 text-white'
-                    }`}
+                    key={t.id}
+                    className="bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] rounded-2xl p-3.5 flex items-center justify-between shadow-xl transition-all"
                   >
-                    {t.icon === 'telegram' ? (
-                      <Send className="w-5 h-5 text-cyan-300" />
-                    ) : (
-                      <span className="font-black text-sm text-white">𝕏</span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <h4 className="text-white font-extrabold text-[13px] tracking-wide truncate">
-                        {t.title}
-                      </h4>
-                      {t.isCommunity && (
-                        <span className="text-[9px] bg-purple-500/20 text-purple-300 border border-purple-500/30 px-1 rounded font-bold">
-                          COMMUNITY
+                    <div className="flex items-center gap-3 min-w-0 pr-2">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                          t.icon === 'telegram'
+                            ? 'bg-gradient-to-tr from-[#0088cc]/30 to-[#0088cc]/10 border-[#0088cc]/40 text-[#0088cc]'
+                            : 'bg-gradient-to-tr from-gray-800 to-gray-900 border-gray-700 text-white'
+                        }`}
+                      >
+                        {t.icon === 'telegram' ? (
+                          <Send className="w-5 h-5 text-cyan-300" />
+                        ) : (
+                          <span className="font-black text-sm text-white">𝕏</span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <h4 className="text-white font-extrabold text-[13px] tracking-wide truncate">
+                            {t.title}
+                          </h4>
+                          {t.isCommunity && (
+                            <span className="text-[9px] bg-purple-500/20 text-purple-300 border border-purple-500/30 px-1 rounded font-bold">
+                              COMMUNITY
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-yellow-400 font-extrabold text-xs font-cyber flex items-center gap-1 mt-0.5">
+                          <Zap className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
+                          {t.reward}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Action Button: Start or Claim */}
+                    <div className="shrink-0">
+                      {state.claimed ? (
+                        <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#070c18] text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5" /> Done
                         </span>
+                      ) : state.completed ? (
+                        <button
+                          onClick={() => handleClaim(t.id, t.reward)}
+                          className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-emerald-400/40"
+                          style={{
+                            background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
+                          }}
+                        >
+                          Claim
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleStartTask(t)}
+                          className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-cyan-400/40 flex items-center gap-1"
+                          style={{
+                            background: 'linear-gradient(180deg, #38bdf8 0%, #0284c7 100%)',
+                          }}
+                        >
+                          Start <ArrowRight className="w-3 h-3" />
+                        </button>
                       )}
                     </div>
-                    <p className="text-yellow-400 font-extrabold text-xs font-cyber flex items-center gap-1 mt-0.5">
-                      <Zap className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
-                      {t.reward}
-                    </p>
                   </div>
-                </div>
-
-                {/* Action Button: Start or Claim */}
-                <div className="shrink-0">
-                  {state.claimed ? (
-                    <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#070c18] text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" /> Done
-                    </span>
-                  ) : state.completed ? (
-                    <button
-                      onClick={() => handleClaim(t.id, t.reward)}
-                      className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-emerald-400/40"
-                      style={{
-                        background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
-                      }}
-                    >
-                      Claim
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => handleStartTask(t)}
-                      className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-cyan-400/40 flex items-center gap-1"
-                      style={{
-                        background: 'linear-gradient(180deg, #38bdf8 0%, #0284c7 100%)',
-                      }}
-                    >
-                      Start <ArrowRight className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                );
+              })
+          ))}
 
         {/* REFERRAL TASKS */}
         {activeTab === 'referral' &&
