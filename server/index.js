@@ -668,7 +668,7 @@ app.get('/api/referrals/:telegramId', (req, res) => {
   const totalCommissionUsd = totalCommissionTokens * AILAB_MATH.USD_PER_TOKEN;
 
   res.json({
-    referralLink: `https://t.me/teslaFarmbot?start=${user.referralCode}`,
+    referralLink: `https://t.me/teslaFarmbot?startapp=${user.referralCode}`,
     totalReferrals: refs.length,
     totalCommissionTokens,
     totalCommissionUsd,

@@ -19,7 +19,7 @@ export const EarnPage: React.FC = () => {
     totalCommissionUsd: number;
     levels: { 1: any[]; 2: any[]; 3: any[] };
   }>({
-    referralLink: `https://t.me/teslaFarmbot?start=${getActiveTelegramId()}`,
+    referralLink: `https://t.me/teslaFarmbot?startapp=${getActiveTelegramId()}`,
     totalReferrals: 0,
     totalCommissionTokens: 0,
     totalCommissionUsd: 0,
@@ -46,7 +46,7 @@ export const EarnPage: React.FC = () => {
 
   const handleInviteTelegram = () => {
     playFeedback('tap');
-    const text = encodeURIComponent('🚀 Join Neuron Farm (AI Lab) and earn 1.43% daily profit on your cloud computing power! +5,000 Power free on join:');
+    const text = encodeURIComponent('⚡ Join Tesla Mining! Start mining tokens and turn them into withdrawable cash! +5,000 Power free:');
     const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(referralData.referralLink)}&text=${text}`;
     window.open(shareUrl, '_blank');
   };
