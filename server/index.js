@@ -1617,16 +1617,14 @@ export async function mirrorLatestPayoutProof(force = false) {
     const amount = amountMatch ? amountMatch[1].trim() : '2.012467 USDT';
     const usdVal = usdMatch ? usdMatch[1].trim() : '$2.02';
 
-    // EXACT MATCH TO OilPumpWithdrawals SCREENSHOT STRUCTURE:
-    // Telegram shows the channel name automatically as sender — no title line needed.
-    // ✅ Withdrawal Complete
+    // Format matching requested structure:
+    // ✅ Tesla Withdrawal Complete
     //
     // 🔹 Amount: {amount}
     // 🔹 In USD: {usdVal}
     // 🌐 TxId: {txId link}
-    const cleanTargetName = targetChannel.replace('@', '').trim();
     const message =
-`<b>✅ Withdrawal Complete</b>
+`<b>✅ Tesla Withdrawal Complete</b>
 
 🔹 Amount: ${amount}
 🔹 In USD: ${usdVal}
@@ -1635,9 +1633,6 @@ export async function mirrorLatestPayoutProof(force = false) {
     const buttons = [
       [
         { text: '⚡ Open App', url: 'https://t.me/teslaFarmbot' }
-      ],
-      [
-        { text: '👥 Info Channel', url: BOT_CONFIG.infoChannelUrl || `https://t.me/${cleanTargetName || 'TeslaMiningPayouts'}` }
       ]
     ];
 
@@ -1708,9 +1703,9 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
   const targetChannel = req.body?.targetChannel || db.settings?.autoMirror?.targetChannel || '@TeslaMiningPayouts';
   const cleanTargetName = targetChannel.replace('@', '').trim();
 
-  // EXACT OilPumpWithdrawals structure — no title, Telegram shows channel name automatically
+  // Format: Tesla Withdrawal Complete with only Open App button
   const testMsg =
-`<b>✅ Withdrawal Complete</b>
+`<b>✅ Tesla Withdrawal Complete</b>
 
 🔹 Amount: 2.012467 USDT
 🔹 In USD: $2.02
@@ -1719,9 +1714,6 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
   const buttons = [
     [
       { text: '⚡ Open App', url: 'https://t.me/teslaFarmbot' }
-    ],
-    [
-      { text: '👥 Info Channel', url: BOT_CONFIG.infoChannelUrl || `https://t.me/${cleanTargetName || 'TeslaMiningPayouts'}` }
     ]
   ];
 
