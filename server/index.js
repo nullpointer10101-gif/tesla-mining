@@ -1666,15 +1666,20 @@ export async function mirrorLatestPayoutProof(force = false) {
         .trim();
 
       const txLinkMatch = mHtml.match(/TxId:[\s\S]*?<a\s+[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-      const amMatch = cleanText.match(/Amount:\s*([^\n]+)/i);
-      const uMatch = cleanText.match(/In USD:\s*([^\n]+)/i);
+      const amMatch = mHtml.match(/Amount:\s*([^\n<]+)/i) || cleanText.match(/Amount:\s*([^\n]+)/i);
+      const uMatch = mHtml.match(/In USD:\s*([^\n<]+)/i) || cleanText.match(/In USD:\s*([^\n]+)/i);
 
       let txFormatted = '';
       if (txLinkMatch) {
         txFormatted = `<a href="${txLinkMatch[1]}">${txLinkMatch[2].replace(/<[^>]+>/g, '').trim()}</a>`;
       } else {
+        const txHrefMatch = mHtml.match(/href="([^"]*(?:scan|transaction|tx)[^"]*)"/i);
         const txTextMatch = cleanText.match(/TxId:\s*([^\n]+)/i);
-        txFormatted = txTextMatch ? txTextMatch[1].trim() : '';
+        if (txHrefMatch && txTextMatch) {
+          txFormatted = `<a href="${txHrefMatch[1]}">${txTextMatch[1].trim()}</a>`;
+        } else {
+          txFormatted = txTextMatch ? txTextMatch[1].trim() : '';
+        }
       }
 
       parsedPosts.push({
