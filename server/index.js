@@ -113,6 +113,8 @@ app.get('/api/user/:telegramId', (req, res) => {
 
   res.json({
     ...user,
+    claimedTasks: user.claimedTasks || [],
+    hasStartedBot: Boolean(user.hasStartedBot),
     isBanned,
     banInfo: isBanned ? db.bannedUsers[String(telegramId)] : null,
     agentExpiresAt,

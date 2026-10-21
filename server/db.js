@@ -169,10 +169,12 @@ export async function initSupabaseSync() {
         // Only load real Telegram IDs (numeric IDs 6-12 digits)
         if (!/^\d{6,12}$/.test(tgIdStr)) continue;
 
+        const existing = db.users[tgIdStr] || {};
         db.users[tgIdStr] = {
+          ...existing,
           telegramId: tgIdStr,
-          username: u.username,
-          fullName: u.full_name,
+          username: u.username || existing.username,
+          fullName: u.full_name || existing.fullName,
           usdBalance: Number(u.usd_balance) || 0,
           tokens: Number(u.tokens) || 0,
           power: Number(u.power) || 100,
@@ -185,6 +187,8 @@ export async function initSupabaseSync() {
           totalReinvestedUsd: Number(u.total_reinvested_usd) || 0,
           referralCode: u.referral_code || tgIdStr,
           referredBy: u.referred_by || null,
+          claimedTasks: existing.claimedTasks || [],
+          hasStartedBot: Boolean(existing.hasStartedBot),
           createdAt: Number(u.created_at) || Date.now(),
         };
       }
@@ -300,6 +304,8 @@ export function getUser(telegramId) {
       referralCode: id,
       referredBy: null,
       claimedChannelBonus: false,
+      claimedTasks: [],
+      hasStartedBot: false,
       createdAt: now,
       lastSeenAt: now,
     };
@@ -307,6 +313,8 @@ export function getUser(telegramId) {
   } else {
     const user = db.users[id];
     user.lastSeenAt = Date.now();
+    if (!user.claimedTasks) user.claimedTasks = [];
+    if (typeof user.hasStartedBot !== 'boolean') user.hasStartedBot = false;
     if (!user.agentExpiresAt) {
       user.agentExpiresAt = (user.agentStartedAt || Date.now()) + math.SESSION_DURATION_MS;
     }
