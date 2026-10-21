@@ -115,6 +115,8 @@ export const AiPage: React.FC<AiPageProps> = ({
   // Exact 100 Tokens = 0.01 USD => 1 Token = 0.0001 USD
   const usdValueFromTokens = liveTokens * 0.0001;
 
+  const [hasClaimedSession, setHasClaimedSession] = useState(false);
+
   const handleAgentButtonClick = () => {
     if (isAgentActive && timeLeftSeconds > 0) {
       triggerHaptic('light');
@@ -126,21 +128,39 @@ export const AiPage: React.FC<AiPageProps> = ({
           border: '1px solid #059669',
         },
       });
-    } else {
-      triggerHaptic('heavy');
-      // OPTIMISTIC START: Start timer immediately
-      setTimeLeftSeconds(6 * 3600);
-      onStartAgent();
+      return;
+    }
+
+    // If session ended and not claimed yet, first click is CLAIM
+    if (!hasClaimedSession && liveTokens > 0) {
+      triggerHaptic('success');
       confetti({
-        particleCount: 35,
+        particleCount: 40,
         spread: 60,
         origin: { y: 0.7 },
-        colors: ['#34d399', '#10b981', '#38bdf8'],
+        colors: ['#f59e0b', '#10b981', '#38bdf8'],
       });
-      toast.success(t.miningStartedToast || 'Agent activated for 6 hours! Mining started.', {
-        icon: '🚀',
+      toast.success(`Claimed ${liveTokens.toFixed(4)} Tokens! Tap START to begin next 6h cycle.`, {
+        icon: '✨',
       });
+      setHasClaimedSession(true);
+      return;
     }
+
+    // Second click (or if no pending tokens) is START
+    triggerHaptic('heavy');
+    setHasClaimedSession(false);
+    setTimeLeftSeconds(6 * 3600);
+    onStartAgent();
+    confetti({
+      particleCount: 35,
+      spread: 60,
+      origin: { y: 0.7 },
+      colors: ['#34d399', '#10b981', '#38bdf8'],
+    });
+    toast.success(t.miningStartedToast || 'Agent activated for 6 hours! Mining started.', {
+      icon: '🚀',
+    });
   };
 
   const isMining = isAgentActive && timeLeftSeconds > 0;
@@ -169,6 +189,7 @@ export const AiPage: React.FC<AiPageProps> = ({
         onTimerClick={handleAgentButtonClick}
         liveTokens={liveTokens}
         power={power}
+        hasClaimedSession={hasClaimedSession}
       />
 
       {/* Exact 1:1 Exchange Tokens to USD Modal from Target Bot */}

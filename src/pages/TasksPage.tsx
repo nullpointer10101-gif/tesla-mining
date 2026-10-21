@@ -63,14 +63,19 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     }
   };
 
+  const [realReferralCount, setRealReferralCount] = useState<number>(0);
+
   useEffect(() => {
     loadTasksFromBackend();
+    api.getReferrals().then((data) => {
+      if (data && typeof data.totalReferrals === 'number') {
+        setRealReferralCount(data.totalReferrals);
+      }
+    }).catch(() => {});
   }, []);
 
   const [tasksState, setTasksState] = useState<{ [key: string]: { completed: boolean; claimed: boolean } }>({
-    task_tg_news: { completed: false, claimed: false },
-    task_tg_chat: { completed: false, claimed: false },
-    task_x_follow: { completed: false, claimed: false },
+    task_tg_payouts: { completed: false, claimed: false },
   });
 
   const actualDeposit = Math.max(0, totalDepositedUsd);
@@ -95,6 +100,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     },
   ];
 
+  // ONLY official payouts channel in Follow tab
   const defaultFollowTasks: FollowTaskItem[] = [
     {
       id: 'task_tg_payouts',
@@ -104,48 +110,39 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       link: 'https://t.me/TeslaMiningPayouts',
       isCommunity: false,
     },
-    {
-      id: 'task_tg_news',
-      title: 'Join official news channel',
-      reward: '+5,000 Power',
-      icon: 'telegram',
-      link: 'https://t.me/TeslaMiningPayouts',
-      isCommunity: false,
-    },
-    {
-      id: 'task_tg_chat',
-      title: 'Join global community',
-      reward: '+5,000 Power',
-      icon: 'telegram',
-      link: 'https://t.me/NeuronFarmChat',
-      isCommunity: false,
-    },
-    {
-      id: 'task_x_follow',
-      title: 'Follow official X (Twitter)',
-      reward: '+5,000 Power',
-      icon: 'x',
-      link: 'https://x.com/NeuronFarm',
-      isCommunity: false,
-    },
   ];
 
-  const referralTasks = [
-    {
-      id: 'task_ref_3',
-      title: 'Invite 3 Active Friends',
-      reward: '+15,000 Power',
-      progress: '2 / 3 Friends',
-      progressPercent: 66,
-    },
-    {
-      id: 'task_ref_10',
-      title: 'Invite 10 Active Friends',
-      reward: '+50,000 Power',
-      progress: '2 / 10 Friends',
-      progressPercent: 20,
-    },
+  // Tiered referral milestone tasks up to 300 members:
+  // 1 ref -> 700 Power
+  // 3 ref -> 3,000 Power
+  // 10 ref -> 8,000 Power
+  // 25 ref -> 20,000 Power
+  // 50 ref -> 45,000 Power
+  // 100 ref -> 100,000 Power
+  // 200 ref -> 220,000 Power
+  // 300 ref -> 350,000 Power
+  const referralTiersConfig = [
+    { target: 1, power: 700, rewardLabel: '+700 Power' },
+    { target: 3, power: 3000, rewardLabel: '+3,000 Power' },
+    { target: 10, power: 8000, rewardLabel: '+8,000 Power' },
+    { target: 25, power: 20000, rewardLabel: '+20,000 Power' },
+    { target: 50, power: 45000, rewardLabel: '+45,000 Power' },
+    { target: 100, power: 100000, rewardLabel: '+100,000 Power' },
+    { target: 200, power: 220000, rewardLabel: '+220,000 Power' },
+    { target: 300, power: 350000, rewardLabel: '+350,000 Power' },
   ];
+
+  const referralTasks = referralTiersConfig.map((tier) => {
+    const cur = Math.min(tier.target, realReferralCount);
+    const pct = Math.min(100, Math.floor((realReferralCount / tier.target) * 100));
+    return {
+      id: `task_ref_${tier.target}`,
+      title: `Invite ${tier.target.toLocaleString()} ${tier.target === 1 ? 'Friend' : 'Friends'}`,
+      reward: tier.rewardLabel,
+      progress: `${cur} / ${tier.target.toLocaleString()} Friends`,
+      progressPercent: pct,
+    };
+  });
 
   // Merge dynamic backend tasks into follow tasks
   const dynamicFollowTasks: FollowTaskItem[] = dynamicTasks

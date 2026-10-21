@@ -76,26 +76,40 @@ async function sendWelcome(chatId, fromUser, refCode) {
   }
 
   // Handle referral
-  if (refCode && refCode !== fromId && !user.referredBy) {
-    user.referredBy = refCode;
-    const existingRef = db.referrals.find(r => r.referrerId === refCode && r.referredId === fromId);
-    if (!existingRef) {
-      db.referrals.push({
-        id: `ref_${Date.now()}`,
-        referrerId: refCode,
-        referredId: fromId,
-        name: user.fullName || username,
-        level: 1,
-        commissionEarnedTokens: 0,
-        commissionEarnedUsd: 0.0,
-        joinedAt: Date.now(),
-      });
-      // Give initial referral welcome power to referrer
-      const referrer = db.users[refCode];
-      if (referrer) {
-        referrer.power += AILAB_MATH.REFERRAL_JOIN_POWER;
+  if (refCode && String(refCode).trim() && String(refCode).trim() !== String(fromId) && !user.referredBy) {
+    const rawRef = String(refCode).trim();
+    // Locate referrer either by exact telegramId, by referralCode, or by username
+    let referrer = db.users[rawRef];
+    if (!referrer) {
+      referrer = Object.values(db.users || {}).find(
+        u => u.referralCode === rawRef || String(u.telegramId) === rawRef
+      );
+    }
+
+    const actualReferrerId = referrer ? String(referrer.telegramId) : rawRef;
+    if (actualReferrerId !== String(fromId)) {
+      user.referredBy = actualReferrerId;
+      if (!db.referrals) db.referrals = [];
+      const existingRef = db.referrals.find(
+        r => String(r.referrerId) === actualReferrerId && String(r.referredId) === String(fromId)
+      );
+      if (!existingRef) {
+        db.referrals.push({
+          id: `ref_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+          referrerId: actualReferrerId,
+          referredId: String(fromId),
+          name: user.fullName || username || `Miner #${String(fromId).slice(-4)}`,
+          level: 1,
+          commissionEarnedTokens: 0,
+          commissionEarnedUsd: 0.0,
+          joinedAt: Date.now(),
+        });
+        if (referrer) {
+          referrer.power = (referrer.power || 100) + AILAB_MATH.REFERRAL_JOIN_POWER;
+        }
+        saveDb();
+        console.log(`[Referral] User ${fromId} linked to referrer ${actualReferrerId} (+${AILAB_MATH.REFERRAL_JOIN_POWER} Power awarded)`);
       }
-      saveDb();
     }
   }
 

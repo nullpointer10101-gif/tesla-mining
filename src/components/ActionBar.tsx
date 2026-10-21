@@ -13,6 +13,7 @@ interface ActionBarProps {
   onTimerClick: () => void;
   liveTokens: number;
   power: number;
+  hasClaimedSession?: boolean;
 }
 
 export const ActionBar: React.FC<ActionBarProps> = ({
@@ -24,6 +25,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
   onTimerClick,
   liveTokens,
   power,
+  hasClaimedSession = false,
 }) => {
   const isReadyToClaim = !isMining || timeLeftSeconds <= 0;
 
@@ -158,11 +160,18 @@ export const ActionBar: React.FC<ActionBarProps> = ({
             <span className="font-cyber font-bold text-2xl sm:text-3xl tracking-widest text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)] tabular-nums">
               {formatCountdown(timeLeftSeconds)}
             </span>
-          ) : (
+          ) : !hasClaimedSession && liveTokens > 0 ? (
             <div className="flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-white animate-spin-slow" />
               <span className="font-cyber font-bold text-xl sm:text-2xl tracking-wider text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]">
                 CLAIM
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-amber-300 animate-pulse" />
+              <span className="font-cyber font-bold text-xl sm:text-2xl tracking-wider text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]">
+                START (6h)
               </span>
             </div>
           )}
