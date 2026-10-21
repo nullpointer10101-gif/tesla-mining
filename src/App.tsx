@@ -117,8 +117,10 @@ export const App: React.FC = () => {
         setIsAgentActive(Boolean(data.isAgentActive));
         setTotalDepositedUsd(data.totalDepositedUsd ?? 0);
         setTotalReinvestedUsd(data.totalReinvestedUsd ?? 0);
-        if (data.claimedChannelBonus) {
-          localStorage.setItem(`tesla_channel_bonus_claimed_${data.telegramId || 'user'}`, 'true');
+        const uid = data.telegramId || getActiveTelegramId();
+        const hasClaimed = Boolean(data.claimedChannelBonus) || localStorage.getItem(`tesla_channel_bonus_claimed_${uid}`) === 'true';
+        if (hasClaimed) {
+          localStorage.setItem(`tesla_channel_bonus_claimed_${uid}`, 'true');
           setShowVerification(false);
         } else {
           setShowVerification(true);

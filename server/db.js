@@ -265,6 +265,7 @@ export function getUser(telegramId) {
       totalReinvestedUsd: 0.0,
       referralCode: id,
       referredBy: null,
+      claimedChannelBonus: false,
       createdAt: now,
     };
     saveDb(db.users[id]);
