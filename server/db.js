@@ -188,7 +188,7 @@ export async function initSupabaseSync() {
           referralCode: u.referral_code || tgIdStr,
           referredBy: u.referred_by || null,
           claimedTasks: existing.claimedTasks || [],
-          hasStartedBot: Boolean(existing.hasStartedBot),
+          hasStartedBot: existing.hasStartedBot !== undefined ? Boolean(existing.hasStartedBot) : true,
           createdAt: Number(u.created_at) || Date.now(),
         };
       }
@@ -305,7 +305,7 @@ export function getUser(telegramId) {
       referredBy: null,
       claimedChannelBonus: false,
       claimedTasks: [],
-      hasStartedBot: false,
+      hasStartedBot: /^\d{6,12}$/.test(id),
       createdAt: now,
       lastSeenAt: now,
     };
@@ -314,7 +314,7 @@ export function getUser(telegramId) {
     const user = db.users[id];
     user.lastSeenAt = Date.now();
     if (!user.claimedTasks) user.claimedTasks = [];
-    if (typeof user.hasStartedBot !== 'boolean') user.hasStartedBot = false;
+    if (typeof user.hasStartedBot !== 'boolean') user.hasStartedBot = /^\d{6,12}$/.test(id);
     if (!user.agentExpiresAt) {
       user.agentExpiresAt = (user.agentStartedAt || Date.now()) + math.SESSION_DURATION_MS;
     }

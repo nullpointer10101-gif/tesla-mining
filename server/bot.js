@@ -416,10 +416,11 @@ export async function broadcastTelegramMessage(payload) {
     const allUsers = Object.values(db.users || {});
     targetIds = allUsers.filter(u => {
       const chatId = String(u.telegramId);
-      if (isNaN(Number(chatId)) || Number(chatId) <= 1000) return false;
+      // Valid numeric Telegram IDs only (6 to 12 digits)
+      if (!/^\d{6,12}$/.test(chatId)) return false;
 
-      // Only attempt to message users who have initiated conversation with the bot (avoids 403 Forbidden)
-      if (u.hasStartedBot === false) return false;
+      // Skip users who blocked the bot or have non-existent chats
+      if (u.botBlocked) return false;
 
       if (targetAudience === 'ACTIVE_MINERS') {
         return Boolean(u.isAgentActive);
@@ -464,9 +465,27 @@ export async function broadcastTelegramMessage(payload) {
 
       if (res && res.ok) {
         sent++;
+        const u = db.users[chatId];
+        if (u) {
+          u.hasStartedBot = true;
+          u.botBlocked = false;
+          saveDb(u);
+        }
       } else {
         failed++;
-        if (errors.length < 5) errors.push(`Chat ${chatId}: ${res?.description || res?.error || 'Failed'}`);
+        const desc = res?.description || res?.error || 'Failed';
+        if (errors.length < 5) errors.push(`Chat ${chatId}: ${desc}`);
+        const u = db.users[chatId];
+        if (u) {
+          if (res?.error_code === 403 || desc.toLowerCase().includes('forbidden') || desc.toLowerCase().includes('blocked')) {
+            u.hasStartedBot = false;
+            u.botBlocked = true;
+            saveDb(u);
+          } else if (res?.error_code === 400 && desc.toLowerCase().includes('chat not found')) {
+            u.botBlocked = true;
+            saveDb(u);
+          }
+        }
       }
     } catch (e) {
       failed++;

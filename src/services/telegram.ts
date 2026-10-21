@@ -63,7 +63,22 @@ export class TelegramService {
     } catch {}
   }
 
+  static openTelegramLink(url: string) {
+    const tg = this.getTg();
+    if (tg?.openTelegramLink) {
+      tg.openTelegramLink(url);
+    } else if (tg?.openLink) {
+      tg.openLink(url);
+    } else {
+      window.open(url, '_blank');
+    }
+  }
+
   static openLink(url: string) {
+    if (url.includes('t.me/') || url.startsWith('tg:')) {
+      this.openTelegramLink(url);
+      return;
+    }
     const tg = this.getTg();
     if (tg?.openLink) {
       tg.openLink(url);
