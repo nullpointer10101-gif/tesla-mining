@@ -131,9 +131,14 @@ export const api = {
     return res.data;
   },
 
-  // Get tasks
   getTasks: async (telegramId: string = getActiveTelegramId()) => {
     const res = await axios.get(`${API_BASE}/tasks/${telegramId}`);
+    return res.data;
+  },
+
+  // Claim completed task and permanently hide
+  claimTask: async (taskId: string, rewardPower: number = 0, telegramId: string = getActiveTelegramId()) => {
+    const res = await axios.post(`${API_BASE}/tasks/claim`, { telegramId, taskId, rewardPower });
     return res.data;
   },
 

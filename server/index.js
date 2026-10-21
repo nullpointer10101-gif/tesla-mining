@@ -542,6 +542,29 @@ app.get('/api/tasks', (req, res) => {
   res.json(db.tasks || []);
 });
 
+// 12.2 Claim Task Reward & Permanently Hide
+app.post('/api/tasks/claim', (req, res) => {
+  const { telegramId, taskId, rewardPower = 0 } = req.body;
+  if (!telegramId || !taskId) {
+    return res.status(400).json({ error: 'Missing telegramId or taskId' });
+  }
+  const user = getUser(telegramId);
+  if (!user.claimedTasks) user.claimedTasks = [];
+  if (!user.claimedTasks.includes(taskId)) {
+    user.claimedTasks.push(taskId);
+    if (Number(rewardPower) > 0) {
+      user.power = (user.power || 100) + Number(rewardPower);
+    }
+    saveDb(user);
+    addAuditLog('TASK_CLAIM', `User ${telegramId} claimed task ${taskId} (+${rewardPower} Power awarded)`, String(telegramId));
+  }
+  res.json({
+    success: true,
+    claimedTasks: user.claimedTasks,
+    power: user.power,
+  });
+});
+
 // Function to verify incoming TON / GRAM transaction from Toncenter API
 async function verifyTonPayment(walletAddress, expectedAmountGram, memoOrHash) {
   try {

@@ -216,7 +216,9 @@ export async function initSupabaseSync() {
 }
 
 let saveTimeout = null;
+const pendingUsersToSync = new Set();
 export function saveDb(targetUser = null) {
+  if (targetUser) pendingUsersToSync.add(targetUser);
   if (saveTimeout) clearTimeout(saveTimeout);
   saveTimeout = setTimeout(async () => {
     try {
@@ -224,7 +226,8 @@ export function saveDb(targetUser = null) {
 
       // Async write-through to Supabase if configured
       if (isSupabaseConfigured()) {
-        const usersToSync = targetUser ? [targetUser] : Object.values(db.users);
+        const usersToSync = pendingUsersToSync.size > 0 ? Array.from(pendingUsersToSync) : Object.values(db.users);
+        pendingUsersToSync.clear();
         const rows = usersToSync.map(u => ({
           telegram_id: String(u.telegramId),
           username: u.username || null,

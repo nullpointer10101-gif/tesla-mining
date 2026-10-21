@@ -72,6 +72,21 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         setRealReferralCount(data.totalReferrals);
       }
     }).catch(() => {});
+
+    api.getUser().then((user) => {
+      if (user?.claimedTasks && Array.isArray(user.claimedTasks)) {
+        setTasksState((prev) => {
+          const updated = { ...prev };
+          user.claimedTasks.forEach((tid: string) => {
+            updated[tid] = { completed: true, claimed: true };
+          });
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('tesla_tasks_state', JSON.stringify(updated));
+          }
+          return updated;
+        });
+      }
+    }).catch(() => {});
   }, []);
 
   const [tasksState, setTasksState] = useState<{ [key: string]: { completed: boolean; claimed: boolean } }>(() => {
@@ -94,6 +109,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       id: 'task_topup_5',
       title: 'Top Up Balance: $5',
       reward: '+10,000 Power',
+      rewardPower: 10000,
+      completed: actualDeposit >= 5,
       progress: `${Math.min(5, actualDeposit).toFixed(2)} / $5.00`,
       progressPercent: Math.min(100, Math.floor((actualDeposit / 5) * 100)),
       action: onOpenDeposit,
@@ -102,6 +119,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       id: 'task_reinvest_5',
       title: 'Reinvest: $5',
       reward: '+10,000 Power',
+      rewardPower: 10000,
+      completed: actualReinvest >= 5,
       progress: `${Math.min(5, actualReinvest).toFixed(2)} / $5.00`,
       progressPercent: Math.min(100, Math.floor((actualReinvest / 5) * 100)),
       action: onOpenDeposit,
@@ -147,6 +166,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       id: `task_ref_${tier.target}`,
       title: `Invite ${tier.target.toLocaleString()} ${tier.target === 1 ? 'Friend' : 'Friends'}`,
       reward: tier.rewardLabel,
+      rewardPower: tier.power,
+      completed: realReferralCount >= tier.target,
       progress: `${cur} / ${tier.target.toLocaleString()} Friends`,
       progressPercent: pct,
     };
@@ -190,7 +211,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     }
   };
 
-  const handleClaim = (taskId: string, reward: string) => {
+  const handleClaim = (taskId: string, reward: string, rewardPower: number = 0) => {
     playFeedback('coin');
     confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
     toast.success(`Claimed ${reward}!`, { icon: '🎉' });
@@ -204,6 +225,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       }
       return updated;
     });
+    api.claimTask(taskId, rewardPower).catch(() => {});
   };
 
   const handleTabSwitch = (tab: 'referral' | 'follow' | 'other' | 'promote') => {
@@ -338,42 +360,64 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       <div className="w-full max-w-sm space-y-2.5">
         {/* OTHER TASKS */}
         {activeTab === 'other' &&
-          defaultOtherTasks.map((t) => (
-            <div
-              key={t.id}
-              className="bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-xl transition-all"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-900/60 to-purple-600/30 border border-purple-500/30 flex items-center justify-center text-purple-300 shrink-0 shadow-sm">
-                    <Cpu className="w-5 h-5 text-purple-300" />
-                  </div>
-                  <div>
-                    <h4 className="text-white font-extrabold text-[14px] tracking-wide">
-                      {t.title}
-                    </h4>
-                    <p className="text-yellow-400 font-extrabold text-xs font-cyber flex items-center gap-1 mt-0.5">
-                      <Zap className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
-                      {t.reward}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <span className="font-cyber font-bold text-xs text-cyan-300 bg-[#070b16] px-2 py-1 rounded-lg border border-[#16213c]">
-                    {t.progress}
-                  </span>
-                </div>
-              </div>
-
-              {/* Progress Bar */}
-              <div className="w-full bg-[#070b16] h-1.5 rounded-full overflow-hidden border border-[#151f38]">
-                <div
-                  className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full transition-all duration-300"
-                  style={{ width: `${Math.max(4, t.progressPercent)}%` }}
-                />
-              </div>
+          (defaultOtherTasks.filter((t) => !tasksState[t.id]?.claimed).length === 0 ? (
+            <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-2xl p-6 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
+              <Check className="w-8 h-8 text-emerald-400" />
+              <span className="font-bold text-white">All Goals Claimed!</span>
+              <span>You've completed and claimed all top up and reinvest rewards.</span>
             </div>
+          ) : (
+            defaultOtherTasks
+              .filter((t) => !tasksState[t.id]?.claimed)
+              .map((t) => (
+                <div
+                  key={t.id}
+                  className="bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-xl transition-all"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-900/60 to-purple-600/30 border border-purple-500/30 flex items-center justify-center text-purple-300 shrink-0 shadow-sm">
+                        <Cpu className="w-5 h-5 text-purple-300" />
+                      </div>
+                      <div>
+                        <h4 className="text-white font-extrabold text-[14px] tracking-wide">
+                          {t.title}
+                        </h4>
+                        <p className="text-yellow-400 font-extrabold text-xs font-cyber flex items-center gap-1 mt-0.5">
+                          <Zap className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
+                          {t.reward}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="text-right flex items-center gap-2">
+                      {t.completed ? (
+                        <button
+                          onClick={() => handleClaim(t.id, t.reward, t.rewardPower)}
+                          className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-emerald-400/40"
+                          style={{
+                            background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
+                          }}
+                        >
+                          Claim
+                        </button>
+                      ) : (
+                        <span className="font-cyber font-bold text-xs text-cyan-300 bg-[#070b16] px-2 py-1 rounded-lg border border-[#16213c]">
+                          {t.progress}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Progress Bar */}
+                  <div className="w-full bg-[#070b16] h-1.5 rounded-full overflow-hidden border border-[#151f38]">
+                    <div
+                      className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full transition-all duration-300"
+                      style={{ width: `${Math.max(4, t.progressPercent)}%` }}
+                    />
+                  </div>
+                </div>
+              ))
           ))}
 
         {/* FOLLOW TASKS */}
@@ -428,13 +472,9 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
                     {/* Action Button: Start or Claim */}
                     <div className="shrink-0">
-                      {state.claimed ? (
-                        <span className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#070c18] text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                          <Check className="w-3.5 h-3.5" /> Done
-                        </span>
-                      ) : state.completed ? (
+                      {state.completed ? (
                         <button
-                          onClick={() => handleClaim(t.id, t.reward)}
+                          onClick={() => handleClaim(t.id, t.reward, 1000)}
                           className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-emerald-400/40"
                           style={{
                             background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
@@ -461,42 +501,64 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
         {/* REFERRAL TASKS */}
         {activeTab === 'referral' &&
-          referralTasks.map((t) => (
-            <div
-              key={t.id}
-              className="bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-xl transition-all"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-900/40 to-yellow-600/20 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
-                    <Users className="w-5 h-5 text-amber-300" />
-                  </div>
-                  <div>
-                    <h4 className="text-white font-extrabold text-[14px] tracking-wide">
-                      {t.title}
-                    </h4>
-                    <p className="text-yellow-400 font-extrabold text-xs font-cyber flex items-center gap-1 mt-0.5">
-                      <Zap className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
-                      {t.reward}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <span className="font-cyber font-bold text-xs text-cyan-300 bg-[#070b16] px-2 py-1 rounded-lg border border-[#16213c]">
-                    {t.progress}
-                  </span>
-                </div>
-              </div>
-
-              {/* Progress Bar */}
-              <div className="w-full bg-[#070b16] h-1.5 rounded-full overflow-hidden border border-[#151f38]">
-                <div
-                  className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all duration-300"
-                  style={{ width: `${Math.max(4, t.progressPercent)}%` }}
-                />
-              </div>
+          (referralTasks.filter((t) => !tasksState[t.id]?.claimed).length === 0 ? (
+            <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-2xl p-6 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
+              <Check className="w-8 h-8 text-amber-400" />
+              <span className="font-bold text-white">All Referral Milestones Claimed!</span>
+              <span>Outstanding network! You've claimed every available referral milestone.</span>
             </div>
+          ) : (
+            referralTasks
+              .filter((t) => !tasksState[t.id]?.claimed)
+              .map((t) => (
+                <div
+                  key={t.id}
+                  className="bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-xl transition-all"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-900/40 to-yellow-600/20 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
+                        <Users className="w-5 h-5 text-amber-300" />
+                      </div>
+                      <div>
+                        <h4 className="text-white font-extrabold text-[14px] tracking-wide">
+                          {t.title}
+                        </h4>
+                        <p className="text-yellow-400 font-extrabold text-xs font-cyber flex items-center gap-1 mt-0.5">
+                          <Zap className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
+                          {t.reward}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="text-right flex items-center gap-2">
+                      {t.completed ? (
+                        <button
+                          onClick={() => handleClaim(t.id, t.reward, t.rewardPower)}
+                          className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-emerald-400/40"
+                          style={{
+                            background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
+                          }}
+                        >
+                          Claim
+                        </button>
+                      ) : (
+                        <span className="font-cyber font-bold text-xs text-cyan-300 bg-[#070b16] px-2 py-1 rounded-lg border border-[#16213c]">
+                          {t.progress}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Progress Bar */}
+                  <div className="w-full bg-[#070b16] h-1.5 rounded-full overflow-hidden border border-[#151f38]">
+                    <div
+                      className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all duration-300"
+                      style={{ width: `${Math.max(4, t.progressPercent)}%` }}
+                    />
+                  </div>
+                </div>
+              ))
           ))}
 
         {/* PROMOTE TAB / ADD TASK VIEW */}

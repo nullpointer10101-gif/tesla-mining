@@ -74,6 +74,9 @@ async function sendWelcome(chatId, fromUser, refCode) {
     user.fullName = `${fromUser.first_name} ${fromUser.last_name || ''}`.trim();
     user.username = username;
   }
+  user.hasStartedBot = true;
+  user.lastSeenAt = Date.now();
+  saveDb(user);
 
   // Handle referral
   if (refCode && String(refCode).trim()) {
