@@ -1604,19 +1604,6 @@ export async function mirrorLatestPayoutProof(force = false) {
       return { success: false, reason: 'No messages found in source channel' };
     }
 
-    const lastPostAttr = postMatches[postMatches.length - 1];
-    const postIdMatch = lastPostAttr.match(/data-post="([^"]+)"/);
-    const fullPostId = postIdMatch ? postIdMatch[1] : '';
-    const postNum = fullPostId.split('/')[1] || fullPostId;
-    const formattedPostId = `#${postNum}`;
-
-    // If not forced and already synced, skip
-    if (!force && config.lastPostId === formattedPostId) {
-      config.lastChecked = new Date().toLocaleTimeString();
-      saveDb();
-      return { success: true, mirrored: false, message: 'Already up to date', lastPostId: formattedPostId };
-    }
-
     const widgetRegex = /<div class="tgme_widget_message_wrap[\s\S]*?(?=<div class="tgme_widget_message_wrap|$)/g;
     const rawPosts = html.match(widgetRegex) || [];
 

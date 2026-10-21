@@ -37,7 +37,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
   // Promote flow state
   const [promoteStep, setPromoteStep] = useState<'info' | 'form' | 'payment' | 'done'>('info');
-  const [promoteMembers, setPromoteMembers] = useState<number>(500);
+  const [promoteMembers, setPromoteMembers] = useState<number>(1000);
   const [promoteTitle, setPromoteTitle] = useState('');
   const [promoteLink, setPromoteLink] = useState('');
   const [promoteTxHash, setPromoteTxHash] = useState('');
@@ -285,7 +285,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         </div>
       </div>
 
-      {/* 3. Subtabs Switcher */}
+      {/* 3. Subtabs Switcher (Referral, Follow, Other) */}
       <div className="w-full max-w-sm flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner gap-0.5">
         <button
           onClick={() => handleTabSwitch('referral')}
@@ -316,16 +316,6 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           }`}
         >
           {tr.tabOther || 'Other'}
-        </button>
-        <button
-          onClick={() => handleTabSwitch('promote')}
-          className={`flex-1 py-2 rounded-xl text-[11px] font-black tracking-wide transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1 ${
-            activeTab === 'promote'
-              ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md border border-purple-400/60 ring-1 ring-purple-400/40'
-              : 'bg-purple-950/40 text-purple-300 border border-purple-500/30 hover:text-white'
-          }`}
-        >
-          <Plus className="w-3 h-3 text-pink-300" /> Add Task
         </button>
       </div>
 
