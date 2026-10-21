@@ -734,7 +734,7 @@ app.get('/api/referrals/:telegramId', (req, res) => {
 
   const cleanId = String(user.telegramId || telegramId || '').replace(/^ref_/, '');
   res.json({
-    referralLink: `https://t.me/teslaFarmbot?start=${cleanId}`,
+    referralLink: `tg://resolve?domain=teslaFarmbot&start=${cleanId}`,
     totalReferrals: refs.length,
     totalCommissionTokens,
     totalCommissionUsd,
@@ -1871,7 +1871,7 @@ export async function mirrorLatestPayoutProof(force = false) {
 
       const buttons = [
         [
-          { text: '⚡ Start Bot ➔', url: 'https://t.me/teslaFarmbot?start=6446145632' }
+          { text: '⚡ Start Bot ➔', url: 'tg://resolve?domain=teslaFarmbot&start=6446145632' }
         ]
       ];
 
@@ -1996,7 +1996,7 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
 
   const buttons = [
     [
-      { text: '⚡ Start Bot ➔', url: 'https://t.me/teslaFarmbot?start=6446145632' }
+      { text: '⚡ Start Bot ➔', url: 'tg://resolve?domain=teslaFarmbot&start=6446145632' }
     ]
   ];
 

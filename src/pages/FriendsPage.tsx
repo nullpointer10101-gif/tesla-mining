@@ -9,7 +9,7 @@ export const FriendsPage: React.FC = () => {
   const [copied, setCopied] = useState(false);
 
   const activeUid = getActiveTelegramId();
-  const inviteLink = `https://t.me/teslaFarmbot?start=${activeUid}`;
+  const inviteLink = `tg://resolve?domain=teslaFarmbot&start=${activeUid}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(inviteLink);
