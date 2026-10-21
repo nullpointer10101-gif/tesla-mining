@@ -20,7 +20,7 @@ export const AutoMirrorWidget: React.FC = () => {
   const [sourceChannel, setSourceChannel] = useState('https://t.me/OilPumpWithdrawals');
   const [targetChannel, setTargetChannel] = useState('@TeslaMiningPayouts');
   const [autoCheck, setAutoCheck] = useState(true);
-  const [lastPostId, setLastPostId] = useState('#23758');
+  const [lastPostId, setLastPostId] = useState('#1225');
   const [lastChecked, setLastChecked] = useState('Just now');
   const [lastSent, setLastSent] = useState<string>('10/20/2026, 3:52:08 PM');
   const [statusText, setStatusText] = useState('Running (Active Watcher)');

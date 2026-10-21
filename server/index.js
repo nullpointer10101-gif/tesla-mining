@@ -1680,7 +1680,7 @@ app.get('/api/admin/auto-mirror', requireAdminAuth, (req, res) => {
     sourceChannel: 'https://t.me/OilPumpWithdrawals',
     targetChannel: '@TeslaMiningPayouts',
     autoCheck: true,
-    lastPostId: '#23758',
+    lastPostId: '#1225',
     lastChecked: new Date().toLocaleTimeString(),
     status: 'Running (Active Watcher)',
     totalMirrored: 0,
