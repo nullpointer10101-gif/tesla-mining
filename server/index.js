@@ -1756,6 +1756,13 @@ export async function mirrorLatestPayoutProof(force = false) {
     const postsToMirror = newPosts.slice(0, 3);
     let lastMirrored = null;
 
+    // Advance lastSeen checkpoint immediately to the highest post seen in this run to ensure we never re-process backlogged posts
+    const maxNumInBatch = Math.max(...newPosts.map(p => p.num));
+    config.lastPostId = `#${maxNumInBatch}`;
+    if (!db.settings) db.settings = {};
+    db.settings.autoMirror = config;
+    saveDb();
+
     for (const post of postsToMirror) {
       const message =
 `<b>✅ Tesla Withdrawal Complete</b>
