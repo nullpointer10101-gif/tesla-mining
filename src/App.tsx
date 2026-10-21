@@ -157,7 +157,7 @@ export const App: React.FC = () => {
 
   if (isAdminOpen) {
     return (
-      <div className="w-screen h-screen overflow-hidden bg-[#0D0E12] text-white">
+      <div className="w-screen h-screen overflow-y-auto bg-[#0D0E12] text-white">
         <Toaster
           position="top-right"
           toastOptions={{
