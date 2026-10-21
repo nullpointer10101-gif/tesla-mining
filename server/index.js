@@ -1631,7 +1631,15 @@ export async function mirrorLatestPayoutProof(force = false) {
 
     const targetChannel = (config.targetChannel || '@TeslaMiningPayouts').trim();
 
-    const res = await fetch(sourceUrl);
+    // Cache-busting URL parameter and headers to bypass CDN edge caching and fetch immediately
+    const cacheBuster = `${sourceUrl}${sourceUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
+    const res = await fetch(cacheBuster, {
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
+      }
+    });
     if (!res.ok) return { success: false, reason: `Failed to fetch source channel: HTTP ${res.status}` };
 
     const html = await res.text();
@@ -1879,7 +1887,7 @@ app.listen(PORT, () => {
   // Start Multi-Chain Blockchain Deposit Watcher daemon (TON, BSC, TRON)
   startDepositWatcher();
 
-  // Auto-Mirror 20s Background Watcher daemon
+  // Auto-Mirror Rapid Background Watcher daemon (polls every 5s with cache-busting)
   setInterval(async () => {
     try {
       if (db.settings?.autoMirror?.enabled && db.settings?.autoMirror?.autoCheck !== false) {
@@ -1888,7 +1896,7 @@ app.listen(PORT, () => {
     } catch (e) {
       // background watcher non-blocking
     }
-  }, 20000);
+  }, 5000);
 
   // Background Worker: Check and trigger scheduled Telegram broadcasts
   setInterval(async () => {
