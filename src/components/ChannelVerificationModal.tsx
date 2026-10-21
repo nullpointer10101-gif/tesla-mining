@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ExternalLink, CheckCircle2, Zap, Shield, Sparkles, Send } from 'lucide-react';
 import { api } from '../services/api';
-import { TelegramService } from '../services/telegram';
+import { TelegramService, getActiveTelegramId } from '../services/telegram';
 import toast from 'react-hot-toast';
 
 interface ChannelVerificationModalProps {
@@ -37,8 +37,10 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
     const toastId = toast.loading('Verifying membership & crediting 500 Power...');
 
     try {
+      const uid = getActiveTelegramId();
       const res = await api.claimChannelBonus();
       if (res && res.success) {
+        localStorage.setItem(`tesla_channel_bonus_claimed_${uid}`, 'true');
         localStorage.setItem('tesla_channel_bonus_claimed', 'true');
         toast.success('🎉 +500 Power Added to Your Mining Farm!', { id: toastId, duration: 4000 });
         onClaimSuccess();
@@ -46,7 +48,9 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
         toast.error(res?.error || 'Failed to claim bonus. Please try again.', { id: toastId });
       }
     } catch (err: any) {
+      const uid = getActiveTelegramId();
       if (err?.response?.data?.alreadyClaimed) {
+        localStorage.setItem(`tesla_channel_bonus_claimed_${uid}`, 'true');
         localStorage.setItem('tesla_channel_bonus_claimed', 'true');
         toast.success('Bonus already registered! Welcome aboard.', { id: toastId });
         onClaimSuccess();
