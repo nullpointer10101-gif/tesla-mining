@@ -7,7 +7,7 @@ export const FriendsPage: React.FC = () => {
   const { state, claimReferralEarnings } = useGame();
   const [copied, setCopied] = useState(false);
 
-  const inviteLink = `https://t.me/NeuronCloudBot?start=${state.referralCode}`;
+  const inviteLink = `https://t.me/teslaFarmbot?start=${state.referralCode || state.telegramId}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(inviteLink);

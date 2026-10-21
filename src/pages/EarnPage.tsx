@@ -19,7 +19,7 @@ export const EarnPage: React.FC = () => {
     totalCommissionUsd: number;
     levels: { 1: any[]; 2: any[]; 3: any[] };
   }>({
-    referralLink: `https://t.me/teslaFarmbot?startapp=${getActiveTelegramId()}`,
+    referralLink: `https://t.me/teslaFarmbot?start=${getActiveTelegramId()}`,
     totalReferrals: 0,
     totalCommissionTokens: 0,
     totalCommissionUsd: 0,
@@ -32,7 +32,12 @@ export const EarnPage: React.FC = () => {
 
   useEffect(() => {
     api.getReferrals().then((data) => {
-      if (data) setReferralData(data);
+      if (data) {
+        if (data.referralLink && data.referralLink.includes('startapp=')) {
+          data.referralLink = data.referralLink.replace('startapp=', 'start=');
+        }
+        setReferralData(data);
+      }
     }).catch(() => {});
   }, []);
 
