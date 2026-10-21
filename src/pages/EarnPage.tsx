@@ -53,7 +53,11 @@ export const EarnPage: React.FC = () => {
     playFeedback('tap');
     const text = encodeURIComponent('⚡ Join Tesla Mining! Start mining tokens and turn them into withdrawable cash! +5,000 Power free:');
     const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(referralData.referralLink)}&text=${text}`;
-    window.open(shareUrl, '_blank');
+    if ((window as any).Telegram?.WebApp?.openTelegramLink) {
+      (window as any).Telegram.WebApp.openTelegramLink(shareUrl);
+    } else {
+      window.open(shareUrl, '_blank');
+    }
   };
 
   const handleSwitchTab = (tab: 'invite' | 'bonuses') => {

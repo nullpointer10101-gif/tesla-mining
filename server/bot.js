@@ -76,39 +76,42 @@ async function sendWelcome(chatId, fromUser, refCode) {
   }
 
   // Handle referral
-  if (refCode && String(refCode).trim() && String(refCode).trim() !== String(fromId) && !user.referredBy) {
+  if (refCode && String(refCode).trim()) {
     const rawRef = String(refCode).trim();
-    // Locate referrer either by exact telegramId, by referralCode, or by username
-    let referrer = db.users[rawRef];
-    if (!referrer) {
-      referrer = Object.values(db.users || {}).find(
-        u => u.referralCode === rawRef || String(u.telegramId) === rawRef
-      );
-    }
+    const cleanRef = rawRef.replace(/^ref_/, '');
+    if (cleanRef && cleanRef !== String(fromId) && !user.referredBy) {
+      // Locate referrer either by exact telegramId, by referralCode, or by username
+      let referrer = db.users[rawRef] || db.users[cleanRef];
+      if (!referrer) {
+        referrer = Object.values(db.users || {}).find(
+          u => u.referralCode === rawRef || u.referralCode === cleanRef || String(u.telegramId) === rawRef || String(u.telegramId) === cleanRef
+        );
+      }
 
-    const actualReferrerId = referrer ? String(referrer.telegramId) : rawRef;
-    if (actualReferrerId !== String(fromId)) {
-      user.referredBy = actualReferrerId;
-      if (!db.referrals) db.referrals = [];
-      const existingRef = db.referrals.find(
-        r => String(r.referrerId) === actualReferrerId && String(r.referredId) === String(fromId)
-      );
-      if (!existingRef) {
-        db.referrals.push({
-          id: `ref_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-          referrerId: actualReferrerId,
-          referredId: String(fromId),
-          name: user.fullName || username || `Miner #${String(fromId).slice(-4)}`,
-          level: 1,
-          commissionEarnedTokens: 0,
-          commissionEarnedUsd: 0.0,
-          joinedAt: Date.now(),
-        });
-        if (referrer) {
-          referrer.power = (referrer.power || 100) + AILAB_MATH.REFERRAL_JOIN_POWER;
+      const actualReferrerId = referrer ? String(referrer.telegramId) : cleanRef;
+      if (actualReferrerId !== String(fromId)) {
+        user.referredBy = actualReferrerId;
+        if (!db.referrals) db.referrals = [];
+        const existingRef = db.referrals.find(
+          r => String(r.referrerId) === actualReferrerId && String(r.referredId) === String(fromId)
+        );
+        if (!existingRef) {
+          db.referrals.push({
+            id: `ref_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+            referrerId: actualReferrerId,
+            referredId: String(fromId),
+            name: user.fullName || username || `Miner #${String(fromId).slice(-4)}`,
+            level: 1,
+            commissionEarnedTokens: 0,
+            commissionEarnedUsd: 0.0,
+            joinedAt: Date.now(),
+          });
+          if (referrer) {
+            referrer.power = (referrer.power || 100) + AILAB_MATH.REFERRAL_JOIN_POWER;
+          }
+          saveDb();
+          console.log(`[Referral] User ${fromId} linked to referrer ${actualReferrerId} (+${AILAB_MATH.REFERRAL_JOIN_POWER} Power awarded)`);
         }
-        saveDb();
-        console.log(`[Referral] User ${fromId} linked to referrer ${actualReferrerId} (+${AILAB_MATH.REFERRAL_JOIN_POWER} Power awarded)`);
       }
     }
   }
@@ -167,8 +170,11 @@ async function handleMessage(msg) {
   const fromUser = msg.from;
 
   if (text.startsWith('/start')) {
-    const parts = text.split(' ');
-    const refCode = parts[1] ? parts[1].trim() : null;
+    let refCode = null;
+    const cleanText = text.replace(/^\/start(@\w+)?/i, '').trim();
+    if (cleanText) {
+      refCode = cleanText.replace(/^[=_]/, '').trim();
+    }
     await sendWelcome(chatId, fromUser, refCode);
     return;
   }

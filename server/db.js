@@ -189,6 +189,26 @@ export async function initSupabaseSync() {
         };
       }
       console.log(`[Supabase] Loaded ${Object.keys(db.users).length} real miners into cache.`);
+
+      // Populate db.referrals for any user that was referred
+      if (!db.referrals) db.referrals = [];
+      for (const [id, u] of Object.entries(db.users)) {
+        if (u.referredBy && String(u.referredBy) !== String(id)) {
+          const exists = db.referrals.some(r => String(r.referredId) === String(id));
+          if (!exists) {
+            db.referrals.push({
+              id: `ref_${id}`,
+              referrerId: String(u.referredBy),
+              referredId: String(id),
+              name: u.fullName || u.username || `Miner #${String(id).slice(-4)}`,
+              level: 1,
+              commissionEarnedTokens: 0,
+              commissionEarnedUsd: 0.0,
+              joinedAt: u.createdAt || Date.now(),
+            });
+          }
+        }
+      }
     }
   } catch (err) {
     console.warn('[Supabase] Initial sync notice:', err.message);
