@@ -418,6 +418,9 @@ export async function broadcastTelegramMessage(payload) {
       const chatId = String(u.telegramId);
       if (isNaN(Number(chatId)) || Number(chatId) <= 1000) return false;
 
+      // Only attempt to message users who have initiated conversation with the bot (avoids 403 Forbidden)
+      if (u.hasStartedBot === false) return false;
+
       if (targetAudience === 'ACTIVE_MINERS') {
         return Boolean(u.isAgentActive);
       }

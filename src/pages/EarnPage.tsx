@@ -19,7 +19,7 @@ export const EarnPage: React.FC = () => {
     totalCommissionUsd: number;
     levels: { 1: any[]; 2: any[]; 3: any[] };
   }>({
-    referralLink: `tg://resolve?domain=teslaFarmbot&start=${getActiveTelegramId()}`,
+    referralLink: `https://t.me/teslaFarmbot?start=${getActiveTelegramId()}`,
     totalReferrals: 0,
     totalCommissionTokens: 0,
     totalCommissionUsd: 0,

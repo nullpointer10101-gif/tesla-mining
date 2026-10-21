@@ -13,11 +13,19 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
   isOpen,
   onClaimSuccess,
 }) => {
+  const [clickedStartBot, setClickedStartBot] = useState(false);
   const [clickedChannel1, setClickedChannel1] = useState(false);
   const [clickedChannel2, setClickedChannel2] = useState(false);
   const [isClaiming, setIsClaiming] = useState(false);
 
   if (!isOpen) return null;
+
+  const activeUid = getActiveTelegramId();
+
+  const handleStartBot = () => {
+    setClickedStartBot(true);
+    TelegramService.openLink(`https://t.me/teslaFarmbot?start=${activeUid}`);
+  };
 
   const handleOpenChannel1 = () => {
     setClickedChannel1(true);
@@ -29,7 +37,7 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
     TelegramService.openLink('https://t.me/+L4xApdSQJkA3N2Rl');
   };
 
-  const canClaim = clickedChannel1 && clickedChannel2;
+  const canClaim = clickedStartBot && clickedChannel1 && clickedChannel2;
 
   const handleClaim = async () => {
     if (!canClaim || isClaiming) return;
@@ -91,6 +99,44 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
 
         {/* Channel Links Cards */}
         <div className="w-full space-y-2.5 my-4">
+          {/* Step 1: Start Official Bot */}
+          <button
+            onClick={handleStartBot}
+            type="button"
+            className={`w-full p-3 rounded-2xl border transition-all flex items-center justify-between text-left cursor-pointer group ${
+              clickedStartBot
+                ? 'bg-emerald-950/20 border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.15)]'
+                : 'bg-white/[0.04] border-white/10 hover:border-cyan-500/40 hover:bg-white/[0.07]'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                clickedStartBot ? 'bg-emerald-500/20 text-emerald-400' : 'bg-cyan-500/20 text-cyan-400'
+              }`}>
+                <Zap className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs font-bold text-white flex items-center gap-1">
+                  1. Activate Telegram Bot
+                </div>
+                <div className="text-[10px] text-zinc-400">
+                  Tap to Start @teslaFarmbot
+                </div>
+              </div>
+            </div>
+
+            <div>
+              {clickedStartBot ? (
+                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+              ) : (
+                <div className="flex items-center gap-1 text-[11px] font-bold text-cyan-400 group-hover:text-cyan-300">
+                  <span>Start</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </div>
+              )}
+            </div>
+          </button>
+
           {/* Channel 1 */}
           <button
             onClick={handleOpenChannel1}
@@ -109,7 +155,7 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
               </div>
               <div>
                 <div className="text-xs font-bold text-white flex items-center gap-1">
-                  1. Official Payouts Channel
+                  2. Official Payouts Channel
                 </div>
                 <div className="text-[10px] text-zinc-400">
                   @TeslaMiningPayouts
@@ -147,7 +193,7 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
               </div>
               <div>
                 <div className="text-xs font-bold text-white flex items-center gap-1">
-                  2. VIP VIP Channel (Send Request)
+                  3. VIP Channel (Send Request)
                 </div>
                 <div className="text-[10px] text-amber-400/90">
                   Private Channel • Tap to Send Request
