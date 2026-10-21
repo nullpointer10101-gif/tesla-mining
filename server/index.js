@@ -21,7 +21,7 @@ import {
   recordBroadcastHistory,
   executeGlobalAirdrop,
 } from './db.js';
-import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, broadcastTelegramMessage, sendChannelPost } from './bot.js';
+import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, broadcastTelegramMessage, sendChannelPost, sendReferralJoinNotification } from './bot.js';
 import {
   startDepositWatcher,
   getDepositWatcherStatus,
@@ -96,6 +96,10 @@ app.get('/api/user/:telegramId', (req, res) => {
           }
           saveDb();
           console.log(`[Referral] User ${telegramId} linked to referrer ${actualReferrerId} (+${AILAB_MATH.REFERRAL_JOIN_POWER} Power awarded)`);
+
+          // Send instant Telegram join notification to the referrer (matching HashBee)
+          const joinerName = user.fullName || user.username || `Miner #${String(telegramId).slice(-4)}`;
+          sendReferralJoinNotification(actualReferrerId, joinerName);
         }
       }
     }
