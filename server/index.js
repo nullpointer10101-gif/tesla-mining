@@ -1581,37 +1581,46 @@ export async function mirrorLatestPayoutProof(force = false) {
       return { success: true, mirrored: false, message: 'Already up to date', lastPostId: formattedPostId };
     }
 
-    // Extract text blocks and raw HTML
-    // Telegram wraps emojis in <i class="emoji"><b>...</b></i> — we need to handle this
-    const textMatches = html.match(/<div class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/g);
+    // Parse message blocks reliably per-post wrap so each post has its exact TxId & details
+    const widgetRegex = /<div class="tgme_widget_message_wrap[\s\S]*?(?=<div class="tgme_widget_message_wrap|$)/g;
+    const rawPosts = html.match(widgetRegex) || [];
     let messageHtml = '';
     let proofText = '';
-    if (textMatches && textMatches.length > 0) {
-      messageHtml = textMatches[textMatches.length - 1];
-      proofText = messageHtml
-        .replace(/<br\s*\/?>/gi, '\n')
-        .replace(/&#036;/g, '$')
-        .replace(/<i class="emoji"[^>]*><b>([^<]*)<\/b><\/i>/g, '$1') // unwrap emoji spans
-        .replace(/<[^>]+>/g, '')
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .trim();
+
+    // Search backwards for the target post wrap
+    for (let i = rawPosts.length - 1; i >= 0; i--) {
+      const wrap = rawPosts[i];
+      if (wrap.includes(`data-post="${fullPostId}"`) || i === rawPosts.length - 1) {
+        const textMatch = wrap.match(/<div class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/);
+        if (textMatch) {
+          messageHtml = textMatch[1];
+          proofText = messageHtml
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/&#036;/g, '$')
+            .replace(/<i class="emoji"[^>]*><b>([^<]*)<\/b><\/i>/g, '$1')
+            .replace(/<[^>]+>/g, '')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .trim();
+          break;
+        }
+      }
     }
 
     const amountMatch = proofText.match(/Amount:\s*([^\n]+)/i);
     const usdMatch = proofText.match(/In USD:\s*([^\n]+)/i);
 
-    // Look for link in TxId line — handles both bscscan and tonscan links
+    // Extract the exact on-chain TxId link (e.g. bscscan.com or tonscan.org)
     let txIdFormatted = '';
-    const txLinkMatch = messageHtml.match(/TxId:[\s\S]*?<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    const txLinkMatch = messageHtml.match(/TxId:[\s\S]*?<a\s+[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
     if (txLinkMatch) {
       const href = txLinkMatch[1];
       const linkText = txLinkMatch[2].replace(/<[^>]+>/g, '').trim();
       txIdFormatted = `<a href="${href}">${linkText}</a>`;
     } else {
       const txTextMatch = proofText.match(/TxId:\s*([^\n]+)/i);
-      txIdFormatted = txTextMatch ? txTextMatch[1].trim() : '0x' + Math.random().toString(16).slice(2, 10) + ' ... ' + Math.random().toString(16).slice(2, 7);
+      txIdFormatted = txTextMatch ? txTextMatch[1].trim() : '';
     }
 
     const amount = amountMatch ? amountMatch[1].trim() : '2.012467 USDT';
@@ -1622,7 +1631,7 @@ export async function mirrorLatestPayoutProof(force = false) {
     //
     // 🔹 Amount: {amount}
     // 🔹 In USD: {usdVal}
-    // 🌐 TxId: {txId link}
+    // 🌐 TxId: {exact txId link}
     const message =
 `<b>✅ Tesla Withdrawal Complete</b>
 
@@ -1701,15 +1710,44 @@ app.post('/api/admin/auto-mirror/sync', requireAdminAuth, async (req, res) => {
 
 app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) => {
   const targetChannel = req.body?.targetChannel || db.settings?.autoMirror?.targetChannel || '@TeslaMiningPayouts';
-  const cleanTargetName = targetChannel.replace('@', '').trim();
 
-  // Format: Tesla Withdrawal Complete with only Open App button
+  // Fetch the latest live payout proof from source channel so test post uses exact live TxId
+  let liveAmount = '1.111363 USDT';
+  let liveUsd = '$1.12';
+  let liveTxFormatted = '<a href="https://bscscan.com/tx/0x4b8651ecb76b0503ec82ddb2f676aaf54ca26dabb9a6277f0a7588748164c2b7">0x4b8 ... 4c2b7</a>';
+
+  try {
+    const srcRes = await fetch('https://t.me/s/OilPumpWithdrawals');
+    if (srcRes.ok) {
+      const srcHtml = await srcRes.text();
+      const widgetRegex = /<div class="tgme_widget_message_wrap[\s\S]*?(?=<div class="tgme_widget_message_wrap|$)/g;
+      const wraps = srcHtml.match(widgetRegex) || [];
+      for (let i = wraps.length - 1; i >= 0; i--) {
+        const textMatch = wraps[i].match(/<div class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/);
+        if (textMatch) {
+          const mHtml = textMatch[1];
+          const txMatch = mHtml.match(/TxId:[\s\S]*?<a\s+[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+          const amMatch = mHtml.match(/Amount:\s*([^\n<]+)/i);
+          const uMatch = mHtml.match(/In USD:\s*([^\n<]+)/i);
+          if (txMatch) {
+            liveTxFormatted = `<a href="${txMatch[1]}">${txMatch[2].replace(/<[^>]+>/g, '').trim()}</a>`;
+            if (amMatch) liveAmount = amMatch[1].trim();
+            if (uMatch) liveUsd = uMatch[1].trim().replace('&#036;', '$');
+            break;
+          }
+        }
+      }
+    }
+  } catch (e) {
+    // fallback to default
+  }
+
   const testMsg =
 `<b>✅ Tesla Withdrawal Complete</b>
 
-🔹 Amount: 2.012467 USDT
-🔹 In USD: $2.02
-🌐 TxId: <a href="https://bscscan.com/tx/0xac2d8e4f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d">0xac2 ... a06fb</a>`;
+🔹 Amount: ${liveAmount}
+🔹 In USD: ${liveUsd}
+🌐 TxId: ${liveTxFormatted}`;
 
   const buttons = [
     [
