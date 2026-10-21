@@ -1608,7 +1608,12 @@ app.get('/api/admin/audit-logs', requireAdminAuth, (req, res) => {
 });
 
 // 15.19 PAYOUTS CHANNEL AUTO-MIRROR (LIVE TELEGRAM PROOFS SCRAPER & DISPATCHER)
+let isMirroringRunning = false;
 export async function mirrorLatestPayoutProof(force = false) {
+  if (isMirroringRunning && !force) {
+    return { success: false, reason: 'Auto-Mirror already in progress' };
+  }
+  isMirroringRunning = true;
   try {
     const config = db.settings?.autoMirror || {
       enabled: true,
@@ -1746,6 +1751,9 @@ export async function mirrorLatestPayoutProof(force = false) {
         config.lastPostId = post.formattedId;
         config.lastSent = new Date().toLocaleString();
         config.totalMirrored = (config.totalMirrored || 0) + 1;
+        if (!db.settings) db.settings = {};
+        db.settings.autoMirror = config;
+        saveDb();
         addAuditLog('AUTO_MIRROR', `Mirrored payout proof ${post.formattedId} to ${targetChannel} (${post.amount})`, 'AutoMirror');
         // Slight pause between sends
         await new Promise(r => setTimeout(r, 1200));
@@ -1770,6 +1778,8 @@ export async function mirrorLatestPayoutProof(force = false) {
   } catch (err) {
     console.error('[AutoMirror] Error mirroring proof:', err.message);
     return { success: false, error: err.message };
+  } finally {
+    isMirroringRunning = false;
   }
 }
 
@@ -1887,11 +1897,11 @@ app.listen(PORT, () => {
   // Start Multi-Chain Blockchain Deposit Watcher daemon (TON, BSC, TRON)
   startDepositWatcher();
 
-  // Auto-Mirror Rapid Background Watcher daemon (polls every 5s with cache-busting)
+  // Auto-Mirror Rapid Background Watcher daemon (polls every 15s with cache-busting)
   // Immediate trigger on boot
   setTimeout(() => {
     mirrorLatestPayoutProof(false).catch(() => {});
-  }, 2000);
+  }, 3000);
 
   setInterval(async () => {
     try {
@@ -1901,7 +1911,7 @@ app.listen(PORT, () => {
     } catch (e) {
       // background watcher non-blocking
     }
-  }, 5000);
+  }, 15000);
 
   // Background Worker: Check and trigger scheduled Telegram broadcasts
   setInterval(async () => {
