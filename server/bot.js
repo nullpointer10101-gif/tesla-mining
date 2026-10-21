@@ -115,6 +115,34 @@ async function sendWelcome(chatId, fromUser, refCode) {
           }
           saveDb(user);
           console.log(`[Referral] User ${fromId} linked to referrer ${actualReferrerId} (+${AILAB_MATH.REFERRAL_JOIN_POWER} Power awarded)`);
+
+          // Send instant Telegram notification to the referrer (matching HashBee)
+          if (/^\d{6,12}$/.test(String(actualReferrerId))) {
+            const joinerName = user.fullName || username || `Miner #${String(fromId).slice(-4)}`;
+            const refAlertText = 
+`🎉 <b>New Partner Joined!</b>
+
+👤 <b>${joinerName}</b> just joined Tesla Mining using your invite link!
+
+⚡ <b>Reward:</b> You earned <b>+${AILAB_MATH.REFERRAL_JOIN_POWER} TH/s</b> Hash Power bonus!
+Mining speed has increased automatically. 🚀
+
+Your invite link: https://t.me/teslaFarmbot?start=${actualReferrerId}`;
+
+            tgRequest('sendMessage', {
+              chat_id: actualReferrerId,
+              text: refAlertText,
+              parse_mode: 'HTML',
+              disable_web_page_preview: true,
+              reply_markup: {
+                inline_keyboard: [
+                  [
+                    { text: '⚡ Open Tesla Mining', web_app: { url: `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${actualReferrerId}` } }
+                  ]
+                ]
+              }
+            }).catch(e => console.warn('[Referral Alert Error]', e.message));
+          }
         }
       }
     }
@@ -128,6 +156,16 @@ async function sendWelcome(chatId, fromUser, refCode) {
 Your first tokens are waiting! 👇`;
 
   const userAppUrl = `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${fromId}${refCode ? `&startapp=${encodeURIComponent(refCode)}` : ''}`;
+
+  // Configure user-specific chat menu button matching HashBee
+  tgRequest('setChatMenuButton', {
+    chat_id: chatId,
+    menu_button: {
+      type: 'web_app',
+      text: '⚡ Launch Tesla Mining',
+      web_app: { url: userAppUrl }
+    }
+  }).catch(() => {});
 
   // 1. Send the scene photo with the inline "OPEN APP" button matching reference screenshot
   const photoRes = await tgRequest('sendPhoto', {
