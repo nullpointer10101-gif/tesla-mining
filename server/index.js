@@ -1736,7 +1736,7 @@ export async function mirrorLatestPayoutProof(force = false) {
 
       const buttons = [
         [
-          { text: '⚡ Start Bot ➔', url: 'https://t.me/teslaFarmbot?start=payout' }
+          { text: '⚡ Start Bot ➔', url: 'https://t.me/teslaFarmbot' }
         ]
       ];
 
