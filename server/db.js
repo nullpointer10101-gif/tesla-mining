@@ -112,7 +112,13 @@ let db = { ...defaultDb };
 if (fs.existsSync(DB_PATH)) {
   try {
     const raw = fs.readFileSync(DB_PATH, 'utf-8');
-    const loaded = JSON.parse(raw);
+    const cleanLoadedUsers = {};
+    for (const [id, u] of Object.entries(loaded.users || {})) {
+      if (/^\d{6,12}$/.test(String(id))) {
+        cleanLoadedUsers[id] = u;
+      }
+    }
+
     db = {
       ...defaultDb,
       ...loaded,
@@ -121,7 +127,7 @@ if (fs.existsSync(DB_PATH)) {
       maintenance: { ...defaultDb.maintenance, ...(loaded.maintenance || {}) },
       auditLogs: loaded.auditLogs || [],
       bannedUsers: loaded.bannedUsers || {},
-      users: loaded.users || {},
+      users: cleanLoadedUsers,
       deposits: loaded.deposits || [],
       payouts: loaded.payouts || [],
       transactions: loaded.transactions || [],
@@ -149,13 +155,17 @@ export async function initSupabaseSync() {
     const { data: users, error } = await supabase.from('users').select('*');
     if (!error && users && users.length > 0) {
       for (const u of users) {
-        db.users[u.telegram_id] = {
-          telegramId: u.telegram_id,
+        const tgIdStr = String(u.telegram_id || '');
+        // Only load real Telegram IDs (numeric IDs 6-12 digits)
+        if (!/^\d{6,12}$/.test(tgIdStr)) continue;
+
+        db.users[tgIdStr] = {
+          telegramId: tgIdStr,
           username: u.username,
           fullName: u.full_name,
           usdBalance: Number(u.usd_balance) || 0,
           tokens: Number(u.tokens) || 0,
-          power: Number(u.power) || 10000,
+          power: Number(u.power) || 100,
           isAgentActive: Boolean(u.is_agent_active),
           agentStartedAt: Number(u.agent_started_at) || Date.now(),
           agentExpiresAt: Number(u.agent_expires_at) || (Date.now() + AILAB_MATH.SESSION_DURATION_MS),
@@ -163,12 +173,12 @@ export async function initSupabaseSync() {
           totalDepositedUsd: Number(u.total_deposited_usd) || 0,
           totalWithdrawnUsd: Number(u.total_withdrawn_usd) || 0,
           totalReinvestedUsd: Number(u.total_reinvested_usd) || 0,
-          referralCode: u.referral_code || u.telegram_id,
+          referralCode: u.referral_code || tgIdStr,
           referredBy: u.referred_by || null,
           createdAt: Number(u.created_at) || Date.now(),
         };
       }
-      console.log(`[Supabase] Loaded ${users.length} users into cache.`);
+      console.log(`[Supabase] Loaded ${Object.keys(db.users).length} real miners into cache.`);
     }
   } catch (err) {
     console.warn('[Supabase] Initial sync notice:', err.message);
@@ -258,10 +268,12 @@ export function getUser(telegramId) {
       referredBy: null,
       claimedChannelBonus: false,
       createdAt: now,
+      lastSeenAt: now,
     };
     saveDb(db.users[id]);
   } else {
     const user = db.users[id];
+    user.lastSeenAt = Date.now();
     if (!user.agentExpiresAt) {
       user.agentExpiresAt = (user.agentStartedAt || Date.now()) + math.SESSION_DURATION_MS;
     }

@@ -534,6 +534,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const metrics = overview?.metrics;
   const totalUsersCount = metrics?.totalUsers ?? (userTotal > 0 ? userTotal : users.length);
   const activeMinersCount = metrics?.activeMiners ?? 0;
+  const joinedTodayCount = metrics?.joinedToday ?? 0;
+  const onlineLast24hCount = metrics?.onlineLast24h ?? 0;
   const totalPowerNum = metrics?.totalPower ?? 0;
   const totalPowerDisplay = totalPowerNum.toLocaleString();
   const totalPowerTh = (totalPowerNum / 1000).toFixed(1);
@@ -628,40 +630,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
         {/* 2. TOP 5 KPI STAT CARDS (REAL LIVE DATABASE DATA) */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-          {/* Card 1: Total Registered Miners */}
+          {/* Card 1: Total Real Users */}
           <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-amber-500 shadow-sm">
             <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-              TOTAL USERS (DB)
+              REAL MINERS (TG)
             </span>
             <div className="text-xl sm:text-2xl font-black text-white mt-1">
               {totalUsersCount.toLocaleString()}
             </div>
-            <span className="text-[10px] text-zinc-500">Live Supabase users</span>
+            <span className="text-[10px] text-emerald-400 font-medium">Verified Telegram accounts</span>
           </div>
 
-          {/* Card 2: Active Nodes */}
+          {/* Card 2: Joined Today */}
+          <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-purple-500 shadow-sm">
+            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+              JOINED TODAY
+            </span>
+            <div className="text-xl sm:text-2xl font-black text-purple-400 mt-1">
+              {joinedTodayCount}
+            </div>
+            <span className="text-[10px] text-zinc-500">New signups today</span>
+          </div>
+
+          {/* Card 3: Online / Mining Today */}
           <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-emerald-500 shadow-sm">
             <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
               <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse" />
-              <span>ACTIVE MINERS</span>
+              <span>ACTIVE / ONLINE</span>
             </div>
             <div className="text-xl sm:text-2xl font-black text-emerald-400 mt-1">
-              {activeMinersCount}
+              {activeMinersCount} <span className="text-xs font-normal text-zinc-400">({onlineLast24hCount} online 24h)</span>
             </div>
-            <span className="text-[10px] text-zinc-500">Mining sessions online</span>
-          </div>
-
-          {/* Card 3: Total Hashrate (Prominently showing real GH/s & TH/s) */}
-          <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-cyan-400 shadow-sm col-span-2 sm:col-span-1">
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-              TOTAL MINING HASHRATE
-            </span>
-            <div className="text-xl sm:text-2xl font-black text-cyan-400 mt-1">
-              {totalPowerDisplay} <span className="text-xs font-bold text-white">GH/s</span>
-            </div>
-            <span className="text-[10px] text-zinc-400 font-mono">
-              ⚡ {totalPowerTh} TH/s Fleet Power
-            </span>
+            <span className="text-[10px] text-zinc-500">Active mining sessions</span>
           </div>
 
           {/* Card 4: Platform Treasury */}
@@ -956,18 +956,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
             </div>
 
             {/* Filter pills */}
-            <div className="flex items-center gap-2 overflow-x-auto">
-              {['all', 'active', 'inactive', 'depositors', 'suspicious', 'banned'].map((f) => (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {[
+                { id: 'all', label: 'All Real Miners' },
+                { id: 'joined_today', label: '✨ Joined Today' },
+                { id: 'online_24h', label: '🟢 Online (Past 24h)' },
+                { id: 'active', label: '⚡ Active Mining' },
+                { id: 'inactive', label: '💤 Idle' },
+                { id: 'depositors', label: '💎 Depositors' },
+                { id: 'banned', label: '🚫 Banned' },
+              ].map((f) => (
                 <button
-                  key={f}
-                  onClick={() => setUserFilter(f)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize cursor-pointer ${
-                    userFilter === f
+                  key={f.id}
+                  onClick={() => setUserFilter(f.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                    userFilter === f.id
                       ? 'bg-amber-400 text-black shadow-md'
                       : 'bg-[#12141A] text-zinc-400 hover:text-white border border-zinc-800/80'
                   }`}
                 >
-                  {f}
+                  {f.label}
                 </button>
               ))}
             </div>
@@ -980,11 +988,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     <tr>
                       <th className="py-3 px-4">MINER PROFILE</th>
                       <th className="py-3 px-3">REGISTERED</th>
+                      <th className="py-3 px-3">LAST SEEN</th>
                       <th className="py-3 px-3">USD BALANCE</th>
-                      <th className="py-3 px-3">MINING HASHRATE (GH/s)</th>
+                      <th className="py-3 px-3">MINING POWER</th>
                       <th className="py-3 px-3">DAILY YIELD</th>
-                      <th className="py-3 px-3">SESSION STATUS</th>
-                      <th className="py-3 px-3">LEGITIMACY</th>
+                      <th className="py-3 px-3">SESSION</th>
                       <th className="py-3 px-4 text-right">ACTIONS</th>
                     </tr>
                   </thead>
@@ -992,13 +1000,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     {users.length === 0 ? (
                       <tr>
                         <td colSpan={8} className="py-8 text-center text-zinc-500">
-                          No miners found matching your search criteria.
+                          No real miners found matching your search criteria.
                         </td>
                       </tr>
                     ) : (
                       users.map((u) => {
                         const hashrate = u.power || 0;
                         const dailyTokens = (hashrate * (428 / 30000)).toFixed(2);
+                        const lastActive = u.lastSeenAt || u.agentStartedAt || u.createdAt;
+                        const isRecentlyActive = lastActive && (Date.now() - lastActive < 24 * 3600 * 1000);
                         return (
                           <tr key={u.telegramId} className="hover:bg-zinc-800/20 transition-colors">
                             <td className="py-3.5 px-4">
@@ -1022,6 +1032,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
                             <td className="py-3.5 px-3 text-zinc-400 text-[11px] whitespace-nowrap">
                               {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : 'Recent'}
+                            </td>
+
+                            <td className="py-3.5 px-3 text-[11px] whitespace-nowrap">
+                              {isRecentlyActive ? (
+                                <span className="text-emerald-400 flex items-center gap-1">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                  Online recently
+                                </span>
+                              ) : (
+                                <span className="text-zinc-500">
+                                  {lastActive ? new Date(lastActive).toLocaleDateString() : 'Inactive'}
+                                </span>
+                              )}
                             </td>
 
                             <td className="py-3.5 px-3 font-extrabold text-amber-400">

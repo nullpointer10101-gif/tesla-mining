@@ -12,6 +12,8 @@ export type AdminTab =
 export interface OverviewMetrics {
   totalUsers: number;
   activeMiners: number;
+  joinedToday?: number;
+  onlineLast24h?: number;
   totalPower: number;
   totalDepositedUsd: number;
   totalWithdrawnUsd: number;
@@ -53,6 +55,7 @@ export interface AdminUser {
   agentStartedAt?: number;
   agentExpiresAt?: number;
   lastHarvestAt?: number;
+  lastSeenAt?: number;
   totalDepositedUsd?: number;
   totalWithdrawnUsd?: number;
   totalReinvestedUsd?: number;

@@ -727,8 +727,11 @@ app.post('/api/admin/auth', (req, res) => {
 
 // 15.2 Admin Overview / Realtime Platform Telemetry
 app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
-  const users = Object.values(db.users || {});
+  const users = Object.values(db.users || {}).filter(u => /^\d{6,12}$/.test(String(u.telegramId)));
   const now = Date.now();
+  const startOfToday = new Date().setHours(0, 0, 0, 0);
+  const oneDayAgo = now - 24 * 3600 * 1000;
+
   let totalPower = 0;
   let activeMiners = 0;
   let totalTokensMined = 0;
@@ -736,9 +739,18 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
   let totalWithdrawn = 0;
   let totalReinvested = 0;
   let totalUsdBalance = 0;
+  let joinedToday = 0;
+  let onlineLast24h = 0;
 
   for (const u of users) {
     totalPower += (u.power || 0);
+    const isOnline = (u.lastSeenAt || u.agentStartedAt || u.createdAt || 0) >= oneDayAgo || (u.isAgentActive && (!u.agentExpiresAt || u.agentExpiresAt > now));
+    if (isOnline) {
+      onlineLast24h++;
+    }
+    if ((u.createdAt || 0) >= startOfToday) {
+      joinedToday++;
+    }
     if (u.isAgentActive && (!u.agentExpiresAt || u.agentExpiresAt > now)) {
       activeMiners++;
     }
@@ -779,6 +791,8 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
     metrics: {
       totalUsers: users.length,
       activeMiners,
+      joinedToday,
+      onlineLast24h,
       totalPower,
       totalDepositedUsd: totalDeposited,
       totalWithdrawnUsd: totalWithdrawn,
@@ -818,22 +832,25 @@ app.get('/api/admin/users', requireAdminAuth, (req, res) => {
     }
   }
 
-  let list = Object.values(db.users || {}).map(u => {
-    const pending = calculateLiveTokens(u);
-    const isBanned = isUserBanned(u.telegramId);
-    const referralsCount = refCounts[u.telegramId] || 0;
-    const isSuspicious = (u.totalWithdrawnUsd || 0) > 0 && (u.totalDepositedUsd || 0) === 0;
+  // Ensure only real Telegram accounts (numeric IDs 6-12 digits) are served
+  let list = Object.values(db.users || {})
+    .filter(u => /^\d{6,12}$/.test(String(u.telegramId)))
+    .map(u => {
+      const pending = calculateLiveTokens(u);
+      const isBanned = isUserBanned(u.telegramId);
+      const referralsCount = refCounts[u.telegramId] || 0;
+      const isSuspicious = (u.totalWithdrawnUsd || 0) > 0 && (u.totalDepositedUsd || 0) === 0;
 
-    return {
-      ...u,
-      liveTokens: Number(((u.tokens || 0) + pending).toFixed(4)),
-      isBanned,
-      banInfo: isBanned ? db.bannedUsers[String(u.telegramId)] : null,
-      referralsCount,
-      isSuspicious,
-      verificationTag: u.verificationTag || (isSuspicious ? 'SUSPICIOUS' : (u.totalDepositedUsd || 0) > 0 ? 'VERIFIED_LEGIT' : 'UNVERIFIED'),
-    };
-  });
+      return {
+        ...u,
+        liveTokens: Number(((u.tokens || 0) + pending).toFixed(4)),
+        isBanned,
+        banInfo: isBanned ? db.bannedUsers[String(u.telegramId)] : null,
+        referralsCount,
+        isSuspicious,
+        verificationTag: u.verificationTag || (isSuspicious ? 'SUSPICIOUS' : (u.totalDepositedUsd || 0) > 0 ? 'VERIFIED_LEGIT' : 'UNVERIFIED'),
+      };
+    });
 
   if (search.trim()) {
     const q = search.trim().toLowerCase();
@@ -845,10 +862,18 @@ app.get('/api/admin/users', requireAdminAuth, (req, res) => {
     );
   }
 
+  // Time boundaries for joined today and online last day
+  const oneDayAgo = now - 24 * 3600 * 1000;
+  const startOfToday = new Date().setHours(0, 0, 0, 0);
+
   if (filter === 'active') {
     list = list.filter(u => u.isAgentActive && (!u.agentExpiresAt || u.agentExpiresAt > now));
   } else if (filter === 'inactive') {
     list = list.filter(u => !u.isAgentActive || (u.agentExpiresAt && u.agentExpiresAt <= now));
+  } else if (filter === 'joined_today') {
+    list = list.filter(u => (u.createdAt || 0) >= startOfToday);
+  } else if (filter === 'online_24h') {
+    list = list.filter(u => (u.lastSeenAt || u.agentStartedAt || u.createdAt || 0) >= oneDayAgo || (u.isAgentActive && (!u.agentExpiresAt || u.agentExpiresAt > now)));
   } else if (filter === 'depositors') {
     list = list.filter(u => (u.totalDepositedUsd || 0) > 0);
   } else if (filter === 'banned') {
