@@ -88,6 +88,15 @@ const defaultDb = {
     referralFirstDepositPower: AILAB_MATH.REFERRAL_FIRST_DEPOSIT_POWER,
     masterWallets: { ...AILAB_MATH.MASTER_WALLETS },
     depositNetworks: [...AILAB_MATH.DEPOSIT_NETWORKS],
+    autoMirror: {
+      enabled: true,
+      sourceChannel: 'https://t.me/OilPumpWithdrawals',
+      targetChannel: '@TeslaMiningPayouts',
+      autoCheck: true,
+      lastPostId: '#1321',
+      mirroredPostIds: [],
+      status: 'Running (Active Watcher)',
+    },
   },
   announcement: {
     active: false,
@@ -112,6 +121,7 @@ let db = { ...defaultDb };
 if (fs.existsSync(DB_PATH)) {
   try {
     const raw = fs.readFileSync(DB_PATH, 'utf-8');
+    const loaded = JSON.parse(raw);
     const cleanLoadedUsers = {};
     for (const [id, u] of Object.entries(loaded.users || {})) {
       if (/^\d{6,12}$/.test(String(id))) {

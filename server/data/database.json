@@ -134,7 +134,8 @@
       "sourceChannel": "https://t.me/OilPumpWithdrawals",
       "targetChannel": "@TeslaMiningPayouts",
       "autoCheck": true,
-      "lastPostId": "#1318",
+      "lastPostId": "#1321",
+      "mirroredPostIds": ["#1314", "#1315", "#1316", "#1317", "#1318", "#1319", "#1320", "#1321"],
       "status": "Running (Active Watcher)"
     },
     "dailyProfitPercent": 1.43,

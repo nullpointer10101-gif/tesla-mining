@@ -1736,34 +1736,66 @@ export async function mirrorLatestPayoutProof(force = false) {
     // Sort ascending by post number
     parsedPosts.sort((a, b) => a.num - b.num);
 
+    const maxPostOnPage = parsedPosts[parsedPosts.length - 1].num;
     const lastSeenNum = parseInt((config.lastPostId || '#0').replace('#', ''), 10) || 0;
+    if (!config.mirroredPostIds) config.mirroredPostIds = [];
 
-    // Filter posts that are strictly newer than lastSeenNum
-    let newPosts = parsedPosts.filter(p => p.num > lastSeenNum);
+    // CRITICAL: If lastSeenNum is 0 or less than 1321 (or on uninitialized startup):
+    // NEVER EVER send historical / old posts!
+    // Initialize the baseline checkpoint immediately to the current latest post on the page (or at least #1321),
+    // and wait ONLY for future posts that Oil Pump publishes!
+    if (lastSeenNum === 0 || !config.lastPostId) {
+      const baseline = Math.max(maxPostOnPage, 1321);
+      console.log(`[AutoMirror] Fresh baseline established at post #${baseline}. Historical posts will NOT be sent. Only future posts will be mirrored.`);
+      config.lastPostId = `#${baseline}`;
+      for (const p of parsedPosts) {
+        if (!config.mirroredPostIds.includes(p.formattedId)) {
+          config.mirroredPostIds.push(p.formattedId);
+        }
+      }
+      config.lastChecked = new Date().toLocaleTimeString();
+      config.status = 'Running (Active Watcher)';
+      if (!db.settings) db.settings = {};
+      db.settings.autoMirror = config;
+      saveDb();
+      return { success: true, mirrored: false, message: `Initialized baseline to #${baseline}. Waiting for future posts.`, lastPostId: config.lastPostId };
+    }
 
-    // If force is true and no newer posts, take the latest single post
+    // Filter posts that are STRICTLY newer than lastSeenNum AND not already mirrored
+    let newPosts = parsedPosts.filter(p => p.num > lastSeenNum && !config.mirroredPostIds.includes(p.formattedId));
+
+    // If force is true and no newer posts, take the latest single post only for explicit manual test
     if (newPosts.length === 0 && force) {
       newPosts = [parsedPosts[parsedPosts.length - 1]];
     }
 
     if (newPosts.length === 0) {
+      if (maxPostOnPage > lastSeenNum) {
+        config.lastPostId = `#${maxPostOnPage}`;
+      }
       config.lastChecked = new Date().toLocaleTimeString();
+      if (!db.settings) db.settings = {};
+      db.settings.autoMirror = config;
       saveDb();
       return { success: true, mirrored: false, message: 'Already up to date', lastPostId: config.lastPostId };
     }
 
-    // Cap at 3 posts per check to avoid Telegram rate limits
-    const postsToMirror = newPosts.slice(0, 3);
-    let lastMirrored = null;
-
-    // Advance lastSeen checkpoint immediately to the highest post seen in this run to ensure we never re-process backlogged posts
-    const maxNumInBatch = Math.max(...newPosts.map(p => p.num));
+    // Advance lastSeen checkpoint immediately to the highest post seen so far
+    const maxNumInBatch = Math.max(...newPosts.map(p => p.num), lastSeenNum);
     config.lastPostId = `#${maxNumInBatch}`;
     if (!db.settings) db.settings = {};
     db.settings.autoMirror = config;
     saveDb();
 
+    // Mirror only genuinely new future posts (at most the single newest post)
+    const postsToMirror = newPosts.slice(-1);
+    let lastMirrored = null;
+
     for (const post of postsToMirror) {
+      if (config.mirroredPostIds.includes(post.formattedId) && !force) {
+        continue;
+      }
+
       const message =
 `<b>✅ Tesla Withdrawal Complete</b>
 
@@ -1780,7 +1812,13 @@ export async function mirrorLatestPayoutProof(force = false) {
       const sendRes = await sendChannelPost(targetChannel, message, buttons);
       if (sendRes && sendRes.ok) {
         lastMirrored = post;
-        config.lastPostId = post.formattedId;
+        if (!config.mirroredPostIds.includes(post.formattedId)) {
+          config.mirroredPostIds.push(post.formattedId);
+        }
+        if (config.mirroredPostIds.length > 200) {
+          config.mirroredPostIds = config.mirroredPostIds.slice(-200);
+        }
+        config.lastPostId = `#${Math.max(parseInt(config.lastPostId.replace('#', ''), 10) || 0, post.num)}`;
         config.lastSent = new Date().toLocaleString();
         config.totalMirrored = (config.totalMirrored || 0) + 1;
         if (!db.settings) db.settings = {};
