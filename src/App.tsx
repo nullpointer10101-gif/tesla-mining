@@ -9,6 +9,7 @@ import { PayoutPage } from './pages/PayoutPage';
 import { AdminPanel } from './pages/AdminPanel';
 import { GlobalGameBackground } from './components/GlobalGameBackground';
 import { LanguageModal } from './components/LanguageModal';
+import { ChannelVerificationModal } from './components/ChannelVerificationModal';
 import { Toaster } from 'react-hot-toast';
 import { api } from './services/api';
 import { initTelegramWebApp, triggerHaptic } from './utils/telegram';
@@ -94,6 +95,15 @@ export const App: React.FC = () => {
   const [totalDepositedUsd, setTotalDepositedUsd] = useState<number>(0);
   const [totalReinvestedUsd, setTotalReinvestedUsd] = useState<number>(0);
 
+  // 1-Time Channel Verification Modal State
+  const [showVerification, setShowVerification] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const alreadyClaimed = localStorage.getItem('tesla_channel_bonus_claimed');
+      return !alreadyClaimed;
+    }
+    return false;
+  });
+
   // Fetch live state from backend for the active Telegram user
   const refreshUserData = useCallback(async () => {
     try {
@@ -105,6 +115,10 @@ export const App: React.FC = () => {
         setIsAgentActive(Boolean(data.isAgentActive));
         setTotalDepositedUsd(data.totalDepositedUsd ?? 0);
         setTotalReinvestedUsd(data.totalReinvestedUsd ?? 0);
+        if (data.claimedChannelBonus) {
+          localStorage.setItem('tesla_channel_bonus_claimed', 'true');
+          setShowVerification(false);
+        }
         if (data.agentExpiresAt) {
           setAgentExpiresAt(data.agentExpiresAt);
         }
@@ -184,6 +198,15 @@ export const App: React.FC = () => {
 
         {/* Global Interface Language Selection Modal */}
         <LanguageModal />
+
+        {/* 1-Time Channel Verification & 500 Power Landing Modal */}
+        <ChannelVerificationModal
+          isOpen={showVerification}
+          onClaimSuccess={() => {
+            setShowVerification(false);
+            refreshUserData();
+          }}
+        />
 
         {/* 1. Global Static 3D Cyber Tunnel Background */}
         <GlobalGameBackground />

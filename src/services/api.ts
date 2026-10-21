@@ -61,6 +61,12 @@ export const api = {
     return res.data;
   },
 
+  // One-time verification & 500 Power claim
+  claimChannelBonus: async (telegramId: string = getActiveTelegramId()) => {
+    const res = await axios.post(`${API_BASE}/user/claim-channels`, { telegramId });
+    return res.data;
+  },
+
   // Buy Power with USD ($1 = 10,000 Power)
   buyPower: async (telegramId: string = getActiveTelegramId(), usdAmount: number) => {
     const res = await axios.post(`${API_BASE}/power/buy`, { telegramId, usdAmount });

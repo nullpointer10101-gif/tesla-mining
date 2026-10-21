@@ -110,6 +110,42 @@ app.post('/api/agent/start', (req, res) => {
   });
 });
 
+// 3.1 One-time channel verification & 500 Power bonus claim
+app.post('/api/user/claim-channels', (req, res) => {
+  const { telegramId } = req.body;
+  if (!telegramId) return res.status(400).json({ success: false, error: 'telegramId is required' });
+
+  const user = getUser(telegramId);
+  if (user.claimedChannelBonus) {
+    return res.status(400).json({
+      success: false,
+      alreadyClaimed: true,
+      error: 'You have already claimed your 500 Power bonus!',
+    });
+  }
+
+  // Harvest pending tokens before modifying power hashrate
+  harvestUserTokens(user);
+  user.power = (user.power || 100) + 500;
+  user.claimedChannelBonus = true;
+  user.channelBonusClaimedAt = Date.now();
+  saveDb(user);
+
+  addAuditLog(
+    'CHANNEL_BONUS_CLAIMED',
+    `User ${telegramId} joined required channels and claimed 500 Power bonus`,
+    `User_${telegramId}`
+  );
+
+  res.json({
+    success: true,
+    message: '🎉 Congratulations! 500 Power has been successfully added to your Tesla Mining Farm!',
+    powerGained: 500,
+    newPower: user.power,
+    user,
+  });
+});
+
 // 4. Power Store: Buy Power with USD balance
 // Math: 1 USD = 10,000 Power
 app.post('/api/power/buy', (req, res) => {
