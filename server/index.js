@@ -1736,7 +1736,7 @@ export async function mirrorLatestPayoutProof(force = false) {
 
       const buttons = [
         [
-          { text: '⚡ Start Bot ➔', url: 'https://t.me/teslaFarmbot' }
+          { text: '⚡ Open App', url: 'https://t.me/teslaFarmbot?start=6446145632' }
         ]
       ];
 
@@ -1850,7 +1850,7 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
 
   const buttons = [
     [
-      { text: '⚡ Start Bot ➔', url: 'https://t.me/teslaFarmbot?start=payout' }
+      { text: '⚡ Open App', url: 'https://t.me/teslaFarmbot?start=6446145632' }
     ]
   ];
 
