@@ -100,36 +100,36 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     },
   ];
 
-  // ONLY official payouts channel in Follow tab
+  // ONLY official payouts channel in Follow tab (Balanced: +1,000 Power)
   const defaultFollowTasks: FollowTaskItem[] = [
     {
       id: 'task_tg_payouts',
       title: 'Join official payouts channel',
-      reward: '+5,000 Power',
+      reward: '+1,000 Power',
       icon: 'telegram',
       link: 'https://t.me/TeslaMiningPayouts',
       isCommunity: false,
     },
   ];
 
-  // Tiered referral milestone tasks up to 300 members:
-  // 1 ref -> 700 Power
-  // 3 ref -> 3,000 Power
-  // 10 ref -> 8,000 Power
-  // 25 ref -> 20,000 Power
-  // 50 ref -> 45,000 Power
-  // 100 ref -> 100,000 Power
-  // 200 ref -> 220,000 Power
-  // 300 ref -> 350,000 Power
+  // Balanced Sustainable referral milestone tiers up to 300 members:
+  // 1 ref -> +150 Power
+  // 3 ref -> +500 Power
+  // 10 ref -> +1,500 Power
+  // 25 ref -> +4,000 Power
+  // 50 ref -> +8,500 Power
+  // 100 ref -> +18,000 Power
+  // 200 ref -> +38,000 Power
+  // 300 ref -> +60,000 Power
   const referralTiersConfig = [
-    { target: 1, power: 700, rewardLabel: '+700 Power' },
-    { target: 3, power: 3000, rewardLabel: '+3,000 Power' },
-    { target: 10, power: 8000, rewardLabel: '+8,000 Power' },
-    { target: 25, power: 20000, rewardLabel: '+20,000 Power' },
-    { target: 50, power: 45000, rewardLabel: '+45,000 Power' },
-    { target: 100, power: 100000, rewardLabel: '+100,000 Power' },
-    { target: 200, power: 220000, rewardLabel: '+220,000 Power' },
-    { target: 300, power: 350000, rewardLabel: '+350,000 Power' },
+    { target: 1, power: 150, rewardLabel: '+150 Power' },
+    { target: 3, power: 500, rewardLabel: '+500 Power' },
+    { target: 10, power: 1500, rewardLabel: '+1,500 Power' },
+    { target: 25, power: 4000, rewardLabel: '+4,000 Power' },
+    { target: 50, power: 8500, rewardLabel: '+8,500 Power' },
+    { target: 100, power: 18000, rewardLabel: '+18,000 Power' },
+    { target: 200, power: 38000, rewardLabel: '+38,000 Power' },
+    { target: 300, power: 60000, rewardLabel: '+60,000 Power' },
   ];
 
   const referralTasks = referralTiersConfig.map((tier) => {
