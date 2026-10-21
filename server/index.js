@@ -1617,90 +1617,117 @@ export async function mirrorLatestPayoutProof(force = false) {
       return { success: true, mirrored: false, message: 'Already up to date', lastPostId: formattedPostId };
     }
 
-    // Parse message blocks reliably per-post wrap so each post has its exact TxId & details
     const widgetRegex = /<div class="tgme_widget_message_wrap[\s\S]*?(?=<div class="tgme_widget_message_wrap|$)/g;
     const rawPosts = html.match(widgetRegex) || [];
-    let messageHtml = '';
-    let proofText = '';
 
-    // Search backwards for the target post wrap
-    for (let i = rawPosts.length - 1; i >= 0; i--) {
-      const wrap = rawPosts[i];
-      if (wrap.includes(`data-post="${fullPostId}"`) || i === rawPosts.length - 1) {
-        const textMatch = wrap.match(/<div class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/);
-        if (textMatch) {
-          messageHtml = textMatch[1];
-          proofText = messageHtml
-            .replace(/<br\s*\/?>/gi, '\n')
-            .replace(/&#036;/g, '$')
-            .replace(/<i class="emoji"[^>]*><b>([^<]*)<\/b><\/i>/g, '$1')
-            .replace(/<[^>]+>/g, '')
-            .replace(/&amp;/g, '&')
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>')
-            .trim();
-          break;
-        }
+    // Parse all valid withdrawal posts in the page
+    const parsedPosts = [];
+    for (const wrap of rawPosts) {
+      const pMatch = wrap.match(/data-post="([^"]+)"/);
+      const textMatch = wrap.match(/<div class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/);
+      if (!pMatch || !textMatch) continue;
+
+      const pId = pMatch[1];
+      const pNum = parseInt(pId.split('/')[1] || pId, 10);
+      if (!pNum || isNaN(pNum)) continue;
+
+      const mHtml = textMatch[1];
+      const cleanText = mHtml
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/&#036;/g, '$')
+        .replace(/<i class="emoji"[^>]*><b>([^<]*)<\/b><\/i>/g, '$1')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .trim();
+
+      const txLinkMatch = mHtml.match(/TxId:[\s\S]*?<a\s+[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+      const amMatch = cleanText.match(/Amount:\s*([^\n]+)/i);
+      const uMatch = cleanText.match(/In USD:\s*([^\n]+)/i);
+
+      let txFormatted = '';
+      if (txLinkMatch) {
+        txFormatted = `<a href="${txLinkMatch[1]}">${txLinkMatch[2].replace(/<[^>]+>/g, '').trim()}</a>`;
+      } else {
+        const txTextMatch = cleanText.match(/TxId:\s*([^\n]+)/i);
+        txFormatted = txTextMatch ? txTextMatch[1].trim() : '';
+      }
+
+      parsedPosts.push({
+        num: pNum,
+        formattedId: `#${pNum}`,
+        amount: amMatch ? amMatch[1].trim() : '2.012467 USDT',
+        usdVal: uMatch ? uMatch[1].trim() : '$2.02',
+        txIdFormatted: txFormatted,
+      });
+    }
+
+    if (parsedPosts.length === 0) {
+      return { success: false, reason: 'No valid payout proof posts found' };
+    }
+
+    // Sort ascending by post number
+    parsedPosts.sort((a, b) => a.num - b.num);
+
+    const lastSeenNum = parseInt((config.lastPostId || '#0').replace('#', ''), 10) || 0;
+
+    // Filter posts that are strictly newer than lastSeenNum
+    let newPosts = parsedPosts.filter(p => p.num > lastSeenNum);
+
+    // If force is true and no newer posts, take the latest single post
+    if (newPosts.length === 0 && force) {
+      newPosts = [parsedPosts[parsedPosts.length - 1]];
+    }
+
+    if (newPosts.length === 0) {
+      config.lastChecked = new Date().toLocaleTimeString();
+      saveDb();
+      return { success: true, mirrored: false, message: 'Already up to date', lastPostId: config.lastPostId };
+    }
+
+    // Cap at 3 posts per check to avoid Telegram rate limits
+    const postsToMirror = newPosts.slice(0, 3);
+    let lastMirrored = null;
+
+    for (const post of postsToMirror) {
+      const message =
+`<b>✅ Tesla Withdrawal Complete</b>
+
+🔹 Amount: ${post.amount}
+🔹 In USD: ${post.usdVal}
+🌐 TxId: ${post.txIdFormatted}`;
+
+      const buttons = [
+        [
+          { text: '⚡ Open App', url: 'https://t.me/teslaFarmbot' }
+        ]
+      ];
+
+      const sendRes = await sendChannelPost(targetChannel, message, buttons);
+      if (sendRes && sendRes.ok) {
+        lastMirrored = post;
+        config.lastPostId = post.formattedId;
+        config.lastSent = new Date().toLocaleString();
+        config.totalMirrored = (config.totalMirrored || 0) + 1;
+        addAuditLog('AUTO_MIRROR', `Mirrored payout proof ${post.formattedId} to ${targetChannel} (${post.amount})`, 'AutoMirror');
+        // Slight pause between sends
+        await new Promise(r => setTimeout(r, 1200));
       }
     }
 
-    const amountMatch = proofText.match(/Amount:\s*([^\n]+)/i);
-    const usdMatch = proofText.match(/In USD:\s*([^\n]+)/i);
-
-    // Extract the exact on-chain TxId link (e.g. bscscan.com or tonscan.org)
-    let txIdFormatted = '';
-    const txLinkMatch = messageHtml.match(/TxId:[\s\S]*?<a\s+[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-    if (txLinkMatch) {
-      const href = txLinkMatch[1];
-      const linkText = txLinkMatch[2].replace(/<[^>]+>/g, '').trim();
-      txIdFormatted = `<a href="${href}">${linkText}</a>`;
-    } else {
-      const txTextMatch = proofText.match(/TxId:\s*([^\n]+)/i);
-      txIdFormatted = txTextMatch ? txTextMatch[1].trim() : '';
-    }
-
-    const amount = amountMatch ? amountMatch[1].trim() : '2.012467 USDT';
-    const usdVal = usdMatch ? usdMatch[1].trim() : '$2.02';
-
-    // Format matching requested structure:
-    // ✅ Tesla Withdrawal Complete
-    //
-    // 🔹 Amount: {amount}
-    // 🔹 In USD: {usdVal}
-    // 🌐 TxId: {exact txId link}
-    const message =
-`<b>✅ Tesla Withdrawal Complete</b>
-
-🔹 Amount: ${amount}
-🔹 In USD: ${usdVal}
-🌐 TxId: ${txIdFormatted}`;
-
-    const buttons = [
-      [
-        { text: '⚡ Open App', url: 'https://t.me/teslaFarmbot' }
-      ]
-    ];
-
-    const sendRes = await sendChannelPost(targetChannel, message, buttons);
-
-    config.lastPostId = formattedPostId;
     config.lastChecked = new Date().toLocaleTimeString();
-    config.lastSent = new Date().toLocaleString();
-    config.totalMirrored = (config.totalMirrored || 0) + 1;
     config.status = 'Running (Active Watcher)';
     if (!db.settings) db.settings = {};
     db.settings.autoMirror = config;
     saveDb();
 
-    addAuditLog('AUTO_MIRROR', `Mirrored payout proof ${formattedPostId} to ${targetChannel} (${amount})`, 'AutoMirror');
-
     return {
       success: true,
-      mirrored: true,
-      lastPostId: formattedPostId,
-      amount,
+      mirrored: Boolean(lastMirrored),
+      lastPostId: config.lastPostId,
+      amount: lastMirrored?.amount,
       targetChannel,
-      sendRes,
       lastChecked: config.lastChecked,
       lastSent: config.lastSent,
     };
@@ -1824,7 +1851,7 @@ app.listen(PORT, () => {
   // Start Multi-Chain Blockchain Deposit Watcher daemon (TON, BSC, TRON)
   startDepositWatcher();
 
-  // Auto-Mirror 45s Background Watcher daemon
+  // Auto-Mirror 20s Background Watcher daemon
   setInterval(async () => {
     try {
       if (db.settings?.autoMirror?.enabled && db.settings?.autoMirror?.autoCheck !== false) {
@@ -1833,7 +1860,7 @@ app.listen(PORT, () => {
     } catch (e) {
       // background watcher non-blocking
     }
-  }, 45000);
+  }, 20000);
 
   // Background Worker: Check and trigger scheduled Telegram broadcasts
   setInterval(async () => {
