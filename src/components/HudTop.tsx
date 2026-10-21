@@ -3,6 +3,7 @@ import { Settings, Headphones } from 'lucide-react';
 import { FlagIcon } from './FlagIcon';
 import { useLanguage } from '../i18n/LanguageContext';
 import { triggerHaptic, TelegramService } from '../utils/telegram';
+import { getActiveTelegramId } from '../services/telegram';
 import { sound, playFeedback } from '../services/sound';
 
 interface HudTopProps {
@@ -192,8 +193,8 @@ export const HudTop: React.FC<HudTopProps> = ({
                 </span>
               </div>
 
-              {/* Admin Panel Launch Button */}
-              {onOpenAdmin && (
+              {/* Admin Panel Launch Button - ONLY shown to telegramId 6446145632 */}
+              {onOpenAdmin && String(getActiveTelegramId()) === '6446145632' && (
                 <button
                   type="button"
                   onClick={() => {

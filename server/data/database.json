@@ -900,15 +900,6 @@
       "completed": false
     },
     {
-      "id": "task_follow_x",
-      "category": "follow",
-      "title": "Follow on X (Twitter)",
-      "rewardPower": 5000,
-      "icon": "x",
-      "link": "https://x.com/NeuronFarm",
-      "completed": false
-    },
-    {
       "id": "task_invite_3",
       "category": "referral",
       "title": "Invite 3 Friends",
@@ -930,6 +921,14 @@
     }
   ],
   "settings": {
+    "autoMirror": {
+      "enabled": true,
+      "sourceChannel": "https://t.me/OilPumpWithdrawals",
+      "targetChannel": "@TeslaMiningPayouts",
+      "autoCheck": true,
+      "lastPostId": "#1296",
+      "status": "Running (Active Watcher)"
+    },
     "dailyProfitPercent": 1.43,
     "powerPerUsd": 10000,
     "tokensPerUsd": 10000,
@@ -954,8 +953,8 @@
         "percent": 2
       }
     ],
-    "referralJoinPower": 200,
-    "referralFirstDepositPower": 2500,
+    "referralJoinPower": 250,
+    "referralFirstDepositPower": 3000,
     "masterWallets": {
       "TON": "UQA64uUd0dZ1J1ywxethYliOPj0WEMPAE15N5zq73IamtcW6",
       "BSC": "0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910",
