@@ -13,6 +13,7 @@ import { ChannelVerificationModal } from './components/ChannelVerificationModal'
 import { Toaster } from 'react-hot-toast';
 import { api } from './services/api';
 import { initTelegramWebApp, triggerHaptic } from './utils/telegram';
+import { getActiveTelegramId } from './services/telegram';
 import { useUiStore } from './store/uiStore';
 import { AlertTriangle, ShieldCheck, Zap } from 'lucide-react';
 
@@ -98,10 +99,11 @@ export const App: React.FC = () => {
   // 1-Time Channel Verification Modal State
   const [showVerification, setShowVerification] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
-      const alreadyClaimed = localStorage.getItem('tesla_channel_bonus_claimed');
+      const uid = getActiveTelegramId();
+      const alreadyClaimed = localStorage.getItem(`tesla_channel_bonus_claimed_${uid}`);
       return !alreadyClaimed;
     }
-    return false;
+    return true;
   });
 
   // Fetch live state from backend for the active Telegram user
@@ -116,8 +118,10 @@ export const App: React.FC = () => {
         setTotalDepositedUsd(data.totalDepositedUsd ?? 0);
         setTotalReinvestedUsd(data.totalReinvestedUsd ?? 0);
         if (data.claimedChannelBonus) {
-          localStorage.setItem('tesla_channel_bonus_claimed', 'true');
+          localStorage.setItem(`tesla_channel_bonus_claimed_${data.telegramId || 'user'}`, 'true');
           setShowVerification(false);
+        } else {
+          setShowVerification(true);
         }
         if (data.agentExpiresAt) {
           setAgentExpiresAt(data.agentExpiresAt);

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ExternalLink, CheckCircle2, Zap, Shield, Sparkles, Send } from 'lucide-react';
 import { api } from '../services/api';
+import { TelegramService } from '../services/telegram';
 import toast from 'react-hot-toast';
 
 interface ChannelVerificationModalProps {
@@ -20,12 +21,12 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
 
   const handleOpenChannel1 = () => {
     setClickedChannel1(true);
-    window.open('https://t.me/TeslaMiningPayouts', '_blank');
+    TelegramService.openLink('https://t.me/TeslaMiningPayouts');
   };
 
   const handleOpenChannel2 = () => {
     setClickedChannel2(true);
-    window.open('https://t.me/+L4xApdSQJkA3N2Rl', '_blank');
+    TelegramService.openLink('https://t.me/+L4xApdSQJkA3N2Rl');
   };
 
   const canClaim = clickedChannel1 && clickedChannel2;
