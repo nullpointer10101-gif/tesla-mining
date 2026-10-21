@@ -111,8 +111,9 @@ async function sendWelcome(chatId, fromUser, refCode) {
           });
           if (referrer) {
             referrer.power = (referrer.power || 100) + AILAB_MATH.REFERRAL_JOIN_POWER;
+            saveDb(referrer);
           }
-          saveDb();
+          saveDb(user);
           console.log(`[Referral] User ${fromId} linked to referrer ${actualReferrerId} (+${AILAB_MATH.REFERRAL_JOIN_POWER} Power awarded)`);
         }
       }
@@ -188,11 +189,22 @@ async function handleMessage(msg) {
   const text = (msg.text || '').trim();
   const fromUser = msg.from;
 
+  // Always register sender in database and set hasStartedBot so they count for broadcasts
+  const fromId = String(fromUser?.id || chatId);
+  const activeUser = getUser(fromId);
+  if (fromUser?.first_name) {
+    activeUser.fullName = `${fromUser.first_name} ${fromUser.last_name || ''}`.trim();
+    activeUser.username = fromUser?.username || activeUser.username;
+  }
+  activeUser.hasStartedBot = true;
+  activeUser.lastSeenAt = Date.now();
+  saveDb(activeUser);
+
   if (text.startsWith('/start')) {
     let refCode = null;
     const cleanText = text.replace(/^\/start(@\w+)?/i, '').trim();
     if (cleanText) {
-      refCode = cleanText.replace(/^[=_]/, '').trim();
+      refCode = cleanText.replace(/^(start=|ref_|[=_])+/i, '').trim();
     }
     await sendWelcome(chatId, fromUser, refCode);
     return;
@@ -407,7 +419,7 @@ export async function broadcastTelegramMessage(payload) {
       if (targetAudience === 'ACTIVE_MINERS') {
         return Boolean(u.isAgentActive);
       }
-      if (targetAudience === 'PAID_DEPOSITORS') {
+      if (targetAudience === 'PAID_DEPOSITORS' || targetAudience === 'DEPOSITORS') {
         return (u.totalDepositedUsd || 0) > 0;
       }
       if (targetAudience === 'NON_DEPOSITORS') {

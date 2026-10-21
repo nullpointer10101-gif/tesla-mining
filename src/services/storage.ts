@@ -1,20 +1,21 @@
 import { UserState } from '../types/game';
-import { TelegramService } from './telegram';
+import { TelegramService, getActiveTelegramId } from './telegram';
 import { INITIAL_USER_STATE, MINING_CYCLE_SECONDS } from '../constants/gameData';
 
 const STORAGE_KEY = 'neuron_cloud_state_v3';
 
 export const getInitialState = (): UserState => {
   const tgUser = TelegramService.getUser();
+  const activeUid = getActiveTelegramId();
   const now = Date.now();
 
   return {
     ...INITIAL_USER_STATE,
-    id: String(tgUser.id),
-    telegramId: tgUser.id,
-    username: tgUser.username || 'AgentMiner',
-    firstName: tgUser.first_name || 'Miner',
-    referralCode: `ref_${tgUser.id}`,
+    id: String(tgUser?.id || activeUid),
+    telegramId: tgUser?.id || (isNaN(Number(activeUid)) ? 894321782 : Number(activeUid)),
+    username: tgUser?.username || 'AgentMiner',
+    firstName: tgUser?.first_name || 'Miner',
+    referralCode: String(tgUser?.id || activeUid),
     miningStartedAt: now - 3600 * 1000,
     lastCalculatedAt: now,
   };

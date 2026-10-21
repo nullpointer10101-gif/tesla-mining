@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { Users, Copy, Check, Share2, Gift, DollarSign, Coins, Zap, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getActiveTelegramId } from '../services/telegram';
 
 export const FriendsPage: React.FC = () => {
   const { state, claimReferralEarnings } = useGame();
   const [copied, setCopied] = useState(false);
 
-  const inviteLink = `https://t.me/teslaFarmbot?start=${state.referralCode || state.telegramId}`;
+  const activeUid = getActiveTelegramId();
+  const inviteLink = `https://t.me/teslaFarmbot?start=${activeUid}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(inviteLink);
@@ -18,10 +20,15 @@ export const FriendsPage: React.FC = () => {
 
   const handleShareTelegram = () => {
     const text = encodeURIComponent(
-      `🚀 Start AI Agent Cloud Mining with me on Neuron Cloud! Get free 20 GH/s hashrate instantly and earn daily USDT rewards:`
+      `⚡ Start mining Tesla tokens and convert them to real cash! Get +5,000 Power free:`
     );
-    const url = encodeURIComponent(inviteLink);
-    window.open(`https://t.me/share/url?url=${url}&text=${text}`, '_blank');
+    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${text}`;
+    const tg = (window as any).Telegram?.WebApp;
+    if (tg?.openTelegramLink) {
+      tg.openTelegramLink(shareUrl);
+    } else {
+      window.open(shareUrl, '_blank');
+    }
   };
 
   const totalFriends = state.tier1FriendsCount + state.tier2FriendsCount;

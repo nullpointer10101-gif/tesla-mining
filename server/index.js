@@ -507,38 +507,47 @@ app.get('/api/payout/history/:telegramId', (req, res) => {
   res.json(list.reverse());
 });
 
-// 12. Tasks - Only actual external deposit money shows in Top Up task, no claim or reinvest money!
+// 12. Tasks - Only actual external deposit money shows in Top Up task, filter out claimed tasks
 app.get('/api/tasks/:telegramId', (req, res) => {
   const { telegramId } = req.params;
   const user = getUser(telegramId);
   const actualDeposited = user.totalDepositedUsd || 0;
   const actualReinvested = user.totalReinvestedUsd || 0;
+  const claimed = user.claimedTasks || [];
 
-  const dynamicTasks = db.tasks.map(t => {
-    if (t.id === 'task_topup_5') {
-      const current = Math.min(t.target, actualDeposited);
-      return {
-        ...t,
-        current: Number(current.toFixed(2)),
-        completed: current >= t.target,
-      };
-    }
-    if (t.id === 'task_reinvest_5') {
-      const current = Math.min(t.target, actualReinvested);
-      return {
-        ...t,
-        current: Number(current.toFixed(2)),
-        completed: current >= t.target,
-      };
-    }
-    return t;
-  });
+  const dynamicTasks = (db.tasks || [])
+    .filter(t => !claimed.includes(t.id))
+    .map(t => {
+      if (t.id === 'task_topup_5') {
+        const current = Math.min(t.target, actualDeposited);
+        return {
+          ...t,
+          current: Number(current.toFixed(2)),
+          completed: current >= t.target,
+        };
+      }
+      if (t.id === 'task_reinvest_5') {
+        const current = Math.min(t.target, actualReinvested);
+        return {
+          ...t,
+          current: Number(current.toFixed(2)),
+          completed: current >= t.target,
+        };
+      }
+      return t;
+    });
 
   res.json(dynamicTasks);
 });
 
 // 12.1 Public Tasks list
 app.get('/api/tasks', (req, res) => {
+  const tgId = req.query.telegramId;
+  if (tgId) {
+    const user = getUser(tgId);
+    const claimed = user.claimedTasks || [];
+    return res.json((db.tasks || []).filter(t => !claimed.includes(t.id)));
+  }
   res.json(db.tasks || []);
 });
 
@@ -721,8 +730,9 @@ app.get('/api/referrals/:telegramId', (req, res) => {
   );
   const totalCommissionUsd = totalCommissionTokens * AILAB_MATH.USD_PER_TOKEN;
 
+  const cleanId = String(user.telegramId || telegramId || '').replace(/^ref_/, '');
   res.json({
-    referralLink: `https://t.me/teslaFarmbot?start=${user.referralCode || user.telegramId || telegramId}`,
+    referralLink: `https://t.me/teslaFarmbot?start=${cleanId}`,
     totalReferrals: refs.length,
     totalCommissionTokens,
     totalCommissionUsd,

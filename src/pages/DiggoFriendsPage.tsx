@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { Users, Copy, Check, Share2, Gift } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getActiveTelegramId } from '../services/telegram';
 
 export const DiggoFriendsPage: React.FC = () => {
   const { state, claimReferralEarnings } = useGame();
   const [copied, setCopied] = useState(false);
 
-  const inviteLink = `https://t.me/teslaFarmbot?start=${state.referralCode || state.telegramId}`;
+  const activeUid = getActiveTelegramId();
+  const inviteLink = `https://t.me/teslaFarmbot?start=${activeUid}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(inviteLink);
@@ -17,8 +19,14 @@ export const DiggoFriendsPage: React.FC = () => {
   };
 
   const handleShare = () => {
-    const text = encodeURIComponent('🚀 Dig and farm NEURON tokens together with me on Telegram:');
-    window.open(`https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${text}`, '_blank');
+    const text = encodeURIComponent('⚡ Join Tesla Mining! Start mining tokens and turn them into real withdrawable cash! +5,000 Power free:');
+    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${text}`;
+    const tg = (window as any).Telegram?.WebApp;
+    if (tg?.openTelegramLink) {
+      tg.openTelegramLink(shareUrl);
+    } else {
+      window.open(shareUrl, '_blank');
+    }
   };
 
   return (
