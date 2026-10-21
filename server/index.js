@@ -1723,7 +1723,7 @@ export async function mirrorLatestPayoutProof(force = false) {
 
       const buttons = [
         [
-          { text: '⚡ Open App', url: 'https://t.me/teslaFarmbot' }
+          { text: '⚡ Open App', url: 'https://t.me/teslaFarmbot?startapp=payout' }
         ]
       ];
 
