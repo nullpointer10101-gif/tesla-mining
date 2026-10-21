@@ -106,7 +106,7 @@ async function sendWelcome(chatId, fromUser, refCode) {
 
 Your first tokens are waiting! 👇`;
 
-  const userAppUrl = `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${fromId}`;
+  const userAppUrl = `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${fromId}${refCode ? `&startapp=${encodeURIComponent(refCode)}` : ''}`;
 
   // 1. Send the scene photo with the inline "OPEN APP" button matching reference screenshot
   await tgRequest('sendPhoto', {

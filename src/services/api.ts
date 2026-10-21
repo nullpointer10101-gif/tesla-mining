@@ -47,7 +47,13 @@ export const api = {
   // Get User Profile with live mined tokens
   getUser: async (telegramId: string = getActiveTelegramId()) => {
     try {
-      const res = await axios.get(`${API_BASE}/user/${telegramId}`);
+      let refParam = '';
+      if (typeof window !== 'undefined') {
+        const urlParams = new URLSearchParams(window.location.search);
+        const startApp = urlParams.get('startapp') || urlParams.get('start') || (window as any).Telegram?.WebApp?.initDataUnsafe?.start_param;
+        if (startApp) refParam = `?startapp=${encodeURIComponent(startApp)}`;
+      }
+      const res = await axios.get(`${API_BASE}/user/${telegramId}${refParam}`);
       return res.data;
     } catch (e) {
       console.warn('API error, falling back to local user:', e);

@@ -60,6 +60,32 @@ app.get('/api/system/status', (req, res) => {
 app.get('/api/user/:telegramId', (req, res) => {
   const { telegramId } = req.params;
   const user = getUser(telegramId);
+
+  // Auto-link referral if passed in query param (e.g. from ?startapp=... or ?start=...)
+  const refCode = req.query.startapp || req.query.start || req.query.referredBy;
+  if (refCode && String(refCode).trim() && String(refCode).trim() !== String(telegramId) && !user.referredBy) {
+    const cleanRef = String(refCode).trim();
+    user.referredBy = cleanRef;
+    if (!db.referrals) db.referrals = [];
+    const existingRef = db.referrals.find(r => r.referrerId === cleanRef && r.referredId === String(telegramId));
+    if (!existingRef) {
+      db.referrals.push({
+        id: `ref_${Date.now()}`,
+        referrerId: cleanRef,
+        referredId: String(telegramId),
+        name: user.fullName || user.username || `Miner #${String(telegramId).slice(-4)}`,
+        level: 1,
+        commissionEarnedTokens: 0,
+        commissionEarnedUsd: 0.0,
+        joinedAt: Date.now(),
+      });
+      const referrer = db.users[cleanRef];
+      if (referrer) {
+        referrer.power = (referrer.power || 100) + AILAB_MATH.REFERRAL_JOIN_POWER;
+      }
+      saveDb();
+    }
+  }
   const math = getEffectiveMath();
   const pendingTokens = calculateLiveTokens(user);
 
