@@ -194,10 +194,12 @@ export async function initSupabaseSync() {
       }
       console.log(`[Supabase] Loaded ${Object.keys(db.users).length} real miners into cache.`);
 
-      // Populate db.referrals for any user that was referred
+      // Populate db.referrals for any user that was referred and verified
       if (!db.referrals) db.referrals = [];
       for (const [id, u] of Object.entries(db.users)) {
         if (u.referredBy && String(u.referredBy) !== String(id)) {
+          // Only add verified users who claimed channel bonus (dismissing bots)
+          if (!u.claimedChannelBonus) continue;
           const exists = db.referrals.some(r => String(r.referredId) === String(id));
           if (!exists) {
             db.referrals.push({
@@ -208,6 +210,7 @@ export async function initSupabaseSync() {
               level: 1,
               commissionEarnedTokens: 0,
               commissionEarnedUsd: 0.0,
+              verified: true,
               joinedAt: u.createdAt || Date.now(),
             });
           }

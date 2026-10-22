@@ -77,7 +77,7 @@ app.get('/api/user/:telegramId', (req, res) => {
   const { telegramId } = req.params;
   const user = getUser(telegramId);
 
-  // Auto-link referral if passed in query param (e.g. from ?startapp=... or ?start=...)
+  // Auto-link referral if passed in query param (reward and count deferred until channel verification)
   const refCode = req.query.startapp || req.query.start || req.query.referredBy;
   if (refCode && String(refCode).trim()) {
     const rawRef = String(refCode).trim();
@@ -92,31 +92,8 @@ app.get('/api/user/:telegramId', (req, res) => {
       const actualReferrerId = referrer ? String(referrer.telegramId) : cleanRef;
       if (actualReferrerId !== String(telegramId)) {
         user.referredBy = actualReferrerId;
-        if (!db.referrals) db.referrals = [];
-        const existingRef = db.referrals.find(
-          r => String(r.referrerId) === actualReferrerId && String(r.referredId) === String(telegramId)
-        );
-        if (!existingRef) {
-          db.referrals.push({
-            id: `ref_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-            referrerId: actualReferrerId,
-            referredId: String(telegramId),
-            name: user.fullName || user.username || `Miner #${String(telegramId).slice(-4)}`,
-            level: 1,
-            commissionEarnedTokens: 0,
-            commissionEarnedUsd: 0.0,
-            joinedAt: Date.now(),
-          });
-          if (referrer) {
-            referrer.power = (referrer.power || 100) + AILAB_MATH.REFERRAL_JOIN_POWER;
-          }
-          saveDb();
-          console.log(`[Referral] User ${telegramId} linked to referrer ${actualReferrerId} (+${AILAB_MATH.REFERRAL_JOIN_POWER} Power awarded)`);
-
-          // Send instant Telegram join notification to the referrer (matching HashBee)
-          const joinerName = user.fullName || user.username || `Miner #${String(telegramId).slice(-4)}`;
-          sendReferralJoinNotification(actualReferrerId, joinerName);
-        }
+        saveDb(user);
+        console.log(`[Referral Linked] User ${telegramId} linked to referrer ${actualReferrerId} (Reward & count pending channel verification)`);
       }
     }
   }
@@ -191,6 +168,60 @@ app.post('/api/user/claim-channels', (req, res) => {
   user.power = (user.power || 100) + 500;
   user.claimedChannelBonus = true;
   user.channelBonusClaimedAt = Date.now();
+
+  // Process referral reward NOW that user completed channel verification (dismissing bots)
+  if (user.referredBy && !user.referralRewarded) {
+    const rawRef = String(user.referredBy).trim();
+    let referrer = db.users[rawRef];
+    if (!referrer) {
+      referrer = Object.values(db.users || {}).find(
+        u => u.referralCode === rawRef || String(u.telegramId) === rawRef
+      );
+    }
+
+    const actualReferrerId = referrer ? String(referrer.telegramId) : rawRef;
+    if (actualReferrerId && actualReferrerId !== String(telegramId)) {
+      if (!db.referrals) db.referrals = [];
+      const joinerName = user.fullName || user.username || `Miner #${String(telegramId).slice(-4)}`;
+
+      const existingRef = db.referrals.find(
+        r => String(r.referrerId) === actualReferrerId && String(r.referredId) === String(telegramId)
+      );
+
+      if (existingRef) {
+        existingRef.verified = true;
+        existingRef.name = joinerName;
+      } else {
+        db.referrals.push({
+          id: `ref_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+          referrerId: actualReferrerId,
+          referredId: String(telegramId),
+          name: joinerName,
+          level: 1,
+          commissionEarnedTokens: 0,
+          commissionEarnedUsd: 0.0,
+          verified: true,
+          joinedAt: Date.now(),
+        });
+      }
+
+      // Award +250 Power to referrer
+      if (referrer) {
+        harvestUserTokens(referrer);
+        referrer.power = (referrer.power || 100) + AILAB_MATH.REFERRAL_JOIN_POWER;
+        saveDb(referrer);
+      }
+
+      user.referralRewarded = true;
+      user.referralRewardedAt = Date.now();
+
+      console.log(`[Referral Reward] User ${telegramId} verified channels! Referrer ${actualReferrerId} awarded +${AILAB_MATH.REFERRAL_JOIN_POWER} Power`);
+
+      // Send instant Telegram verified notification to the referrer
+      sendReferralJoinNotification(actualReferrerId, joinerName);
+    }
+  }
+
   saveDb(user);
 
   addAuditLog(
@@ -556,6 +587,19 @@ app.get('/api/tasks/:telegramId', (req, res) => {
           completed: current >= t.target,
         };
       }
+      if (t.category === 'referral' || t.id.startsWith('task_invite_')) {
+        const verifiedCount = (db.referrals || []).filter(r => {
+          if (String(r.referrerId) !== String(telegramId)) return false;
+          const u = db.users[String(r.referredId)];
+          return r.verified || (u && u.claimedChannelBonus);
+        }).length;
+        const current = Math.min(t.target || 1, verifiedCount);
+        return {
+          ...t,
+          current,
+          completed: current >= (t.target || 1),
+        };
+      }
       return t;
     });
 
@@ -710,7 +754,7 @@ app.get('/api/referrals/:telegramId', (req, res) => {
   const user = getUser(telegramId);
   if (!db.referrals) db.referrals = [];
 
-  // Dynamic self-healing: ensure any user in db.users referred by this user is in db.referrals
+  // Dynamic self-healing: ensure any user in db.users referred by this user who is VERIFIED is in db.referrals
   for (const u of Object.values(db.users || {})) {
     const refBy = String(u.referredBy || '').trim();
     const uId = String(u.telegramId || '').trim();
@@ -719,6 +763,9 @@ app.get('/api/referrals/:telegramId', (req, res) => {
       (refBy === String(telegramId) || (user.referralCode && refBy === String(user.referralCode))) &&
       uId !== String(telegramId)
     ) {
+      // ONLY include users who completed channel verification (dismissing bots)
+      if (!u.claimedChannelBonus) continue;
+
       const alreadyInRefs = db.referrals.some(r => String(r.referredId) === uId);
       if (!alreadyInRefs) {
         db.referrals.push({
@@ -729,13 +776,19 @@ app.get('/api/referrals/:telegramId', (req, res) => {
           level: 1,
           commissionEarnedTokens: 0,
           commissionEarnedUsd: 0.0,
+          verified: true,
           joinedAt: u.createdAt || Date.now(),
         });
       }
     }
   }
 
-  const refs = db.referrals.filter(r => String(r.referrerId) === String(telegramId));
+  // Filter to only verified referrals (dismissing bots that never completed channel verification)
+  const refs = db.referrals.filter(r => {
+    if (String(r.referrerId) !== String(telegramId)) return false;
+    const referredUser = db.users[String(r.referredId)];
+    return r.verified || (referredUser && referredUser.claimedChannelBonus);
+  });
 
   const mapRef = (r) => ({
     ...r,

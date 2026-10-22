@@ -68,9 +68,9 @@ export async function sendReferralJoinNotification(referrerTelegramId, joinerNam
   if (!referrerTelegramId || !/^\d{6,12}$/.test(String(referrerTelegramId))) return;
   const name = joinerName || 'A new partner';
   const refAlertText = 
-`🎉 <b>New Partner Joined!</b>
+`🎉 <b>New Partner Verified!</b>
 
-👤 <b>${name}</b> just joined Tesla Mining using your invite link!
+👤 <b>${name}</b> joined Tesla Mining and completed channel verification!
 
 ⚡ <b>Reward:</b> You earned <b>+${AILAB_MATH.REFERRAL_JOIN_POWER} TH/s</b> Hash Power bonus!
 Mining speed has increased automatically. 🚀
@@ -106,7 +106,7 @@ async function sendWelcome(chatId, fromUser, refCode) {
   user.lastSeenAt = Date.now();
   saveDb(user);
 
-  // Handle referral
+  // Handle referral linking (reward and count deferred until channel verification is completed)
   if (refCode && String(refCode).trim()) {
     const rawRef = String(refCode).trim();
     const cleanRef = rawRef.replace(/^ref_/, '');
@@ -122,34 +122,8 @@ async function sendWelcome(chatId, fromUser, refCode) {
       const actualReferrerId = referrer ? String(referrer.telegramId) : cleanRef;
       if (actualReferrerId !== String(fromId)) {
         user.referredBy = actualReferrerId;
-        if (!db.referrals) db.referrals = [];
-        const existingRef = db.referrals.find(
-          r => String(r.referrerId) === actualReferrerId && String(r.referredId) === String(fromId)
-        );
-        if (!existingRef) {
-          db.referrals.push({
-            id: `ref_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-            referrerId: actualReferrerId,
-            referredId: String(fromId),
-            name: user.fullName || username || `Miner #${String(fromId).slice(-4)}`,
-            level: 1,
-            commissionEarnedTokens: 0,
-            commissionEarnedUsd: 0.0,
-            joinedAt: Date.now(),
-          });
-          if (referrer) {
-            referrer.power = (referrer.power || 100) + AILAB_MATH.REFERRAL_JOIN_POWER;
-            saveDb(referrer);
-          }
-          saveDb(user);
-          console.log(`[Referral] User ${fromId} linked to referrer ${actualReferrerId} (+${AILAB_MATH.REFERRAL_JOIN_POWER} Power awarded)`);
-
-          // Send instant Telegram notification to the referrer (matching HashBee)
-          if (/^\d{6,12}$/.test(String(actualReferrerId))) {
-            const joinerName = user.fullName || username || `Miner #${String(fromId).slice(-4)}`;
-            sendReferralJoinNotification(actualReferrerId, joinerName);
-          }
-        }
+        saveDb(user);
+        console.log(`[Referral Linked] User ${fromId} linked to referrer ${actualReferrerId} (Reward & count pending channel verification)`);
       }
     }
   }
