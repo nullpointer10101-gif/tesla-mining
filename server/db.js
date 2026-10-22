@@ -46,7 +46,7 @@ const defaultDb = {
       id: 'task_join_tg',
       category: 'follow',
       title: 'Join official Telegram',
-      rewardPower: 5000,
+      rewardPower: 1000,
       icon: 'telegram',
       link: 'https://t.me/TeslaMiningPayouts',
       completed: false,

@@ -1096,7 +1096,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                       <div className="shrink-0">
                         {state.completed ? (
                           <button
-                            onClick={() => handleClaim(t.id, t.reward, t.rewardPower || 5000)}
+                            onClick={() => handleClaim(t.id, t.reward, t.rewardPower || 1000)}
                             className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-emerald-400/40"
                             style={{
                               background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',

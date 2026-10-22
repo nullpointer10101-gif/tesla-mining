@@ -277,11 +277,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const [taskForm, setTaskForm] = useState({
     id: '',
     title: '',
-    category: 'social',
-    rewardPower: 5000,
-    target: 5.0,
+    category: 'promoter',
+    rewardPower: 1000,
+    target: 1.0,
     current: 0,
-    icon: 'chip',
+    icon: 'megaphone',
     link: '',
   });
 
@@ -467,13 +467,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
   const handleOpenCreateTask = () => {
     setEditingAdminTask(null);
-    setTaskForm({ id: `task_${Date.now()}`, title: '', category: 'social', rewardPower: 5000, target: 5.0, current: 0, icon: 'chip', link: '' });
+    setTaskForm({ id: `task_${Date.now()}`, title: '', category: 'promoter', rewardPower: 1000, target: 1.0, current: 0, icon: 'megaphone', link: '' });
     setTaskModalOpen(true);
   };
 
   const handleOpenEditTask = (t: any) => {
     setEditingAdminTask(t);
-    setTaskForm({ id: t.id, title: t.title, category: t.category || 'social', rewardPower: t.rewardPower || 5000, target: t.target || 5.0, current: t.current || 0, icon: t.icon || 'chip', link: t.link || '' });
+    setTaskForm({ id: t.id, title: t.title, category: t.category || 'promoter', rewardPower: t.rewardPower || 1000, target: t.target || 1.0, current: t.current || 0, icon: t.icon || 'megaphone', link: t.link || '' });
     setTaskModalOpen(true);
   };
 

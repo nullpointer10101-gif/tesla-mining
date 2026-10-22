@@ -794,7 +794,7 @@ app.post('/api/tasks/promote', async (req, res) => {
       id: `task_promoted_${Date.now()}`,
       category: 'follow',
       title: title?.trim() || 'Join Community Channel',
-      rewardPower: 5000,
+      rewardPower: 1000,
       icon: 'telegram',
       link: link.trim().startsWith('http') ? link.trim() : `https://t.me/${link.trim().replace('@', '')}`,
       targetMembers,

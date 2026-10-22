@@ -28,11 +28,11 @@ export const QuestsView: React.FC<QuestsViewProps> = ({
   const [formData, setFormData] = useState({
     id: '',
     title: '',
-    category: 'social',
-    rewardPower: 5000,
-    target: 5.0,
+    category: 'promoter',
+    rewardPower: 1000,
+    target: 1.0,
     current: 0,
-    icon: 'chip',
+    icon: 'megaphone',
     link: '',
   });
 
@@ -41,11 +41,11 @@ export const QuestsView: React.FC<QuestsViewProps> = ({
     setFormData({
       id: `task_${Date.now()}`,
       title: '',
-      category: 'social',
-      rewardPower: 5000,
-      target: 5.0,
+      category: 'promoter',
+      rewardPower: 1000,
+      target: 1.0,
       current: 0,
-      icon: 'chip',
+      icon: 'megaphone',
       link: '',
     });
     setModalOpen(true);
@@ -56,11 +56,11 @@ export const QuestsView: React.FC<QuestsViewProps> = ({
     setFormData({
       id: t.id,
       title: t.title,
-      category: t.category || 'social',
-      rewardPower: t.rewardPower || 5000,
-      target: t.target || 5.0,
+      category: t.category || 'promoter',
+      rewardPower: t.rewardPower || 1000,
+      target: t.target || 1.0,
       current: t.current || 0,
-      icon: t.icon || 'chip',
+      icon: t.icon || 'megaphone',
       link: t.link || '',
     });
     setModalOpen(true);
