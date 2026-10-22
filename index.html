@@ -8,7 +8,14 @@
     <!-- Prevent Telegram WebApp aggressive caching -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
-    <meta http-equiv="Expires" content="0" />
+    <!-- High-Priority Preload & Memory Cache Warmer for Hero Robot Miner Graphic -->
+    <link rel="preload" as="image" href="/tesla_robot_miner.webp" type="image/webp" fetchpriority="high" />
+    <script>
+      try {
+        const _heroRobot = new Image();
+        _heroRobot.src = '/tesla_robot_miner.webp';
+      } catch (e) {}
+    </script>
     <title>TESLA MINING FARM — Mine • Earn • Grow</title>
     <!-- Telegram WebApp SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js?56"></script>

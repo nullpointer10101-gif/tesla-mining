@@ -1,4 +1,5 @@
 import React from 'react';
+import teslaRobotMinerWebp from '../assets/scene/tesla_robot_miner.webp';
 import teslaRobotMinerImg from '../assets/scene/tesla_robot_miner.png';
 import { playFeedback } from '../services/sound';
 
@@ -33,11 +34,18 @@ export const NeuronCore: React.FC<NeuronCoreProps> = ({ onMineTap }) => {
 
       {/* 2. Hero-sized Responsive Tesla Optimus Robot Miner Graphic */}
       <div className="relative w-full max-w-[240px] xs:max-w-[280px] sm:max-w-[340px] aspect-[1024/936] max-h-[26vh] xs:max-h-[30vh] sm:max-h-[38vh] flex items-center justify-center cursor-pointer active:scale-95 transition-transform duration-150">
-        <img
-          src={teslaRobotMinerImg}
-          alt="Tesla Robot Miner"
-          className="w-full h-full object-contain pointer-events-none select-none drop-shadow-[0_8px_32px_rgba(239,68,68,0.6)]"
-        />
+        <picture className="w-full h-full flex items-center justify-center">
+          <source type="image/webp" srcSet={teslaRobotMinerWebp} />
+          <img
+            src={teslaRobotMinerWebp || teslaRobotMinerImg}
+            alt="Tesla Robot Miner"
+            width={1024}
+            height={936}
+            loading="eager"
+            decoding="async"
+            className="w-full h-full object-contain pointer-events-none select-none drop-shadow-[0_8px_32px_rgba(239,68,68,0.6)]"
+          />
+        </picture>
       </div>
     </div>
   );
