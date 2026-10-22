@@ -127,9 +127,9 @@ app.get('/api/user/:telegramId', (req, res) => {
     dailyAds: {
       date: adStats.date,
       count: adStats.count || 0,
-      maxDaily: 20,
-      remaining: Math.max(0, 20 - (adStats.count || 0)),
-      rewardPower: 250,
+      maxDaily: 120,
+      remaining: Math.max(0, 120 - (adStats.count || 0)),
+      rewardPower: 500,
     },
   });
 });
@@ -649,7 +649,7 @@ app.post('/api/tasks/claim', (req, res) => {
   });
 });
 
-// 12.3 Watch Daily Ad & Earn Power (+250 Power, 20 Ads per day per user)
+// 12.3 Watch Daily Ad & Earn Power (+500 Power, 120 Ads per day per user)
 app.post('/api/tasks/watch-ad', (req, res) => {
   const { telegramId } = req.body;
   if (!telegramId) {
@@ -663,14 +663,17 @@ app.post('/api/tasks/watch-ad', (req, res) => {
   const user = getUser(telegramId);
   const adStats = getDailyAdStats(user);
 
-  // Check 20 daily cap
-  if (adStats.count >= 20) {
+  const MAX_DAILY = 120;
+  const REWARD_POWER = 500;
+
+  // Check 120 daily cap
+  if (adStats.count >= MAX_DAILY) {
     return res.status(400).json({
       success: false,
-      error: 'Daily limit reached! You have completed all 20 ads today. Resets tomorrow at 00:00 UTC.',
+      error: `Daily limit reached! You have completed all ${MAX_DAILY} ads today. Resets tomorrow at 00:00 UTC.`,
       count: adStats.count,
       remaining: 0,
-      maxDaily: 20,
+      maxDaily: MAX_DAILY,
     });
   }
 
@@ -684,7 +687,6 @@ app.post('/api/tasks/watch-ad', (req, res) => {
     });
   }
 
-  const REWARD_POWER = 250;
   adStats.count += 1;
   adStats.lastWatchedAt = now;
   user.power = (user.power || 100) + REWARD_POWER;
@@ -693,18 +695,18 @@ app.post('/api/tasks/watch-ad', (req, res) => {
 
   addAuditLog(
     'WATCH_AD_REWARD',
-    `User ${telegramId} completed daily ad (${adStats.count}/20) and earned +${REWARD_POWER} Power`,
+    `User ${telegramId} completed daily ad (${adStats.count}/${MAX_DAILY}) and earned +${REWARD_POWER} Power`,
     String(telegramId)
   );
 
   res.json({
     success: true,
     count: adStats.count,
-    maxDaily: 20,
-    remaining: Math.max(0, 20 - adStats.count),
+    maxDaily: MAX_DAILY,
+    remaining: Math.max(0, MAX_DAILY - adStats.count),
     rewardPower: REWARD_POWER,
     newPower: user.power,
-    message: `+${REWARD_POWER} Power awarded! (${adStats.count}/20 today)`,
+    message: `+${REWARD_POWER} Power awarded! (${adStats.count}/${MAX_DAILY} today)`,
   });
 });
 
