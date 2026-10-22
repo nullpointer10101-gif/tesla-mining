@@ -308,6 +308,11 @@ export function getUser(telegramId) {
       referredBy: null,
       claimedChannelBonus: false,
       claimedTasks: [],
+      dailyAdsWatched: {
+        date: new Date().toISOString().slice(0, 10),
+        count: 0,
+        lastWatchedAt: 0,
+      },
       hasStartedBot: /^\d{6,12}$/.test(id),
       createdAt: now,
       lastSeenAt: now,
@@ -317,6 +322,13 @@ export function getUser(telegramId) {
     const user = db.users[id];
     user.lastSeenAt = Date.now();
     if (!user.claimedTasks) user.claimedTasks = [];
+    if (!user.dailyAdsWatched || typeof user.dailyAdsWatched !== 'object') {
+      user.dailyAdsWatched = {
+        date: new Date().toISOString().slice(0, 10),
+        count: 0,
+        lastWatchedAt: 0,
+      };
+    }
     if (typeof user.hasStartedBot !== 'boolean') user.hasStartedBot = /^\d{6,12}$/.test(id);
     if (!user.agentExpiresAt) {
       user.agentExpiresAt = (user.agentStartedAt || Date.now()) + math.SESSION_DURATION_MS;
@@ -328,6 +340,18 @@ export function getUser(telegramId) {
     }
   }
   return db.users[id];
+}
+
+export function getDailyAdStats(user) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!user.dailyAdsWatched || typeof user.dailyAdsWatched !== 'object' || user.dailyAdsWatched.date !== today) {
+    user.dailyAdsWatched = {
+      date: today,
+      count: 0,
+      lastWatchedAt: 0,
+    };
+  }
+  return user.dailyAdsWatched;
 }
 
 export function calculateLiveTokens(user) {

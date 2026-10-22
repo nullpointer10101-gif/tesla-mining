@@ -291,6 +291,7 @@ export const App: React.FC = () => {
               totalDepositedUsd={totalDepositedUsd}
               totalReinvestedUsd={totalReinvestedUsd}
               onOpenDeposit={() => handleTabChange('payout')}
+              onSuccess={refreshUserData}
             />
           )}
 

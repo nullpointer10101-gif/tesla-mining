@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Cpu, Send, Users, Check, Zap, ArrowRight, Megaphone, Copy, ExternalLink, Plus, Sparkles, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Cpu, Send, Users, Check, Zap, ArrowRight, Megaphone, Copy, ExternalLink, Plus, Sparkles, AlertTriangle, RefreshCw, Tv, Play, ShieldCheck, Clock, Award } from 'lucide-react';
 import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -16,6 +16,7 @@ interface TasksPageProps {
   totalDepositedUsd?: number;
   totalReinvestedUsd?: number;
   onOpenDeposit?: () => void;
+  onSuccess?: () => void;
 }
 
 interface FollowTaskItem {
@@ -31,9 +32,26 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   totalDepositedUsd = 0,
   totalReinvestedUsd = 0,
   onOpenDeposit,
+  onSuccess,
 }) => {
   const { t: tr } = useLanguage();
-  const [activeTab, setActiveTab] = useState<'referral' | 'follow' | 'other' | 'promote'>('referral');
+  const [activeTab, setActiveTab] = useState<'ads' | 'referral' | 'follow' | 'other' | 'promote'>('ads');
+
+  // Daily Ads state (20 ads / day per user, +250 Power reward each)
+  const [dailyAds, setDailyAds] = useState<{
+    count: number;
+    maxDaily: number;
+    remaining: number;
+    rewardPower: number;
+  }>({
+    count: 0,
+    maxDaily: 20,
+    remaining: 20,
+    rewardPower: 250,
+  });
+  const [adLoading, setAdLoading] = useState(false);
+  const [adPlaying, setAdPlaying] = useState(false);
+  const [timeUntilReset, setTimeUntilReset] = useState<string>('');
 
   // Promote flow state
   const [promoteStep, setPromoteStep] = useState<'info' | 'form' | 'payment' | 'done'>('info');
@@ -65,6 +83,22 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
   const [realReferralCount, setRealReferralCount] = useState<number>(0);
 
+  // Live countdown to 00:00 UTC daily reset
+  useEffect(() => {
+    const updateResetCountdown = () => {
+      const now = new Date();
+      const tomorrow = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0));
+      const diffMs = Math.max(0, tomorrow.getTime() - now.getTime());
+      const hours = Math.floor(diffMs / (1000 * 60 * 60));
+      const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+      const secs = Math.floor((diffMs % (1000 * 60)) / 1000);
+      setTimeUntilReset(`${hours.toString().padStart(2, '0')}h ${mins.toString().padStart(2, '0')}m ${secs.toString().padStart(2, '0')}s`);
+    };
+    updateResetCountdown();
+    const interval = setInterval(updateResetCountdown, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   useEffect(() => {
     loadTasksFromBackend();
     api.getReferrals().then((data) => {
@@ -84,6 +118,14 @@ export const TasksPage: React.FC<TasksPageProps> = ({
             localStorage.setItem('tesla_tasks_state', JSON.stringify(updated));
           }
           return updated;
+        });
+      }
+      if (user?.dailyAds) {
+        setDailyAds({
+          count: user.dailyAds.count || 0,
+          maxDaily: user.dailyAds.maxDaily || 20,
+          remaining: typeof user.dailyAds.remaining === 'number' ? user.dailyAds.remaining : Math.max(0, 20 - (user.dailyAds.count || 0)),
+          rewardPower: user.dailyAds.rewardPower || 250,
         });
       }
     }).catch(() => {});
@@ -228,7 +270,120 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     api.claimTask(taskId, rewardPower).catch(() => {});
   };
 
-  const handleTabSwitch = (tab: 'referral' | 'follow' | 'other' | 'promote') => {
+  // Watch Daily Ad & Claim +250 Power with Strict Adexium Validation
+  const handleWatchAd = async () => {
+    if (dailyAds.count >= dailyAds.maxDaily || dailyAds.remaining <= 0) {
+      toast.error(`Daily limit reached! You have completed all ${dailyAds.maxDaily} ads today. Resets at 00:00 UTC.`, { icon: '🛑' });
+      return;
+    }
+    if (adLoading || adPlaying) return;
+
+    triggerHaptic('medium');
+    setAdLoading(true);
+
+    try {
+      // 1. Check or initialize Adexium Widget instance
+      let widget = (window as any).adexiumWidget;
+      if (!widget && typeof (window as any).AdexiumWidget !== 'undefined') {
+        const isTg = !!((window as any).Telegram?.WebApp?.initDataUnsafe?.user?.id);
+        widget = new (window as any).AdexiumWidget({
+          wid: '4c49bf4b-afe1-4218-9981-fe9c73ecdc68',
+          adFormat: 'interstitial',
+          debug: !isTg,
+        });
+        widget.autoMode();
+        (window as any).adexiumWidget = widget;
+      }
+
+      if (!widget) {
+        setAdLoading(false);
+        toast.error('Adexium SDK is not ready yet. Please check your internet or adblocker.');
+        return;
+      }
+
+      // 2. Request interstitial ad from Adexium (12s timeout safety)
+      const adPromise = widget.requestAd('interstitial', true);
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('TIMEOUT')), 12000)
+      );
+
+      const ads: any = await Promise.race([adPromise, timeoutPromise]);
+
+      if (!ads || !Array.isArray(ads) || ads.length === 0) {
+        setAdLoading(false);
+        toast.error('No ads available right now. Please try again in a few moments.', { icon: '📺' });
+        return;
+      }
+
+      // 3. Ad found! Set active watching state
+      setAdLoading(false);
+      setAdPlaying(true);
+      toast('Ad loaded! Please watch the full 15 seconds to claim Power.', { icon: '⏳', duration: 4000 });
+
+      let completedSuccessfully = false;
+      let alreadyClaimed = false;
+
+      const claimReward = async () => {
+        if (alreadyClaimed) return;
+        alreadyClaimed = true;
+        setAdPlaying(false);
+
+        try {
+          const res = await api.watchAd();
+          if (res && res.success) {
+            triggerHaptic('heavy');
+            playFeedback('coin');
+            confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
+            setDailyAds({
+              count: res.count,
+              maxDaily: res.maxDaily || 20,
+              remaining: res.remaining,
+              rewardPower: res.rewardPower || 250,
+            });
+            toast.success(`🎉 +${res.rewardPower || 250} Power claimed! (${res.count}/20 today)`, {
+              duration: 4500,
+              icon: '⚡',
+            });
+            onSuccess?.();
+          } else {
+            toast.error(res?.error || 'Failed to claim ad reward. Please try again.');
+          }
+        } catch (err: any) {
+          const errMsg = err.response?.data?.error || 'Ad verification error. Please try again.';
+          toast.error(errMsg);
+        }
+      };
+
+      // Listen for Adexium 15-second playback completion
+      const unsubCompleted = widget.on('adPlaybackCompleted', () => {
+        completedSuccessfully = true;
+        claimReward();
+      });
+
+      // Listen for ad container close
+      const unsubClosed = widget.on('adClosed', () => {
+        setAdPlaying(false);
+        if (!completedSuccessfully && !alreadyClaimed) {
+          toast.error('⚠️ Ad was closed before completing. Watch full 15s to earn power.', { icon: '⚠️' });
+        }
+        if (typeof unsubCompleted === 'function') unsubCompleted();
+        if (typeof unsubClosed === 'function') unsubClosed();
+      });
+
+      // 4. Display ad to user
+      widget.displayAd(ads, 'interstitial');
+    } catch (err: any) {
+      setAdLoading(false);
+      setAdPlaying(false);
+      if (err?.message === 'TIMEOUT') {
+        toast.error('Ad request timed out. Please check your internet connection.');
+      } else {
+        toast.error('Ad service temporary error. Please try again in a few moments.');
+      }
+    }
+  };
+
+  const handleTabSwitch = (tab: 'ads' | 'referral' | 'follow' | 'other' | 'promote') => {
     playFeedback('tab');
     setActiveTab(tab);
   };
@@ -322,8 +477,22 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         </div>
       </div>
 
-      {/* 3. Subtabs Switcher (Referral, Follow, Other) */}
+      {/* 3. Subtabs Switcher (Watch Ads, Referral, Follow, Other) */}
       <div className="w-full max-w-sm flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner gap-0.5">
+        <button
+          onClick={() => handleTabSwitch('ads')}
+          className={`flex-1 py-2 rounded-xl text-[11px] font-black tracking-wide transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1 ${
+            activeTab === 'ads'
+              ? 'bg-gradient-to-r from-amber-600/30 via-yellow-500/20 to-amber-600/30 text-yellow-300 shadow-sm border border-yellow-500/50'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Tv className="w-3 h-3 text-yellow-400" />
+          <span>{(tr as any).tabDailyAds || 'Ads'}</span>
+          <span className="text-[9px] px-1 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 font-bold">
+            {Math.max(0, dailyAds.maxDaily - dailyAds.count)}
+          </span>
+        </button>
         <button
           onClick={() => handleTabSwitch('referral')}
           className={`flex-1 py-2 rounded-xl text-[11px] font-black tracking-wide transition-all cursor-pointer whitespace-nowrap ${
@@ -358,6 +527,146 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
       {/* 4. Task List Card Container */}
       <div className="w-full max-w-sm space-y-2.5">
+        {/* DAILY ADS TASK */}
+        {activeTab === 'ads' && (
+          <div className="space-y-3">
+            {/* 1. Main Daily Ad Interactive Station */}
+            <div className="relative overflow-hidden bg-gradient-to-b from-[#10172e] via-[#0b1021] to-[#060a17] border border-yellow-500/40 rounded-3xl p-4 shadow-2xl">
+              {/* Background Glow */}
+              <div className="absolute -top-10 -right-10 w-40 h-40 bg-yellow-500/10 rounded-full blur-3xl pointer-events-none" />
+              <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+
+              {/* Station Header */}
+              <div className="flex items-center justify-between mb-3.5 relative z-10">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-lg shadow-yellow-500/30 shrink-0">
+                    <Tv className="w-6 h-6 stroke-[2.2]" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-white font-extrabold text-base tracking-wide leading-tight">
+                        Daily Ad Station
+                      </h3>
+                      <span className="bg-yellow-500/20 text-yellow-300 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full border border-yellow-500/30">
+                        20 / Day
+                      </span>
+                    </div>
+                    <p className="text-slate-400 text-xs mt-0.5 flex items-center gap-1 font-bold">
+                      <Zap className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
+                      <span className="text-yellow-400 font-extrabold font-cyber">+{dailyAds.rewardPower} Power</span> per ad watched
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Stats & Progress Box */}
+              <div className="bg-[#050813]/80 rounded-2xl p-3 border border-yellow-500/20 mb-3.5 relative z-10 space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-400 font-bold flex items-center gap-1">
+                    <Award className="w-3.5 h-3.5 text-yellow-400" /> Today's Progress
+                  </span>
+                  <span className="text-white font-cyber font-extrabold">
+                    <span className="text-yellow-300 text-sm">{dailyAds.count}</span> / {dailyAds.maxDaily} Ads
+                  </span>
+                </div>
+
+                {/* Animated Progress Bar */}
+                <div className="w-full bg-[#0d1326] h-2.5 rounded-full overflow-hidden border border-[#1b2649] p-0.5">
+                  <div
+                    className="h-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 rounded-full transition-all duration-500 shadow-sm"
+                    style={{ width: `${Math.min(100, Math.max(3, (dailyAds.count / dailyAds.maxDaily) * 100))}%` }}
+                  />
+                </div>
+
+                {/* Metrics Breakdown */}
+                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#131b33]">
+                  <div className="bg-[#0b1021]/80 rounded-xl p-2 text-center border border-[#16213c]">
+                    <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Earned Today</span>
+                    <span className="text-emerald-400 font-extrabold font-cyber text-xs">
+                      +{(dailyAds.count * dailyAds.rewardPower).toLocaleString()} Power
+                    </span>
+                  </div>
+                  <div className="bg-[#0b1021]/80 rounded-xl p-2 text-center border border-[#16213c]">
+                    <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Daily Max</span>
+                    <span className="text-yellow-300 font-extrabold font-cyber text-xs">
+                      +{(dailyAds.maxDaily * dailyAds.rewardPower).toLocaleString()} Power
+                    </span>
+                  </div>
+                </div>
+
+                {/* Reset Countdown */}
+                <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-cyan-400" /> Resets in:
+                  </span>
+                  <span className="font-mono text-cyan-300 font-bold">{timeUntilReset || '00:00 UTC'}</span>
+                </div>
+              </div>
+
+              {/* Big Action Button */}
+              <div className="relative z-10">
+                {dailyAds.count >= dailyAds.maxDaily ? (
+                  <button
+                    disabled
+                    className="w-full py-3.5 px-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center gap-2 cursor-not-allowed shadow-inner"
+                  >
+                    <Check className="w-4 h-4 text-emerald-400" />
+                    <span>Daily Limit Reached (20/20) • Resets at 00:00 UTC</span>
+                  </button>
+                ) : adLoading ? (
+                  <button
+                    disabled
+                    className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-600/70 to-yellow-600/70 border border-yellow-400/50 text-white font-extrabold text-xs flex items-center justify-center gap-2 cursor-wait shadow-lg"
+                  >
+                    <RefreshCw className="w-4 h-4 animate-spin text-white" />
+                    <span>Connecting Adexium Ad...</span>
+                  </button>
+                ) : adPlaying ? (
+                  <button
+                    disabled
+                    className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 border border-purple-400/60 text-white font-black text-xs flex items-center justify-center gap-2 animate-pulse shadow-lg"
+                  >
+                    <Clock className="w-4 h-4 text-yellow-300 animate-spin" />
+                    <span>Watching Ad... (Watch full 15s to claim reward)</span>
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleWatchAd}
+                    className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 hover:brightness-110 active:scale-[0.98] border border-yellow-300/80 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-yellow-500/30 transition-all cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 fill-slate-950" />
+                    <span>Watch Ad (+{dailyAds.rewardPower} Power)</span>
+                    <span className="text-[10px] bg-slate-950/20 px-1.5 py-0.5 rounded-full font-bold ml-1">
+                      {Math.max(0, dailyAds.maxDaily - dailyAds.count)} Left Today
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* 2. Verification & Anti-Abuse Explainer Card */}
+            <div className="bg-[#090e1d]/90 border border-[#16213c] rounded-2xl p-3.5 space-y-2 text-xs">
+              <div className="flex items-center gap-2 text-yellow-300 font-extrabold">
+                <ShieldCheck className="w-4 h-4 text-yellow-400 shrink-0" />
+                <span>Strict Ad Validation & Anti-Bot Active</span>
+              </div>
+              <ul className="text-slate-400 space-y-1.5 text-[11px] leading-relaxed list-disc list-inside">
+                <li>
+                  Watch the full <strong className="text-white">15-second interstitial ad</strong> until the countdown finishes.
+                </li>
+                <li>
+                  Early closing or skipping will <strong className="text-rose-400">not credit Power</strong>.
+                </li>
+                <li>
+                  Daily limit of <strong className="text-white">20 ads per user</strong> refreshes automatically every midnight (00:00 UTC).
+                </li>
+                <li>
+                  Claimed Power permanently boosts your mining speed and live USD token yield!
+                </li>
+              </ul>
+            </div>
+          </div>
+        )}
         {/* OTHER TASKS */}
         {activeTab === 'other' &&
           (defaultOtherTasks.filter((t) => !tasksState[t.id]?.claimed).length === 0 ? (

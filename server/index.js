@@ -20,6 +20,7 @@ import {
   deleteScheduledBroadcast,
   recordBroadcastHistory,
   executeGlobalAirdrop,
+  getDailyAdStats,
 } from './db.js';
 import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, broadcastTelegramMessage, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate } from './bot.js';
 import {
@@ -107,6 +108,7 @@ app.get('/api/user/:telegramId', (req, res) => {
   const agentExpiresAt = user.agentExpiresAt || ((user.agentStartedAt || now) + sessionDurationMs);
   const remainingSeconds = user.isAgentActive ? Math.max(0, Math.floor((agentExpiresAt - now) / 1000)) : 0;
   const isBanned = isUserBanned(telegramId);
+  const adStats = getDailyAdStats(user);
 
   res.json({
     ...user,
@@ -122,6 +124,13 @@ app.get('/api/user/:telegramId', (req, res) => {
     dailyTokens,
     dailyUsd,
     profitPercent: math.DAILY_PROFIT_PERCENT,
+    dailyAds: {
+      date: adStats.date,
+      count: adStats.count || 0,
+      maxDaily: 20,
+      remaining: Math.max(0, 20 - (adStats.count || 0)),
+      rewardPower: 250,
+    },
   });
 });
 
@@ -637,6 +646,65 @@ app.post('/api/tasks/claim', (req, res) => {
     success: true,
     claimedTasks: user.claimedTasks,
     power: user.power,
+  });
+});
+
+// 12.3 Watch Daily Ad & Earn Power (+250 Power, 20 Ads per day per user)
+app.post('/api/tasks/watch-ad', (req, res) => {
+  const { telegramId } = req.body;
+  if (!telegramId) {
+    return res.status(400).json({ success: false, error: 'telegramId is required' });
+  }
+
+  if (isUserBanned(telegramId)) {
+    return res.status(403).json({ success: false, error: 'User is banned' });
+  }
+
+  const user = getUser(telegramId);
+  const adStats = getDailyAdStats(user);
+
+  // Check 20 daily cap
+  if (adStats.count >= 20) {
+    return res.status(400).json({
+      success: false,
+      error: 'Daily limit reached! You have completed all 20 ads today. Resets tomorrow at 00:00 UTC.',
+      count: adStats.count,
+      remaining: 0,
+      maxDaily: 20,
+    });
+  }
+
+  // Minimum watch cooldown (interstitials take 15s; require at least 10s between completions to prevent spam/abuse)
+  const now = Date.now();
+  if (adStats.lastWatchedAt && (now - adStats.lastWatchedAt) < 10000) {
+    const waitSec = Math.ceil((10000 - (now - adStats.lastWatchedAt)) / 1000);
+    return res.status(429).json({
+      success: false,
+      error: `Please watch the ad completely. Try again in ${waitSec}s.`,
+    });
+  }
+
+  const REWARD_POWER = 250;
+  adStats.count += 1;
+  adStats.lastWatchedAt = now;
+  user.power = (user.power || 100) + REWARD_POWER;
+
+  saveDb(user);
+
+  addAuditLog(
+    'WATCH_AD_REWARD',
+    `User ${telegramId} completed daily ad (${adStats.count}/20) and earned +${REWARD_POWER} Power`,
+    String(telegramId)
+  );
+
+  res.json({
+    success: true,
+    count: adStats.count,
+    maxDaily: 20,
+    remaining: Math.max(0, 20 - adStats.count),
+    rewardPower: REWARD_POWER,
+    newPower: user.power,
+    message: `+${REWARD_POWER} Power awarded! (${adStats.count}/20 today)`,
   });
 });
 

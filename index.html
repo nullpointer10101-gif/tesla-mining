@@ -11,7 +11,28 @@
     <meta http-equiv="Expires" content="0" />
     <title>TESLA MINING FARM — Mine • Earn • Grow</title>
     <!-- Telegram WebApp SDK -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js?56"></script>
+    <!-- Adexium Monetization SDK -->
+    <script type="text/javascript" src="https://cdn.tgads.space/assets/js/adexium-widget.min.js"></script>
+    <script type="text/javascript">
+      document.addEventListener('DOMContentLoaded', () => {
+        try {
+          if (typeof AdexiumWidget !== 'undefined') {
+            const isTg = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user && window.Telegram.WebApp.initDataUnsafe.user.id);
+            const adexiumWidget = new AdexiumWidget({
+              wid: '4c49bf4b-afe1-4218-9981-fe9c73ecdc68',
+              adFormat: 'interstitial',
+              debug: !isTg
+            });
+            adexiumWidget.autoMode();
+            window.adexiumWidget = adexiumWidget;
+            console.log('[Adexium] Adexium Widget initialized successfully');
+          }
+        } catch (e) {
+          console.warn('[Adexium] Auto-init deferred:', e);
+        }
+      });
+    </script>
     <!-- Google Fonts: Lilita One (chunky numbers & headings) + Nunito (labels) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
