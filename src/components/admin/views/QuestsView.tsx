@@ -216,6 +216,8 @@ export const QuestsView: React.FC<QuestsViewProps> = ({
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                   className="w-full bg-[#141722] border border-[#1E2330] rounded p-2 text-white cursor-pointer"
                 >
+                  <option value="promoter">⭐ Promoter Tab (Live Channel / Any Link)</option>
+                  <option value="follow">Follow Telegram Channel (Promoter Tab)</option>
                   <option value="social">Social Media (Twitter/Telegram/YouTube)</option>
                   <option value="referral">Referral Milestone</option>
                   <option value="deposit">Deposit Achievement</option>

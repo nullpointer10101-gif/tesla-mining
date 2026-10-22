@@ -34,6 +34,7 @@ import {
   Database,
   Layers,
   Edit,
+  Megaphone,
 } from 'lucide-react';
 import {
   AdminUser,
@@ -1698,18 +1699,39 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 </div>
                 <p className="text-[11px] text-zinc-400 mt-0.5">Create tasks that appear in the mini-app Tasks tab. Reward miners with bonus hashrate for social actions.</p>
               </div>
-              <button
-                onClick={handleOpenCreateTask}
-                className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 cursor-pointer transition-colors shadow-sm text-xs"
-              >
-                <Plus className="w-4 h-4" /> + Create New Task
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    setEditingAdminTask(null);
+                    setTaskForm({
+                      id: `task_promoter_${Date.now()}`,
+                      title: '',
+                      category: 'promoter',
+                      rewardPower: 1000,
+                      target: 1,
+                      current: 0,
+                      icon: 'megaphone',
+                      link: '',
+                    });
+                    setTaskModalOpen(true);
+                  }}
+                  className="px-3.5 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-md text-xs active:scale-95"
+                >
+                  <Megaphone className="w-4 h-4" /> + Add Promoter Link
+                </button>
+                <button
+                  onClick={handleOpenCreateTask}
+                  className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 cursor-pointer transition-colors shadow-sm text-xs active:scale-95"
+                >
+                  <Plus className="w-4 h-4" /> + Create Task
+                </button>
+              </div>
             </div>
 
             {/* Task Cards */}
             {adminTasks.length === 0 ? (
               <div className="text-center py-12 text-zinc-500 text-xs">
-                No tasks yet. Click "+ Create New Task" to add a bounty campaign.
+                No tasks yet. Click "+ Add Promoter Link" or "+ Create Task" to add a bounty campaign.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1717,7 +1739,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   <div key={t.id} className="p-4 rounded-xl bg-[#12141A] border border-zinc-800/80 flex flex-col justify-between space-y-4 hover:border-zinc-700 transition-colors">
                     <div>
                       <div className="flex items-center justify-between">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#181B22] text-zinc-300 border border-zinc-700 uppercase">{t.category || 'CAMPAIGN'}</span>
+                        {t.category === 'promoter' || t.category === 'follow' ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40 uppercase flex items-center gap-1">
+                            <Megaphone className="w-3 h-3 text-pink-400" /> PROMOTER TAB
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#181B22] text-zinc-300 border border-zinc-700 uppercase">{t.category || 'CAMPAIGN'}</span>
+                        )}
                         <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">+{(t.rewardPower || 0).toLocaleString()} GH/s</span>
                       </div>
                       <h4 className="font-bold text-white text-xs mt-3">{t.title}</h4>
@@ -1757,23 +1785,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   className="w-full max-w-md bg-[#0F1117] border border-zinc-800 rounded-xl p-5 space-y-4 shadow-2xl"
                 >
                   <div className="flex items-center justify-between border-b border-zinc-800 pb-2.5">
-                    <span className="font-bold text-white uppercase tracking-wider text-xs">{editingAdminTask ? 'Edit Task' : 'Create New Task'}</span>
+                    <span className="font-bold text-white uppercase tracking-wider text-xs">
+                      {editingAdminTask ? 'Edit Task' : taskForm.category === 'promoter' ? 'Add Promoter Channel / Link' : 'Create New Task'}
+                    </span>
                     <button type="button" onClick={() => setTaskModalOpen(false)} className="text-zinc-400 hover:text-white text-xs cursor-pointer">✕</button>
                   </div>
                   <div className="space-y-3">
                     <div>
                       <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Task Title</label>
-                      <input type="text" required value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })} placeholder="e.g. Follow on Twitter & Retweet" className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white text-xs" />
+                      <input type="text" required value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })} placeholder="e.g. Join Official Discussion Group" className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white text-xs" />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Reward (GH/s Power)</label>
+                        <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Reward (Power)</label>
                         <input type="number" required value={taskForm.rewardPower} onChange={(e) => setTaskForm({ ...taskForm, rewardPower: parseInt(e.target.value) || 0 })} className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white font-bold text-xs" />
                       </div>
                       <div>
                         <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Category</label>
                         <select value={taskForm.category} onChange={(e) => setTaskForm({ ...taskForm, category: e.target.value })} className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white cursor-pointer text-xs">
-                          <option value="social">Social (Twitter/TG/YT)</option>
+                          <option value="promoter">⭐ Promoter Tab (Live Channel / Any Link)</option>
+                          <option value="follow">Follow Telegram Channel (Promoter Tab)</option>
+                          <option value="social">Social Media (Twitter/TG/YT)</option>
                           <option value="referral">Referral Milestone</option>
                           <option value="deposit">Deposit Achievement</option>
                           <option value="other">General Task</option>
@@ -1781,9 +1813,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                       </div>
                     </div>
                     <div>
-                      <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Destination Link (optional)</label>
+                      <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Destination Link (Telegram / Website)</label>
                       <input type="text" value={taskForm.link} onChange={(e) => setTaskForm({ ...taskForm, link: e.target.value })} placeholder="https://t.me/... or https://x.com/..." className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white text-xs" />
                     </div>
+
+                    {(taskForm.category === 'promoter' || taskForm.category === 'follow' || taskForm.category === 'social') && (
+                      <div className="p-2.5 rounded-lg bg-purple-950/40 border border-purple-500/40 text-[11px] text-purple-200 flex items-start gap-2">
+                        <Megaphone className="w-4 h-4 text-pink-400 shrink-0 mt-0.5" />
+                        <div>
+                          <span className="font-bold text-white">Live in Promoter Channels Tab:</span>
+                          <p className="text-purple-300 text-[10px] mt-0.5 leading-relaxed">
+                            This link appears immediately in the app's <strong>Promoter Channels</strong> tab for all users to join & claim power!
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </div>
                   <div className="flex justify-end gap-2 pt-3 border-t border-zinc-800">
                     <button type="button" onClick={() => setTaskModalOpen(false)} className="px-3 py-1.5 rounded-lg bg-[#181B22] text-zinc-300 text-xs border border-zinc-700 cursor-pointer">Cancel</button>
