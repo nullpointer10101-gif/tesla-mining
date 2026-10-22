@@ -194,8 +194,8 @@ export const AiPage: React.FC<AiPageProps> = ({
 
       {/* Exact 1:1 Exchange Tokens to USD Modal from Target Bot */}
       {isSellModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in">
-          <div className="w-full max-w-[310px] bg-[#17171d] border border-[#2b2b36] rounded-2xl p-4 text-white shadow-2xl relative select-none">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-3 xs:p-4 animate-in fade-in select-none">
+          <div className="w-full max-w-[320px] max-h-[90dvh] overflow-y-auto scrollbar-none bg-[#17171d] border border-[#2b2b36] rounded-2xl p-4 text-white shadow-2xl relative">
             {/* Title */}
             <h3 className="font-extrabold text-base text-white text-center mb-3 tracking-wide">
               {t.exchangeTitle || 'Exchange Tokens to USD'}

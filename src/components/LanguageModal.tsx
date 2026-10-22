@@ -28,7 +28,7 @@ export const LanguageModal: React.FC = () => {
       onClick={() => setIsLanguageModalOpen(false)}
     >
       <div
-        className="w-full max-w-[340px] max-h-[85vh] overflow-y-auto bg-[#1a1a1e] border border-[#2b2b35] rounded-3xl p-5 text-white shadow-2xl relative"
+        className="w-full max-w-[340px] max-h-[90dvh] overflow-y-auto scrollbar-none bg-[#1a1a1e] border border-[#2b2b35] rounded-3xl p-4 xs:p-5 text-white shadow-2xl relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Title matching screenshot: "Interface language:" */}

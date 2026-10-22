@@ -344,9 +344,9 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   };
 
   return (
-    <div className="w-full max-w-sm mx-auto px-1 py-1 flex flex-col items-center select-none">
+    <div className="w-full max-w-sm sm:max-w-md mx-auto px-0.5 xs:px-1 py-1 flex flex-col items-center select-none">
       {/* 1. Header Title (1:1 with Screenshot) */}
-      <h1 className="text-xl font-extrabold text-white text-center mb-3.5 tracking-wide drop-shadow-sm font-sans">
+      <h1 className="text-xl font-extrabold text-white text-center mb-3 xs:mb-3.5 tracking-wide drop-shadow-sm font-sans">
         {activeMode === 'payout' ? (t.payoutTitle || 'Payout') : (t.depositTitle || 'Deposit')}
       </h1>
 
@@ -356,39 +356,39 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           playFeedback('select');
           setIsReinvestModalOpen(true);
         }}
-        className="w-full max-w-sm mb-3.5 p-3.5 rounded-2xl flex items-center justify-between shadow-[0_6px_20px_rgba(147,51,234,0.35)] active:scale-[0.98] transition-all cursor-pointer border border-purple-400/30"
+        className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 p-3 xs:p-3.5 rounded-2xl flex items-center justify-between shadow-[0_6px_20px_rgba(147,51,234,0.35)] active:scale-[0.98] transition-all cursor-pointer border border-purple-400/30"
         style={{
           background: 'linear-gradient(135deg, #7c3aed 0%, #9333ea 50%, #b855f7 100%)',
         }}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 xs:gap-3">
           {/* Glowing Translucent Chip Squircle */}
-          <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white border border-white/30 shrink-0">
-            <Cpu className="w-6 h-6 text-white" />
+          <div className="w-9 h-9 xs:w-10 xs:h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white border border-white/30 shrink-0">
+            <Cpu className="w-5 h-5 xs:w-6 xs:h-6 text-white" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <h3 className="text-white font-black text-sm tracking-wide">
+              <h3 className="text-white font-black text-xs xs:text-sm tracking-wide">
                 {t.reinvestExtraPower || 'Reinvest +5%'}
               </h3>
               <Sparkles className="w-3.5 h-3.5 text-yellow-300 fill-yellow-300" />
             </div>
-            <p className="text-purple-100/90 text-[11px] font-medium">0% Commission</p>
+            <p className="text-purple-100/90 text-[10px] xs:text-[11px] font-medium">0% Commission</p>
           </div>
         </div>
 
         <div className="text-right">
-          <span className="text-[10px] text-purple-200/80 block font-medium">
+          <span className="text-[9px] xs:text-[10px] text-purple-200/80 block font-medium">
             Balance
           </span>
-          <span className="font-cyber font-black text-white text-base">
+          <span className="font-cyber font-black text-white text-sm xs:text-base">
             ${usdBalance.toFixed(4)}
           </span>
         </div>
       </div>
 
       {/* 3. Mode Switcher (1:1 with Screenshot) */}
-      <div className="w-full max-w-sm flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3.5">
+      <div className="w-full max-w-sm sm:max-w-md flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3 xs:mb-3.5">
         <button
           onClick={() => {
             playFeedback('tab');
@@ -424,17 +424,17 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
         href="https://t.me/TeslaMiningPayouts"
         target="_blank"
         rel="noopener noreferrer"
-        className="w-full max-w-sm mb-3.5 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-950/70 via-emerald-900/40 to-cyan-950/70 border border-emerald-500/40 flex items-center justify-between shadow-[0_4px_15px_rgba(16,185,129,0.15)] active:scale-[0.98] transition-all cursor-pointer group"
+        className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 px-3 xs:px-3.5 py-2 xs:py-2.5 rounded-2xl bg-gradient-to-r from-emerald-950/70 via-emerald-900/40 to-cyan-950/70 border border-emerald-500/40 flex items-center justify-between shadow-[0_4px_15px_rgba(16,185,129,0.15)] active:scale-[0.98] transition-all cursor-pointer group"
       >
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-bold text-sm shadow-inner shrink-0">
+        <div className="flex items-center gap-2 xs:gap-2.5">
+          <div className="w-7 h-7 xs:w-8 xs:h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-bold text-xs xs:text-sm shadow-inner shrink-0">
             💸
           </div>
           <div>
-            <div className="text-white font-extrabold text-xs flex items-center gap-1.5">
+            <div className="text-white font-extrabold text-[11px] xs:text-xs flex items-center gap-1.5">
               Live Payout Proofs <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping inline-block" />
             </div>
-            <div className="text-emerald-300/80 text-[11px] font-medium">
+            <div className="text-emerald-300/80 text-[10px] xs:text-[11px] font-medium">
               View verified receipts on @TeslaMiningPayouts
             </div>
           </div>
@@ -443,7 +443,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       </a>
 
       {/* 4. Crypto Options List (Single Cohesive Card 1:1 with Screenshot) */}
-      <div className="w-full max-w-sm bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] rounded-3xl overflow-hidden shadow-2xl divide-y divide-[#151f38]">
+      <div className="w-full max-w-sm sm:max-w-md bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] rounded-3xl overflow-hidden shadow-2xl divide-y divide-[#151f38]">
         {liveNetworks.map((net) => {
           const isSelected = selectedNetwork === net.id;
           return (
@@ -453,31 +453,31 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                   playFeedback('select');
                   setSelectedNetwork(isSelected ? null : net.id);
                 }}
-                className="flex items-center justify-between px-4 py-3.5 cursor-pointer select-none"
+                className="flex items-center justify-between px-3 xs:px-4 py-3 xs:py-3.5 cursor-pointer select-none"
               >
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-2.5 xs:gap-3.5">
                   {/* Circular 3D Icon Badge */}
                   <div
-                    className={`w-11 h-11 rounded-full bg-gradient-to-tr ${net.badgeColor} flex items-center justify-center shadow-[0_2px_10px_rgba(0,0,0,0.4)] border border-white/20 shrink-0`}
+                    className={`w-9.5 h-9.5 xs:w-11 xs:h-11 rounded-full bg-gradient-to-tr ${net.badgeColor} flex items-center justify-center shadow-[0_2px_10px_rgba(0,0,0,0.4)] border border-white/20 shrink-0`}
                   >
                     {net.iconSvg}
                   </div>
 
                   <div>
-                    <h4 className="text-white font-extrabold text-[15px] tracking-wide">
+                    <h4 className="text-white font-extrabold text-sm xs:text-[15px] tracking-wide">
                       {net.name}
                     </h4>
-                    <p className="text-slate-400 text-xs font-medium">
+                    <p className="text-slate-400 text-[11px] xs:text-xs font-medium">
                       Network: <span className="text-slate-300">{net.network.replace(' Network', '').replace(' Smart Chain', '')}</span>
                     </p>
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <span className="text-cyan-400 font-black text-xs uppercase tracking-wider block">
+                  <span className="text-cyan-400 font-black text-[11px] xs:text-xs uppercase tracking-wider block">
                     {activeMode === 'payout' ? (t.withdraw || 'WITHDRAW') : (t.deposit || 'DEPOSIT')}
                   </span>
-                  <span className="text-slate-400 text-[11px] font-medium block">
+                  <span className="text-slate-400 text-[10px] xs:text-[11px] font-medium block">
                     Min: {activeMode === 'payout' ? net.minPayout : net.minDeposit}
                   </span>
                 </div>
@@ -485,7 +485,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
               {/* Expandable Action Drawer */}
               {isSelected && (
-                <div className="px-4 pb-4 pt-2 bg-[#060a14] border-t border-[#131b32] space-y-3 animate-in fade-in duration-150">
+                <div className="px-3 xs:px-4 pb-3.5 xs:pb-4 pt-2 bg-[#060a14] border-t border-[#131b32] space-y-3 animate-in fade-in duration-150">
                   {activeMode === 'payout' ? (
                     /* WITHDRAW FORM */
                     <div className="space-y-3">
@@ -662,8 +662,8 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
       {/* 5. Reinvest Confirmation Modal */}
       {isReinvestModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in select-none">
-          <div className="w-full max-w-[340px] max-h-[85vh] overflow-y-auto bg-[#0a0f1e] border border-[#1d2b4e] rounded-3xl p-5 text-white shadow-2xl relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 xs:p-4 animate-in fade-in select-none">
+          <div className="w-full max-w-[360px] max-h-[90dvh] overflow-y-auto scrollbar-none bg-[#0a0f1e] border border-[#1d2b4e] rounded-3xl p-4 xs:p-5 text-white shadow-2xl relative">
             <div className="flex items-center justify-between pb-3 border-b border-[#18233f]">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-300">

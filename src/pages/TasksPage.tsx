@@ -422,51 +422,51 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     }));
 
   return (
-    <div className="w-full max-w-sm mx-auto px-1 py-1 flex flex-col items-center select-none">
+    <div className="w-full max-w-sm sm:max-w-md mx-auto px-0.5 xs:px-1 py-1 flex flex-col items-center select-none">
       {/* 1. Header Title */}
       <h1 className="text-xl font-extrabold text-white text-center mb-3 tracking-wide drop-shadow-sm font-sans">
         {tr.tasksTitle || 'Tasks & Bounties'}
       </h1>
 
       {/* 2. 3-Part Subtabs Switcher: Watch Ads (Default), Promoter, Referral */}
-      <div className="w-full max-w-sm flex items-center bg-[#090e1c]/90 p-1.5 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner gap-1">
+      <div className="w-full max-w-sm sm:max-w-md flex items-center bg-[#090e1c]/90 p-1 xs:p-1.5 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner gap-0.5 xs:gap-1">
         <button
           onClick={() => handleTabSwitch('ads')}
-          className={`flex-1 py-2.5 rounded-xl text-xs font-black tracking-wide transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
+          className={`flex-1 py-2 xs:py-2.5 px-0.5 xs:px-1 rounded-xl text-[11px] xs:text-xs font-black tracking-normal xs:tracking-wide transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1 xs:gap-1.5 ${
             activeTab === 'ads'
               ? 'bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-slate-950 shadow-lg shadow-yellow-500/20 border border-yellow-300/80 font-black'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Tv className="w-4 h-4" />
+          <Tv className="w-3.5 h-3.5 xs:w-4 xs:h-4 shrink-0" />
           <span>Watch Ads</span>
         </button>
         <button
           onClick={() => handleTabSwitch('promoter')}
-          className={`flex-1 py-2.5 rounded-xl text-xs font-black tracking-wide transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
+          className={`flex-1 py-2 xs:py-2.5 px-0.5 xs:px-1 rounded-xl text-[11px] xs:text-xs font-black tracking-normal xs:tracking-wide transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1 xs:gap-1.5 ${
             activeTab === 'promoter'
               ? 'bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 text-white shadow-lg shadow-pink-500/20 border border-pink-400/40'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Megaphone className="w-4 h-4" />
+          <Megaphone className="w-3.5 h-3.5 xs:w-4 xs:h-4 shrink-0" />
           <span>Promoter</span>
         </button>
         <button
           onClick={() => handleTabSwitch('referral')}
-          className={`flex-1 py-2.5 rounded-xl text-xs font-black tracking-wide transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
+          className={`flex-1 py-2 xs:py-2.5 px-0.5 xs:px-1 rounded-xl text-[11px] xs:text-xs font-black tracking-normal xs:tracking-wide transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1 xs:gap-1.5 ${
             activeTab === 'referral'
               ? 'bg-gradient-to-r from-blue-600 via-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/20 border border-cyan-400/40'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Users className="w-4 h-4" />
+          <Users className="w-3.5 h-3.5 xs:w-4 xs:h-4 shrink-0" />
           <span>Referral</span>
         </button>
       </div>
 
       {/* 3. Tab Contents Container */}
-      <div className="w-full max-w-sm space-y-2.5">
+      <div className="w-full max-w-sm sm:max-w-md space-y-2.5">
         {/* WATCH ADS TAB: Dedicated Ad Station (20 Ads Daily, +500 Power each) */}
         {activeTab === 'ads' && (
           <div className="w-full relative overflow-hidden bg-gradient-to-b from-[#10172e] via-[#0b1021] to-[#060a17] border border-yellow-500/40 rounded-3xl p-4 shadow-2xl">

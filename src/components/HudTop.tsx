@@ -53,14 +53,14 @@ export const HudTop: React.FC<HudTopProps> = ({
   return (
     <>
       <header
-        className="w-full px-3.5 pt-2 pb-1 flex items-center justify-between z-30 relative select-none"
-        style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0.75rem))' }}
+        className="w-full px-2.5 xs:px-3 sm:px-3.5 pt-2 pb-1 flex items-center justify-between z-30 relative select-none"
+        style={{ paddingTop: 'max(0.6rem, env(safe-area-inset-top, 0.6rem))' }}
       >
         {/* Left: Rounded dark translucent pill with cash icon, BALANCE label, and USD value */}
         <button
           type="button"
           onClick={handleOpenDeposit}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-pill hover:bg-[#200812] active:scale-95 transition-all duration-150 shadow-glossy cursor-pointer backdrop-blur-md"
+          className="flex items-center gap-1.5 xs:gap-2 px-2.5 xs:px-3 py-1 xs:py-1.5 rounded-pill hover:bg-[#200812] active:scale-95 transition-all duration-150 shadow-glossy cursor-pointer backdrop-blur-md"
           style={{
             backgroundColor: 'rgba(24, 6, 14, 0.88)',
             borderRadius: '14px',
@@ -70,25 +70,25 @@ export const HudTop: React.FC<HudTopProps> = ({
         >
           {/* Small Cash / Coin Icon */}
           <div
-            className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(239,68,68,0.5)]"
+            className="w-6 h-6 xs:w-7 xs:h-7 rounded-full flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(239,68,68,0.5)]"
             style={{
               background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
               borderRadius: '9999px',
             }}
           >
-            <span className="text-white font-black font-game text-sm leading-none">$</span>
+            <span className="text-white font-black font-game text-xs xs:text-sm leading-none">$</span>
           </div>
 
           {/* Amount Display */}
           <div className="flex flex-col items-start leading-tight">
-            <span className="text-[9px] font-cyber font-black text-slate-400 uppercase tracking-widest">
+            <span className="text-[8px] xs:text-[9px] font-cyber font-black text-slate-400 uppercase tracking-widest">
               BALANCE
             </span>
             <div className="flex items-baseline gap-1 font-cyber">
-              <span className="text-white font-extrabold text-[15px] sm:text-[16px] tracking-tight tabular-nums">
+              <span className="text-white font-extrabold text-[13px] xs:text-[15px] sm:text-[16px] tracking-tight tabular-nums">
                 {usdBalance.toFixed(4)}
               </span>
-              <span className="text-red-400 font-cyber font-bold text-[10px] uppercase">
+              <span className="text-red-400 font-cyber font-bold text-[9px] xs:text-[10px] uppercase">
                 {t.usd || 'USD'}
               </span>
             </div>
@@ -96,12 +96,12 @@ export const HudTop: React.FC<HudTopProps> = ({
         </button>
 
         {/* Right: Rounded-square dark translucent buttons (Support care + Language flag + Settings gear) */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 xs:gap-1.5 sm:gap-2">
           {/* Support Care Button (@TeslaCs99) */}
           <button
             type="button"
             onClick={handleOpenSupport}
-            className="w-9 h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md group"
+            className="w-8 h-8 xs:w-8.5 xs:h-8.5 sm:w-9 sm:h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md group"
             style={{
               backgroundColor: 'rgba(24, 6, 14, 0.88)',
               borderRadius: '12px',
@@ -110,14 +110,14 @@ export const HudTop: React.FC<HudTopProps> = ({
             }}
             title="Customer Support (@TeslaCs99)"
           >
-            <Headphones className="w-4 h-4 text-slate-300 group-hover:text-cyan-400 group-hover:scale-110 transition-all duration-150" />
+            <Headphones className="w-3.5 h-3.5 xs:w-4 xs:h-4 text-slate-300 group-hover:text-cyan-400 group-hover:scale-110 transition-all duration-150" />
           </button>
 
           {/* Flag Button */}
           <button
             type="button"
             onClick={handleOpenLanguage}
-            className="w-9 h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md"
+            className="w-8 h-8 xs:w-8.5 xs:h-8.5 sm:w-9 sm:h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md"
             style={{
               backgroundColor: 'rgba(24, 6, 14, 0.88)',
               borderRadius: '12px',
@@ -126,14 +126,14 @@ export const HudTop: React.FC<HudTopProps> = ({
             }}
             title="Language"
           >
-            <FlagIcon code={language} className="w-5 h-4 rounded-sm shadow-sm" />
+            <FlagIcon code={language} className="w-4.5 h-3.5 xs:w-5 xs:h-4 rounded-sm shadow-sm" />
           </button>
 
           {/* Settings Button */}
           <button
             type="button"
             onClick={handleOpenSettings}
-            className="w-9 h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md group"
+            className="w-8 h-8 xs:w-8.5 xs:h-8.5 sm:w-9 sm:h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md group"
             style={{
               backgroundColor: 'rgba(24, 6, 14, 0.88)',
               borderRadius: '12px',
@@ -142,7 +142,7 @@ export const HudTop: React.FC<HudTopProps> = ({
             }}
             title="Settings"
           >
-            <Settings className="w-4 h-4 text-slate-300 group-hover:rotate-45 group-hover:text-red-400 transition-all duration-200" />
+            <Settings className="w-3.5 h-3.5 xs:w-4 xs:h-4 text-slate-300 group-hover:rotate-45 group-hover:text-red-400 transition-all duration-200" />
           </button>
         </div>
       </header>

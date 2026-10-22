@@ -63,8 +63,8 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md select-none animate-in fade-in duration-200">
-      <div className="w-full max-w-sm bg-gradient-to-b from-[#130616] via-[#0b030e] to-[#050106] border border-red-500/40 rounded-3xl p-6 shadow-[0_0_60px_rgba(239,68,68,0.35)] relative overflow-hidden text-center flex flex-col items-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 xs:p-4 bg-black/85 backdrop-blur-md select-none animate-in fade-in duration-200">
+      <div className="w-full max-w-sm max-h-[92dvh] overflow-y-auto scrollbar-none bg-gradient-to-b from-[#130616] via-[#0b030e] to-[#050106] border border-red-500/40 rounded-3xl p-4 xs:p-6 shadow-[0_0_60px_rgba(239,68,68,0.35)] relative overflow-hidden text-center flex flex-col items-center">
         {/* Glow halo */}
         <div className="absolute -top-16 -left-16 w-36 h-36 bg-red-600/25 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-16 -right-16 w-36 h-36 bg-amber-500/20 rounded-full blur-3xl pointer-events-none" />

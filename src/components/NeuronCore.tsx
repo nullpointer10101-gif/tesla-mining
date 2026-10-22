@@ -25,14 +25,14 @@ export const NeuronCore: React.FC<NeuronCoreProps> = ({ onMineTap }) => {
     >
       {/* 1. Ambient Tesla Red Cosmic Halo behind Robot Miner */}
       <div
-        className="absolute w-[280px] h-[280px] sm:w-[340px] sm:h-[340px] rounded-full opacity-65 blur-[45px] pointer-events-none"
+        className="absolute w-[220px] h-[220px] xs:w-[260px] xs:h-[260px] sm:w-[320px] sm:h-[320px] rounded-full opacity-65 blur-[35px] xs:blur-[45px] pointer-events-none"
         style={{
           background: 'radial-gradient(circle, rgba(239, 68, 68, 0.75) 0%, rgba(185, 28, 28, 0.35) 45%, transparent 75%)',
         }}
       />
 
       {/* 2. Hero-sized Responsive Tesla Optimus Robot Miner Graphic */}
-      <div className="relative w-full max-w-[300px] sm:max-w-[360px] aspect-[1024/936] max-h-[42vh] flex items-center justify-center cursor-pointer active:scale-95 transition-transform duration-150">
+      <div className="relative w-full max-w-[240px] xs:max-w-[280px] sm:max-w-[340px] aspect-[1024/936] max-h-[26vh] xs:max-h-[30vh] sm:max-h-[38vh] flex items-center justify-center cursor-pointer active:scale-95 transition-transform duration-150">
         <img
           src={teslaRobotMinerImg}
           alt="Tesla Robot Miner"

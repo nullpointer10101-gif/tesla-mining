@@ -177,7 +177,7 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#060207] flex items-center justify-center p-0 sm:p-4 overflow-hidden relative">
+    <div className="min-h-[100dvh] w-full bg-[#060207] flex items-center justify-center p-0 sm:p-2 md:p-4 overflow-hidden relative">
       {/* Full Screen Desktop Atmospheric Backdrop */}
       <div
         className="hidden sm:block absolute inset-0 bg-cover bg-center filter brightness-[0.3] blur-md scale-105 pointer-events-none"
@@ -185,8 +185,8 @@ export const App: React.FC = () => {
       />
       <div className="hidden sm:block absolute inset-0 bg-[#060207]/80 pointer-events-none" />
 
-      {/* The Telegram Mini App Container */}
-      <div className="w-full max-w-[430px] h-[100dvh] sm:h-[880px] max-h-[100dvh] sm:max-h-[920px] bg-[#09030c] text-white flex flex-col overflow-hidden select-none relative shadow-[0_0_80px_rgba(239,68,68,0.3)] sm:rounded-[36px] sm:border sm:border-red-500/30">
+      {/* The Telegram Mini App Container - Perfectly responsive on small phones, tablets, and desktops */}
+      <div className="w-full max-w-full sm:max-w-[440px] md:max-w-[460px] h-[100dvh] sm:h-[min(880px,calc(100dvh-1rem))] md:h-[min(900px,calc(100dvh-2rem))] max-h-[100dvh] sm:max-h-[min(920px,calc(100dvh-1rem))] bg-[#09030c] text-white flex flex-col overflow-hidden select-none relative shadow-[0_0_80px_rgba(239,68,68,0.3)] sm:rounded-[32px] md:rounded-[36px] sm:border sm:border-red-500/30">
         <Toaster
           position="top-center"
           toastOptions={{
@@ -217,7 +217,7 @@ export const App: React.FC = () => {
         {/* 1. Global Static 3D Cyber Tunnel Background */}
         <GlobalGameBackground />
 
-        {/* 2. Top HUD - Safe-area aware, 12px padding */}
+        {/* 2. Top HUD - Safe-area aware, responsive padding */}
         <HudTop
           usdBalance={usdBalance}
           onOpenDeposit={() => handleTabChange('payout')}
@@ -255,9 +255,9 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* 3. Main View Port - Fills space without scroll on AI, scrollable on forms with smooth momentum & safe bottom padding */}
+        {/* 3. Main View Port - Adapts dynamically: seamless single-screen on standard screens, smooth scrolling on compact devices */}
         <main className={`flex-1 min-h-0 w-full flex flex-col relative z-10 overscroll-contain ${
-          currentTab === 'ai' ? 'overflow-hidden px-0 py-0' : 'overflow-y-auto px-3 py-1.5 pb-24 scroll-smooth'
+          currentTab === 'ai' ? 'overflow-y-auto sm:overflow-hidden px-0 py-0 scrollbar-none' : 'overflow-y-auto px-2 xs:px-3 sm:px-3.5 py-1.5 pb-24 sm:pb-28 scroll-smooth'
         }`}>
           {currentTab === 'upgrade' && (
             <UpgradePage

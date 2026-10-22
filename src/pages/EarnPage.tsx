@@ -73,14 +73,14 @@ export const EarnPage: React.FC = () => {
   const currentLevelList = referralData.levels[activeLevel] || [];
 
   return (
-    <div className="w-full max-w-sm mx-auto px-1 py-1 flex flex-col items-center select-none">
+    <div className="w-full max-w-sm sm:max-w-md mx-auto px-0.5 xs:px-1 py-1 flex flex-col items-center select-none">
       {/* 1. Header Title */}
       <h1 className="text-xl font-extrabold text-white text-center mb-3.5 tracking-wide drop-shadow-sm font-sans">
         {t.navEarn || 'Earn'}
       </h1>
 
       {/* 2. Subtab Segmented Switcher */}
-      <div className="w-full max-w-sm flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner">
+      <div className="w-full max-w-sm sm:max-w-md flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner">
         <button
           onClick={() => handleSwitchTab('invite')}
           className={`flex-1 py-2 rounded-xl font-black text-xs tracking-wide transition-all cursor-pointer ${
@@ -104,7 +104,7 @@ export const EarnPage: React.FC = () => {
       </div>
 
       {activeSubTab === 'invite' ? (
-        <div className="w-full max-w-sm space-y-3.5">
+        <div className="w-full max-w-sm sm:max-w-md space-y-3.5">
           {/* Card: Personal Referral Link */}
           <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-3xl p-4 shadow-2xl">
             <label className="block text-slate-300 font-extrabold text-xs mb-2">
@@ -144,12 +144,12 @@ export const EarnPage: React.FC = () => {
             </h3>
 
             {/* Level Selector Pills (15%, 7%, 2% from target bot screenshot) */}
-            <div className="flex items-center gap-1.5 bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c]">
+            <div className="flex items-center gap-1 xs:gap-1.5 bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c]">
               {([1, 2, 3] as const).map((lvl) => (
                 <button
                   key={lvl}
                   onClick={() => handleSwitchLevel(lvl)}
-                  className={`flex-1 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                  className={`flex-1 py-1.5 px-0.5 xs:px-1 rounded-xl text-[10px] xs:text-xs font-black transition-all cursor-pointer truncate ${
                     activeLevel === lvl
                       ? 'bg-[#141d33] text-white shadow-sm border border-[#232f52]'
                       : 'text-slate-400 hover:text-white'
@@ -197,7 +197,7 @@ export const EarnPage: React.FC = () => {
         </div>
       ) : (
         /* Bonuses Subtab (1:1 with Target Bot Reference Screenshot) */
-        <div className="w-full max-w-sm space-y-3 pb-3">
+        <div className="w-full max-w-sm sm:max-w-md space-y-3 pb-3">
           <h2 className="text-[#38bdf8] font-extrabold text-[15px] tracking-wide text-left mb-1">
             Earn Rewards for Inviting Friends!
           </h2>

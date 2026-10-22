@@ -61,8 +61,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
   return (
     <nav
-      className="shrink-0 z-50 relative bg-[#0c040e]/95 backdrop-blur-md border-t border-red-500/20 px-2 py-1 select-none"
-      style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0.5rem))' }}
+      className="shrink-0 z-50 relative bg-[#0c040e]/95 backdrop-blur-md border-t border-red-500/20 px-1 xs:px-2 py-0.5 xs:py-1 select-none"
+      style={{ paddingBottom: 'max(0.4rem, env(safe-area-inset-bottom, 0.4rem))' }}
     >
       <div className="w-full flex items-center justify-around">
         {tabs.map((tab) => {
@@ -72,7 +72,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               key={tab.id}
               type="button"
               onClick={() => onChangeTab(tab.id)}
-              className="relative flex-1 flex flex-col items-center justify-center py-1.5 px-1 min-h-[50px] rounded-xl transition-all cursor-pointer group active:scale-90"
+              className="relative flex-1 flex flex-col items-center justify-center py-1 xs:py-1.5 px-0.5 xs:px-1 min-h-[46px] xs:min-h-[50px] rounded-xl transition-all cursor-pointer group active:scale-90"
               style={{ WebkitTapHighlightColor: 'transparent' }}
             >
               {/* Framer Motion Active Tab Pill Highlight */}
@@ -84,10 +84,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 />
               )}
 
-              <div className="relative z-10 flex flex-col items-center gap-0.5">
+              <div className="relative z-10 flex flex-col items-center gap-0.5 max-w-full">
                 {tab.icon(isActive)}
                 <span
-                  className={`text-[10px] font-cyber tracking-wider uppercase transition-colors ${
+                  className={`text-[9px] xs:text-[10px] truncate max-w-full font-cyber tracking-normal xs:tracking-wider uppercase transition-colors ${
                     isActive
                       ? 'text-white drop-shadow-[0_0_8px_rgba(239,68,68,0.6)] font-extrabold'
                       : 'text-slate-400 group-hover:text-slate-300 font-bold'

@@ -71,14 +71,14 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
   };
 
   return (
-    <div className="w-full max-w-sm mx-auto px-1 py-1 flex flex-col items-center select-none">
+    <div className="w-full max-w-sm sm:max-w-md mx-auto px-0.5 xs:px-1 py-1 flex flex-col items-center select-none">
       {/* 1. Header Title */}
       <h1 className="text-xl font-extrabold text-white text-center mb-3.5 tracking-wide drop-shadow-sm font-sans">
         {t.powerStore || 'Power Store'}
       </h1>
 
       {/* 2. Main Glass Card */}
-      <div className="w-full max-w-sm bg-[#090e1d]/95 border border-[#16213c] rounded-3xl p-4 shadow-2xl relative overflow-hidden backdrop-blur-md">
+      <div className="w-full max-w-sm sm:max-w-md bg-[#090e1d]/95 border border-[#16213c] rounded-3xl p-4 shadow-2xl relative overflow-hidden backdrop-blur-md">
         {/* Subtle Ambient Top Glow */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-40 h-10 bg-cyan-500/10 blur-xl pointer-events-none" />
 
@@ -185,7 +185,7 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
       </div>
 
       {/* Deposit Top-up Card Banner */}
-      <div className="w-full max-w-sm mt-3 bg-[#090e1d]/90 border border-[#16213c] rounded-2xl p-3 flex items-center justify-between shadow-lg">
+      <div className="w-full max-w-sm sm:max-w-md mt-3 bg-[#090e1d]/90 border border-[#16213c] rounded-2xl p-3 flex items-center justify-between shadow-lg">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0">
             <CreditCard className="w-4 h-4" />
