@@ -21,7 +21,7 @@ import {
   recordBroadcastHistory,
   executeGlobalAirdrop,
 } from './db.js';
-import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, broadcastTelegramMessage, sendChannelPost, sendReferralJoinNotification } from './bot.js';
+import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, broadcastTelegramMessage, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate } from './bot.js';
 import {
   startDepositWatcher,
   getDepositWatcherStatus,
@@ -54,6 +54,22 @@ app.get('/api/system/status', (req, res) => {
     announcement: db.announcement || { active: false, message: '', type: 'info', link: '' },
     timestamp: Date.now(),
   });
+});
+
+// 1c. Telegram Webhook Endpoint (Instantly processes updates & wakes Render on user interactions)
+app.post('/api/telegram-webhook', async (req, res) => {
+  try {
+    const update = req.body;
+    if (update) {
+      handleTelegramUpdate(update).catch(err => {
+        console.error('[Telegram Webhook] Async error:', err.message);
+      });
+    }
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    console.error('[Telegram Webhook] Error:', err.message);
+    return res.status(200).json({ ok: true });
+  }
 });
 
 // 2. User info endpoint
@@ -2110,5 +2126,17 @@ app.listen(PORT, () => {
       }
     }
   }, 20000);
+
+  // Keep-Alive Self-Ping: Prevents Render free tier from spinning down
+  setInterval(async () => {
+    try {
+      const pingUrl = process.env.RENDER_EXTERNAL_URL 
+        ? `${process.env.RENDER_EXTERNAL_URL}/api/system/status`
+        : 'https://tesla-mining.onrender.com/api/system/status';
+      await fetch(pingUrl).catch(() => {});
+    } catch (e) {
+      // background pinger non-blocking
+    }
+  }, 10 * 60 * 1000); // Ping every 10 minutes
 });
 

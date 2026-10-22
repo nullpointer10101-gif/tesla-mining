@@ -230,6 +230,9 @@ async function handleMessage(msg) {
   const chatId = msg.chat?.id;
   if (!chatId) return;
 
+  // Only handle private 1-on-1 direct messages to the bot (ignore channel / group events)
+  if (msg.chat?.type && msg.chat.type !== 'private') return;
+
   const text = (msg.text || '').trim();
   const fromUser = msg.from;
 
@@ -338,6 +341,17 @@ Tap below to open the mining app:`,
   await sendWelcome(chatId, fromUser, null);
 }
 
+export async function handleTelegramUpdate(update) {
+  if (!update) return;
+  try {
+    if (update.message) {
+      await handleMessage(update.message);
+    }
+  } catch (err) {
+    console.error('[Telegram Bot] Error handling update:', err.message);
+  }
+}
+
 // Long polling engine
 let isPolling = false;
 let lastUpdateId = 0;
@@ -381,8 +395,15 @@ export async function startBot() {
   const pollLoop = async () => {
     while (isPolling) {
       try {
-        const url = `https://api.telegram.org/bot${BOT_CONFIG.token}/getUpdates?offset=${lastUpdateId + 1}&timeout=20`;
-        const res = await fetch(url);
+        const res = await fetch(`https://api.telegram.org/bot${BOT_CONFIG.token}/getUpdates`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            offset: lastUpdateId + 1,
+            timeout: 20,
+            allowed_updates: ['message'],
+          }),
+        });
         const data = await res.json();
 
         if (data.ok && Array.isArray(data.result)) {
@@ -394,7 +415,8 @@ export async function startBot() {
           }
         } else if (!data.ok) {
           console.warn('[Telegram Bot] getUpdates warning:', data.description);
-          await new Promise(r => setTimeout(r, 4000));
+          const backoff = data.error_code === 409 ? 15000 : 4000;
+          await new Promise(r => setTimeout(r, backoff));
         }
       } catch (err) {
         // Sleep on network drop then continue
