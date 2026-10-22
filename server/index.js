@@ -129,7 +129,7 @@ app.get('/api/user/:telegramId', (req, res) => {
       count: adStats.count || 0,
       maxDaily: 20,
       remaining: Math.max(0, 20 - (adStats.count || 0)),
-      rewardPower: 500,
+      rewardPower: 25,
     },
   });
 });
@@ -649,7 +649,7 @@ app.post('/api/tasks/claim', (req, res) => {
   });
 });
 
-// 12.3 Watch Daily Ad & Earn Power (+500 Power, 20 Ads per day per user)
+// 12.3 Watch Daily Ad & Earn Power (+25 Power each, 20 Ads = 500 Power total per day)
 app.post('/api/tasks/watch-ad', (req, res) => {
   const { telegramId } = req.body;
   if (!telegramId) {
@@ -664,7 +664,7 @@ app.post('/api/tasks/watch-ad', (req, res) => {
   const adStats = getDailyAdStats(user);
 
   const MAX_DAILY = 20;
-  const REWARD_POWER = 500;
+  const REWARD_POWER = 25; // 20 ads * 25 = 500 Power total per day
 
   // Check 20 daily cap
   if (adStats.count >= MAX_DAILY) {

@@ -56,7 +56,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     }
   };
 
-  // Daily Ads state (20 ads / day per user, +500 Power reward each)
+  // Daily Ads state (20 ads / day per user, +25 Power each = +500 Power total daily)
   const [dailyAds, setDailyAds] = useState<{
     count: number;
     maxDaily: number;
@@ -66,7 +66,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     count: 0,
     maxDaily: 20,
     remaining: 20,
-    rewardPower: 500,
+    rewardPower: 25,
   });
   const [adLoading, setAdLoading] = useState(false);
   const [adPlaying, setAdPlaying] = useState(false);
@@ -146,7 +146,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           count: user.dailyAds.count || 0,
           maxDaily: user.dailyAds.maxDaily || 20,
           remaining: typeof user.dailyAds.remaining === 'number' ? user.dailyAds.remaining : Math.max(0, 20 - (user.dailyAds.count || 0)),
-          rewardPower: user.dailyAds.rewardPower || 500,
+          rewardPower: user.dailyAds.rewardPower || 25,
         });
       }
     }).catch(() => {});
@@ -304,9 +304,9 @@ export const TasksPage: React.FC<TasksPageProps> = ({
               count: res.count,
               maxDaily: res.maxDaily || 20,
               remaining: res.remaining,
-              rewardPower: res.rewardPower || 500,
+              rewardPower: res.rewardPower || 25,
             });
-            toast.success(`🎉 +${res.rewardPower || 500} Power claimed! (${res.count}/20 today)`, {
+            toast.success(`🎉 +${res.rewardPower || 25} Power claimed! (${res.count}/20 today)`, {
               duration: 4500,
               icon: '⚡',
             });
@@ -491,7 +491,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                   </div>
                   <p className="text-slate-400 text-xs mt-0.5 flex items-center gap-1 font-bold">
                     <Zap className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
-                    <span className="text-yellow-400 font-extrabold font-cyber">+{dailyAds.rewardPower} Power</span> per ad watched
+                    <span className="text-yellow-400 font-extrabold font-cyber">+{dailyAds.rewardPower} Power</span> per ad • 500 Power daily max
                   </p>
                 </div>
               </div>
