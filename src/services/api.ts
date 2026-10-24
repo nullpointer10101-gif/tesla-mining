@@ -250,6 +250,16 @@ export const adminApi = {
     return res.data;
   },
 
+  deleteDeposit: async (id: string, rollbackUser: boolean = true) => {
+    const res = await axios.delete(`${API_BASE}/admin/deposits/${encodeURIComponent(id)}?rollbackUser=${rollbackUser}`, getAdminHeaders());
+    return res.data;
+  },
+
+  clearAllDeposits: async () => {
+    const res = await axios.post(`${API_BASE}/admin/deposits/clear-all`, {}, getAdminHeaders());
+    return res.data;
+  },
+
   getAutoDepositStatus: async () => {
     const res = await axios.get(`${API_BASE}/admin/auto-deposit/status`, getAdminHeaders());
     return res.data;

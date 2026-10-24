@@ -592,6 +592,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     }
   };
 
+  const handleDeleteDeposit = async (id: string) => {
+    if (!window.confirm("Are you sure you want to void/delete this deposit and roll back the miner's balance and hashrate?")) return;
+    try {
+      await adminApi.deleteDeposit(id, true);
+      toast.success('Deposit voided & balance/power rolled back!');
+      loadDeposits();
+      loadOverview();
+      loadUsers();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error || 'Failed to void deposit');
+    }
+  };
+
   const handlePayoutActionSubmit = async (data: any) => {
     try {
       await adminApi.actionPayout(data);
@@ -1399,9 +1412,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                           </td>
 
                           <td className="py-3.5 px-4 text-right">
-                            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-black border border-emerald-500/30">
-                              ✓ VERIFIED
-                            </span>
+                            <div className="flex items-center justify-end gap-1.5">
+                              <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-black border border-emerald-500/30">
+                                ✓ VERIFIED
+                              </span>
+                              <button
+                                onClick={() => handleDeleteDeposit(d.id)}
+                                title="Void deposit record & revert user power/balance"
+                                className="px-2 py-0.5 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-[10px] font-bold cursor-pointer transition-colors"
+                              >
+                                Void / Delete
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))

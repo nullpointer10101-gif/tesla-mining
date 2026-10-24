@@ -15,6 +15,35 @@ export const watcherState = {
   recentLogs: [],
 };
 
+// Real-time TON / GRAM USD market rate with 5-minute cache
+let cachedTonPrice = 1.25;
+let lastTonPriceFetch = 0;
+
+export async function getLiveTonPrice() {
+  const now = Date.now();
+  if (now - lastTonPriceFetch < 5 * 60 * 1000 && cachedTonPrice > 0) {
+    return cachedTonPrice;
+  }
+  try {
+    const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd', {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const price = data?.['the-open-network']?.usd;
+      if (price && typeof price === 'number' && price > 0) {
+        cachedTonPrice = Number(price.toFixed(4));
+        lastTonPriceFetch = now;
+        return cachedTonPrice;
+      }
+    }
+  } catch (err) {
+    // Keep cached price on network failure
+  }
+  return cachedTonPrice;
+}
+
 // Active user deposit intents (zero hash, zero memo needed)
 export const activeDepositIntents = [];
 
@@ -240,6 +269,11 @@ async function scanTonTransactions() {
         comment = inMsg.decoded_body.text.trim();
       }
 
+      // CRITICAL: Ignore channel promotions and task payments (e.g. PROMOTE_123456, TASK_xxx)
+      if (comment.toUpperCase().startsWith('PROMOTE_') || comment.toUpperCase().startsWith('TASK_')) {
+        continue;
+      }
+
       // Match telegramId in comment or active deposit intent
       let matchedUserId = null;
       if (comment) {
@@ -251,7 +285,7 @@ async function scanTonTransactions() {
         }
       }
 
-      const usdRate = 5.50;
+      const usdRate = await getLiveTonPrice();
       const amountUsd = Number((tonAmount * usdRate).toFixed(2));
 
       // If user provided no memo/comment, auto-match from active deposit session!
@@ -514,6 +548,10 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     if (!check.valid && !cleanTx.startsWith('0xsim_')) {
       logWatcher(`TRON check notice: ${check.reason}`);
     }
+  } else if (networkId === 'GRAM' || networkId === 'TON') {
+    if (cleanTx.toUpperCase().startsWith('PROMOTE_') || cleanTx.toUpperCase().startsWith('TASK_')) {
+      throw new Error('This transaction is for a channel promotion task, not a mining deposit.');
+    }
   }
 
   return await creditUserDeposit({
@@ -561,12 +599,21 @@ export async function verifyDepositOnDemand({ telegramId, networkId, amountUsd, 
               const hash = tx.transaction_id?.hash;
               if (!hash) continue;
 
+              let comment = '';
+              if (inMsg.message) comment = inMsg.message.trim();
+              else if (inMsg.decoded_body?.text) comment = inMsg.decoded_body.text.trim();
+
+              if (comment.toUpperCase().startsWith('PROMOTE_') || comment.toUpperCase().startsWith('TASK_')) {
+                continue;
+              }
+
               const alreadyCredited = db.deposits.some(d => d.txHash && d.txHash.toLowerCase() === hash.toLowerCase());
               if (alreadyCredited) continue;
 
               const nanoTons = parseFloat(inMsg.value || 0);
               const tonVal = nanoTons / 1e9;
-              const usdVal = Number((tonVal * 5.50).toFixed(2));
+              const usdRate = await getLiveTonPrice();
+              const usdVal = Number((tonVal * usdRate).toFixed(2));
               if (usdVal >= AILAB_MATH.MIN_DEPOSIT_USD) {
                 detected = {
                   txHash: hash,

@@ -1448,7 +1448,7 @@ app.delete('/api/admin/users/:telegramId', requireAdminAuth, (req, res) => {
 
 // 15.7 Create / Update Test User
 app.post('/api/admin/users/create', requireAdminAuth, (req, res) => {
-  const { telegramId, username, fullName, usdBalance, power, tokens } = req.body;
+  const { telegramId, username, fullName, usdBalance, power, tokens, totalDepositedUsd } = req.body;
   if (!telegramId) return res.status(400).json({ error: 'telegramId is required' });
   const user = getUser(telegramId);
   if (username) user.username = username;
@@ -1456,6 +1456,7 @@ app.post('/api/admin/users/create', requireAdminAuth, (req, res) => {
   if (!isNaN(parseFloat(usdBalance))) user.usdBalance = parseFloat(usdBalance);
   if (!isNaN(parseInt(power))) user.power = parseInt(power);
   if (!isNaN(parseFloat(tokens))) user.tokens = parseFloat(tokens);
+  if (!isNaN(parseFloat(totalDepositedUsd))) user.totalDepositedUsd = parseFloat(totalDepositedUsd);
   saveDb(user);
   addAuditLog('USER_CREATE', `Created/Updated test user ${telegramId}`, 'SuperAdmin');
   res.json({ success: true, user });
@@ -1477,6 +1478,41 @@ app.get('/api/admin/deposits', requireAdminAuth, (req, res) => {
   }
   list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   res.json(list);
+});
+
+// Delete / Void Deposit Record (with optional user rollback)
+app.delete('/api/admin/deposits/:id', requireAdminAuth, (req, res) => {
+  const { id } = req.params;
+  const { rollbackUser } = req.query;
+  const index = (db.deposits || []).findIndex(
+    d => d.id === id || (d.txHash && d.txHash.toLowerCase() === id.toLowerCase())
+  );
+  if (index === -1) {
+    return res.status(404).json({ error: 'Deposit record not found' });
+  }
+  const [removed] = db.deposits.splice(index, 1);
+  if (rollbackUser === 'true' && removed) {
+    const user = db.users[removed.telegramId];
+    if (user) {
+      user.usdBalance = Math.max(0, Number(((user.usdBalance || 0) - (removed.amountUsd || 0)).toFixed(4)));
+      user.totalDepositedUsd = Math.max(0, Number(((user.totalDepositedUsd || 0) - (removed.amountUsd || 0)).toFixed(4)));
+      user.power = Math.max(100, (user.power || 100) - (removed.powerGained || Math.floor((removed.amountUsd || 0) * 10000)));
+      saveDb(user);
+    }
+  } else {
+    saveDb();
+  }
+  addAuditLog('DEPOSIT_DELETE', `Deleted deposit ${removed.id} ($${removed.amountUsd} USD) for user ${removed.telegramId}`, 'SuperAdmin');
+  res.json({ success: true, message: `Deposit ${removed.id} removed`, removed });
+});
+
+// Clear All Deposits
+app.post('/api/admin/deposits/clear-all', requireAdminAuth, (req, res) => {
+  const count = (db.deposits || []).length;
+  db.deposits = [];
+  saveDb();
+  addAuditLog('DEPOSITS_CLEAR', `Cleared all ${count} deposit ledger records`, 'SuperAdmin');
+  res.json({ success: true, message: `Cleared ${count} deposits` });
 });
 
 // 15.9 Manual Deposit Injection
