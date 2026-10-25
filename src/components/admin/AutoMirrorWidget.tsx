@@ -177,7 +177,7 @@ export const AutoMirrorWidget: React.FC = () => {
                 Payouts Channel Auto-Mirror (Live Telegram Proofs)
               </h3>
               <p className="text-[11px] text-zinc-400 mt-0.5">
-                Scrapes real on-chain transaction hashes from external payout channels and instantly converts them into authentic HashBee 24H mining payout proofs in your Telegram channel.
+                Scrapes real on-chain transaction hashes from external payout channels and instantly converts them into authentic Tesla Mining Farm payout proofs in your Telegram channel.
               </p>
             </div>
           </div>
@@ -229,13 +229,13 @@ export const AutoMirrorWidget: React.FC = () => {
 
           <div>
             <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
-              📢 TARGET HASHBEE CHANNEL
+              📢 TARGET PROOFS CHANNEL
             </label>
             <input
               type="text"
               value={targetChannel}
               onChange={(e) => setTargetChannel(e.target.value)}
-              placeholder="@HashBeePayouts or @TeslaMiningPayouts"
+              placeholder="@TeslaMiningPayouts"
               className="w-full bg-[#111A16] border border-emerald-700/50 rounded-lg px-3 py-2 text-white font-medium focus:outline-none focus:border-emerald-500"
             />
           </div>

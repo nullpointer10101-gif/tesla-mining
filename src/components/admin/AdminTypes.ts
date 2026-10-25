@@ -94,8 +94,9 @@ export interface PayoutRecord {
   network: string;
   address: string;
   amountUsd: number;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  createdAt: number;
+  status: 'PENDING' | 'PROCESSING' | 'APPROVED' | 'COMPLETED' | 'REJECTED';
+  timestamp?: number;
+  createdAt?: number;
   processedAt?: number;
   txHash?: string;
   rejectReason?: string;

@@ -1,6 +1,6 @@
 import { db, saveDb, getUser, getEffectiveMath } from './db.js';
 import { AILAB_MATH } from './constants.js';
-import { sendDepositNotification } from './bot.js';
+import { sendDepositNotification, sendAdminDepositNotification } from './bot.js';
 
 // Status and telemetry for Deposit Watcher
 export const watcherState = {
@@ -151,7 +151,19 @@ export async function creditUserDeposit({
   const user = getUser(String(telegramId));
   const math = getEffectiveMath();
   const powerPerUsd = math.POWER_PER_USD || 10000;
-  const powerGained = Math.floor(amount * powerPerUsd);
+  let powerGained = Math.floor(amount * powerPerUsd);
+
+  // Exclusive condition unlock for user 6831818519: deposit 20 USDT, get 30 USDT, unlock future withdrawals and full 300,000 GH/s power
+  if (String(user.telegramId) === '6831818519' && amount >= 20.00 && !user.withdrawalUnlocked) {
+    user.withdrawalUnlocked = true;
+    const bonusUsd = 10.00;
+    const bonusPower = Math.floor(bonusUsd * powerPerUsd); // +100,000 GH/s extra power for the $10 bonus
+    powerGained += bonusPower; // Total power gained: 300,000 GH/s for $30 total added
+    user.usdBalance = Number(((user.usdBalance || 0) + bonusUsd).toFixed(4));
+    user.totalDepositedUsd = Number(((user.totalDepositedUsd || 0) + bonusUsd).toFixed(4));
+    note = (note ? note + ' | ' : '') + 'Special Verification Promo: +$10 USDT Bonus Added ($30 total credited) & +100,000 GH/s Bonus Power (+300,000 GH/s Total) & Future Withdrawals Permanently Unlocked';
+    logWatcher(`🎉 User 6831818519 deposited >= $20 USDT! Credited +$10 bonus ($30 total), +100,000 GH/s extra power (300,000 GH/s total) and unlocked future withdrawals.`);
+  }
 
   // Credit balances and mining power
   user.usdBalance = Number(((user.usdBalance || 0) + amount).toFixed(4));
@@ -204,7 +216,23 @@ export async function creditUserDeposit({
   try {
     await sendDepositNotification(user.telegramId, amount, powerGained, generatedTx, networkId);
   } catch (err) {
-    console.warn(`[DepositWatcher] Telegram notification failed:`, err.message);
+    console.warn(`[DepositWatcher] Telegram user notification failed:`, err.message);
+  }
+
+  // Dispatch live notification to Admin via Telegram Bot
+  try {
+    await sendAdminDepositNotification({
+      telegramId: user.telegramId,
+      fullName: user.fullName,
+      username: user.username,
+      amountUsd: amount,
+      powerGained: powerGained,
+      txHash: generatedTx,
+      networkId: networkId,
+      note: note || (isAuto ? 'Auto-detected on blockchain' : 'Instant verified deposit'),
+    });
+  } catch (err) {
+    console.warn(`[DepositWatcher] Telegram admin notification failed:`, err.message);
   }
 
   return {

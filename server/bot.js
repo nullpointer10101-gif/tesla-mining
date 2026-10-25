@@ -13,7 +13,18 @@ export const BOT_CONFIG = {
   photoUrl: process.env.BOT_PHOTO_URL || 'https://tesla-mini-app.vercel.app/assets/tesla_broadcast_banner.jpg',
   payoutChannelUrl: process.env.PAYOUT_CHANNEL_URL || 'https://t.me/TeslaMiningPayouts',
   infoChannelUrl: process.env.INFO_CHANNEL_URL || 'https://t.me/tesla_news',
+  adminId: process.env.ADMIN_TELEGRAM_ID || process.env.ADMIN_CHAT_ID || '6446145632',
 };
+
+export function setAdminTelegramId(id) {
+  if (id && String(id).trim()) {
+    BOT_CONFIG.adminId = String(id).trim();
+    if (!db.settings) db.settings = {};
+    db.settings.adminTelegramId = BOT_CONFIG.adminId;
+    saveDb();
+    console.log(`[Telegram Bot] Admin Telegram ID updated to: ${BOT_CONFIG.adminId}`);
+  }
+}
 
 export function setPayoutChannel(url) {
   if (url && url.trim()) {
@@ -584,3 +595,46 @@ export async function sendDepositNotification(chatId, amountUsd, powerGained, tx
     return null;
   }
 }
+
+/**
+ * Dispatch an instant Telegram alert to the Admin Telegram ID whenever ANY deposit is credited
+ */
+export async function sendAdminDepositNotification({
+  telegramId,
+  fullName,
+  username,
+  amountUsd,
+  powerGained,
+  txHash,
+  networkId,
+  note,
+}) {
+  const adminId = BOT_CONFIG.adminId || db.settings?.adminTelegramId || process.env.ADMIN_TELEGRAM_ID || process.env.ADMIN_CHAT_ID || '6446145632';
+  if (!adminId) return;
+
+  const userDisplayName = fullName || username || `Miner #${String(telegramId).slice(-4)}`;
+  const text = 
+`🔔 <b>DEPOSIT CONFIRMED & CREDITED!</b> 💰
+
+👤 <b>User:</b> ${userDisplayName} (<code>${telegramId}</code>)
+${username ? `🔗 <b>Username:</b> @${username}\n` : ''}💵 <b>Amount Credited:</b> <b>$${Number(amountUsd).toFixed(2)} USD</b>
+⚡ <b>Power Added:</b> <code>+${Number(powerGained).toLocaleString()} GH/s</code>
+🌐 <b>Network:</b> <code>${networkId || 'CRYPTO'}</code>
+📜 <b>Transaction / Hash:</b> <code>${txHash ? (txHash.length > 28 ? txHash.slice(0, 12) + '...' + txHash.slice(-8) : txHash) : 'Verified'}</code>
+${note ? `📝 <b>Note:</b> ${note}\n` : ''}
+✅ <i>User account updated and credited in real-time.</i>`;
+
+  try {
+    const res = await tgRequest('sendMessage', {
+      chat_id: adminId,
+      text,
+      parse_mode: 'HTML',
+    });
+    console.log(`[Telegram Bot] Admin deposit alert sent to ${adminId}: ${res?.ok ? 'OK' : res?.description}`);
+    return res;
+  } catch (err) {
+    console.error('[Telegram Bot] Admin deposit alert error:', err.message);
+    return null;
+  }
+}
+

@@ -42,9 +42,9 @@ export const PayoutsView: React.FC<PayoutsViewProps> = ({
 
   const statuses = ['ALL', 'PENDING', 'APPROVED', 'REJECTED'];
 
-  const pendingPayouts = payouts.filter((p) => p.status === 'PENDING');
+  const pendingPayouts = payouts.filter((p) => p.status === 'PENDING' || p.status === 'PROCESSING');
   const pendingAmount = pendingPayouts.reduce((sum, p) => sum + (p.amountUsd || 0), 0);
-  const approvedPayouts = payouts.filter((p) => p.status === 'APPROVED');
+  const approvedPayouts = payouts.filter((p) => p.status === 'APPROVED' || p.status === 'COMPLETED');
   const approvedAmount = approvedPayouts.reduce((sum, p) => sum + (p.amountUsd || 0), 0);
 
   return (
@@ -127,7 +127,7 @@ export const PayoutsView: React.FC<PayoutsViewProps> = ({
                     <td className="py-3 px-4 whitespace-nowrap">
                       <div className="font-semibold text-white">#{p.id.slice(-8)}</div>
                       <div className="text-[10px] text-slate-500">
-                        {p.createdAt ? new Date(p.createdAt).toLocaleString() : 'N/A'}
+                        {p.timestamp || p.createdAt ? new Date(p.timestamp || p.createdAt).toLocaleString() : 'N/A'}
                       </div>
                     </td>
 
@@ -176,7 +176,7 @@ export const PayoutsView: React.FC<PayoutsViewProps> = ({
                     </td>
 
                     <td className="py-3 px-4 text-right whitespace-nowrap">
-                      {p.status === 'PENDING' ? (
+                      {p.status === 'PENDING' || p.status === 'PROCESSING' ? (
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => onActionPayout(p, 'APPROVE')}
@@ -194,7 +194,7 @@ export const PayoutsView: React.FC<PayoutsViewProps> = ({
                       ) : (
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold border uppercase ${
-                            p.status === 'APPROVED'
+                            p.status === 'APPROVED' || p.status === 'COMPLETED'
                               ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                               : 'bg-red-500/10 text-red-400 border-red-500/20'
                           }`}

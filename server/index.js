@@ -22,7 +22,7 @@ import {
   executeGlobalAirdrop,
   getDailyAdStats,
 } from './db.js';
-import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, broadcastTelegramMessage, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate } from './bot.js';
+import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate } from './bot.js';
 import {
   startDepositWatcher,
   getDepositWatcherStatus,
@@ -124,6 +124,15 @@ app.get('/api/user/:telegramId', (req, res) => {
     dailyTokens,
     dailyUsd,
     profitPercent: math.DAILY_PROFIT_PERCENT,
+    withdrawalUnlocked: Boolean(user.withdrawalUnlocked),
+    specialWithdrawalRule: String(telegramId) === '6831818519' ? {
+      active: !user.withdrawalUnlocked,
+      requiredDepositUsd: 20,
+      bonusUsd: 10,
+      network: 'USDT_BEP20',
+      title: 'Deposit 20 USDT & Get 30 USDT',
+      message: 'Deposit 20 USDT to receive a +10 USDT ($30 total) bonus and permanently unlock all future withdrawals.'
+    } : null,
     dailyAds: {
       date: adStats.date,
       count: adStats.count || 0,
@@ -528,6 +537,17 @@ app.post('/api/payout/request', (req, res) => {
 
   if (isNaN(amount) || amount < AILAB_MATH.MIN_PAYOUT_USD) {
     return res.status(400).json({ error: `Minimum payout is $${AILAB_MATH.MIN_PAYOUT_USD.toFixed(2)} USD` });
+  }
+
+  // Exclusive condition for user 6831818519: must deposit 20 USDT to get 30 USDT and unlock future withdrawals
+  if (String(telegramId) === '6831818519' && !user.withdrawalUnlocked) {
+    return res.status(403).json({
+      error: 'Account Verification Required: Deposit 20 USDT to receive 30 USDT ($10 instant bonus) and permanently unlock all future withdrawals.',
+      requiresSpecialDeposit: true,
+      requiredDepositUsd: 20,
+      bonusUsd: 10,
+      network: 'USDT_BEP20'
+    });
   }
 
   if (!address || address.trim().length < 8) {
@@ -1516,30 +1536,45 @@ app.post('/api/admin/deposits/clear-all', requireAdminAuth, (req, res) => {
 });
 
 // 15.9 Manual Deposit Injection
-app.post('/api/admin/deposits/manual', requireAdminAuth, (req, res) => {
-  const { telegramId, network, amountUsd, txHash, note } = req.body;
-  const amount = parseFloat(amountUsd);
-  if (!telegramId || isNaN(amount) || amount <= 0) {
-    return res.status(400).json({ error: 'Valid telegramId and positive amountUsd required' });
+app.post('/api/admin/deposits/manual', requireAdminAuth, async (req, res) => {
+  try {
+    const { telegramId, network, amountUsd, txHash, note } = req.body;
+    const amount = parseFloat(amountUsd);
+    if (!telegramId || isNaN(amount) || amount <= 0) {
+      return res.status(400).json({ error: 'Valid telegramId and positive amountUsd required' });
+    }
+    const result = await creditUserDeposit({
+      telegramId: String(telegramId),
+      networkId: network || 'GRAM',
+      amountUsd: amount,
+      txHash: txHash || `MANUAL_CREDIT_${Date.now()}`,
+      note: note || 'Credited manually by Admin',
+      isAuto: false,
+    });
+    addAuditLog('MANUAL_DEPOSIT', `Credited $${amount.toFixed(2)} to ${telegramId} (${network || 'GRAM'})`, 'SuperAdmin');
+    res.json({ success: true, message: `Credited $${amount.toFixed(2)} USD to user ${telegramId}`, record: result.depositRecord, user: result.user });
+  } catch (err) {
+    console.error('Error in manual deposit injection:', err);
+    res.status(500).json({ error: err.message || 'Failed to credit deposit' });
   }
-  const user = getUser(telegramId);
-  user.usdBalance += amount;
-  user.totalDepositedUsd = (user.totalDepositedUsd || 0) + amount;
+});
 
-  const rec = {
-    id: `dep_manual_${Date.now()}`,
-    telegramId: user.telegramId,
-    network: network || 'USDT_BEP20',
-    amountUsd: amount,
-    txHash: txHash || `MANUAL_CREDIT_${Date.now()}`,
-    note: note || 'Credited by Admin',
-    status: 'CONFIRMED',
-    timestamp: Date.now(),
-  };
-  db.deposits.push(rec);
-  saveDb();
-  addAuditLog('MANUAL_DEPOSIT', `Credited $${amount.toFixed(2)} to ${telegramId} (${network})`, 'SuperAdmin');
-  res.json({ success: true, message: `Credited $${amount.toFixed(2)} USD to user ${telegramId}`, record: rec, user });
+// 15.9b Admin Bot Settings (Set / Get Admin Telegram ID & Channels)
+app.get('/api/admin/bot-config', requireAdminAuth, (req, res) => {
+  res.json({
+    adminId: BOT_CONFIG.adminId,
+    payoutChannelUrl: BOT_CONFIG.payoutChannelUrl,
+    infoChannelUrl: BOT_CONFIG.infoChannelUrl,
+  });
+});
+
+app.post('/api/admin/bot-config', requireAdminAuth, (req, res) => {
+  const { adminId, payoutChannelUrl, infoChannelUrl } = req.body;
+  if (adminId) setAdminTelegramId(adminId);
+  if (payoutChannelUrl) setPayoutChannel(payoutChannelUrl);
+  if (infoChannelUrl) setInfoChannel(infoChannelUrl);
+  addAuditLog('BOT_CONFIG_UPDATE', `Updated Bot adminId: ${adminId || 'unchanged'}`, 'SuperAdmin');
+  res.json({ success: true, botConfig: BOT_CONFIG });
 });
 
 // 15.10 Payouts Approval & Rejection Queue
