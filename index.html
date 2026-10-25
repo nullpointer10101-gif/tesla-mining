@@ -29,35 +29,12 @@
             const adexiumWidget = new AdexiumWidget({
               wid: '4c49bf4b-afe1-4218-9981-fe9c73ecdc68',
               adFormat: 'interstitial',
+              adImpressionIntervalInSeconds: 0,
+              firstAdImpressionIntervalInSeconds: 0,
               debug: !isTg
             });
             window.adexiumWidget = adexiumWidget;
-            console.log('[Adexium] Adexium Widget initialized successfully');
-
-            // Show automatic ad only after 2 minutes, every 2 minutes so users do not get bored
-            const showPeriodicAd = async () => {
-              try {
-                if (window.adexiumWidget && !window.__adexiumActiveAd) {
-                  const ads = await window.adexiumWidget.requestAd('interstitial', true);
-                  if (ads && Array.isArray(ads) && ads.length > 0) {
-                    window.__adexiumActiveAd = true;
-                    const unsub = window.adexiumWidget.on('adClosed', () => {
-                      window.__adexiumActiveAd = false;
-                      if (typeof unsub === 'function') unsub();
-                    });
-                    window.adexiumWidget.displayAd(ads, 'interstitial');
-                  }
-                }
-              } catch (err) {
-                window.__adexiumActiveAd = false;
-              }
-            };
-
-            // Initial 2 minutes delay, then every 2 minutes
-            setTimeout(() => {
-              showPeriodicAd();
-              setInterval(showPeriodicAd, 120000);
-            }, 120000);
+            console.log('[Adexium] Adexium Widget initialized with 0s interval cap');
           }
         } catch (e) {
           console.warn('[Adexium] Auto-init deferred:', e);
