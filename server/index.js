@@ -139,6 +139,8 @@ app.get('/api/user/:telegramId', (req, res) => {
       maxDaily: 20,
       remaining: Math.max(0, 20 - (adStats.count || 0)),
       rewardPower: 25,
+      lastWatchedAt: adStats.lastWatchedAt || 0,
+      cooldownRemaining: Math.max(0, Math.ceil((30000 - (Date.now() - (adStats.lastWatchedAt || 0))) / 1000)),
     },
   });
 });
@@ -697,13 +699,15 @@ app.post('/api/tasks/watch-ad', (req, res) => {
     });
   }
 
-  // Minimum watch cooldown (interstitials take 15s; require at least 10s between completions to prevent spam/abuse)
+  // 30-second breakdown / cooldown between watching ads (allows ad networks to fill fresh inventory and prevents rate limiting)
+  const COOLDOWN_MS = 30000;
   const now = Date.now();
-  if (adStats.lastWatchedAt && (now - adStats.lastWatchedAt) < 10000) {
-    const waitSec = Math.ceil((10000 - (now - adStats.lastWatchedAt)) / 1000);
+  if (adStats.lastWatchedAt && (now - adStats.lastWatchedAt) < COOLDOWN_MS) {
+    const waitSec = Math.ceil((COOLDOWN_MS - (now - adStats.lastWatchedAt)) / 1000);
     return res.status(429).json({
       success: false,
-      error: `Please watch the ad completely. Try again in ${waitSec}s.`,
+      cooldownRemaining: waitSec,
+      error: `Ad cooldown active. Please wait ${waitSec}s before watching the next ad.`,
     });
   }
 
@@ -726,6 +730,8 @@ app.post('/api/tasks/watch-ad', (req, res) => {
     remaining: Math.max(0, MAX_DAILY - adStats.count),
     rewardPower: REWARD_POWER,
     newPower: user.power,
+    lastWatchedAt: now,
+    cooldownRemaining: 30,
     message: `+${REWARD_POWER} Power awarded! (${adStats.count}/${MAX_DAILY} today)`,
   });
 });

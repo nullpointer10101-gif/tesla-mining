@@ -72,6 +72,16 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   const [adLoading, setAdLoading] = useState(false);
   const [adPlaying, setAdPlaying] = useState(false);
   const [timeUntilReset, setTimeUntilReset] = useState<string>('');
+  const [cooldownRemaining, setCooldownRemaining] = useState<number>(0);
+
+  // Live countdown for 30s breakdown / cooldown between watching ads
+  useEffect(() => {
+    if (cooldownRemaining <= 0) return;
+    const timer = setInterval(() => {
+      setCooldownRemaining((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldownRemaining]);
 
   const [realReferralCount, setRealReferralCount] = useState<number>(0);
 
@@ -149,6 +159,17 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           remaining: typeof user.dailyAds.remaining === 'number' ? user.dailyAds.remaining : Math.max(0, 20 - (user.dailyAds.count || 0)),
           rewardPower: user.dailyAds.rewardPower || 25,
         });
+
+        // Calculate remaining 30-second cooldown
+        const lastWatched = user.dailyAds.lastWatchedAt || 0;
+        const localLast = typeof window !== 'undefined' ? parseInt(localStorage.getItem(`tesla_last_ad_watched_${uid}`) || '0', 10) : 0;
+        const mostRecent = Math.max(lastWatched, localLast);
+        if (mostRecent > 0) {
+          const elapsed = Date.now() - mostRecent;
+          if (elapsed < 30000) {
+            setCooldownRemaining(Math.ceil((30000 - elapsed) / 1000));
+          }
+        }
       }
     }).catch(() => {});
   }, []);
@@ -242,6 +263,10 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       toast.error(`Daily limit reached! You have completed all ${dailyAds.maxDaily} ads today. Resets at 00:00 UTC.`, { icon: '🛑' });
       return;
     }
+    if (cooldownRemaining > 0) {
+      toast.error(`Ad cooldown active. Please wait ${cooldownRemaining}s before watching the next ad.`, { icon: '⏳' });
+      return;
+    }
     if (adLoading || adPlaying) return;
 
     triggerHaptic('medium');
@@ -307,6 +332,11 @@ export const TasksPage: React.FC<TasksPageProps> = ({
               remaining: res.remaining,
               rewardPower: res.rewardPower || 25,
             });
+            setCooldownRemaining(30);
+            if (typeof window !== 'undefined') {
+              const uid = getActiveTelegramId();
+              localStorage.setItem(`tesla_last_ad_watched_${uid}`, Date.now().toString());
+            }
             toast.success(`🎉 +${res.rewardPower || 25} Power claimed! (${res.count}/20 today)`, {
               duration: 4500,
               icon: '⚡',
@@ -316,6 +346,10 @@ export const TasksPage: React.FC<TasksPageProps> = ({
             toast.error(res?.error || 'Failed to claim ad reward. Please try again.');
           }
         } catch (err: any) {
+          if (err.response?.status === 429) {
+            const wait = err.response.data?.cooldownRemaining || 30;
+            setCooldownRemaining(wait);
+          }
           const errMsg = err.response?.data?.error || 'Ad verification error. Please try again.';
           toast.error(errMsg);
         }
@@ -579,6 +613,17 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                 >
                   <Clock className="w-4 h-4 text-yellow-300 animate-spin" />
                   <span>Watching Ad... (Watch full 15s to claim reward)</span>
+                </button>
+              ) : cooldownRemaining > 0 ? (
+                <button
+                  disabled
+                  className="w-full py-3.5 px-4 rounded-2xl bg-[#141b2d] border border-amber-500/40 text-amber-300 font-extrabold text-xs flex items-center justify-center gap-2.5 cursor-not-allowed shadow-inner transition-all select-none"
+                >
+                  <Clock className="w-4 h-4 text-amber-400 animate-spin" />
+                  <span>Next Ad Available in <strong className="font-mono text-white text-sm">{cooldownRemaining}s</strong></span>
+                  <span className="text-[10px] bg-amber-500/20 px-2 py-0.5 rounded-full border border-amber-400/30 text-amber-200 font-black">
+                    30s Breakdown
+                  </span>
                 </button>
               ) : (
                 <button
