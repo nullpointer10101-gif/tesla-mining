@@ -83,30 +83,6 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     return () => clearInterval(timer);
   }, [cooldownRemaining]);
 
-  // Hard-Push Ad State (Ensures 100% ad display rate when Adexium has no fill / 451)
-  const [showHardPushAd, setShowHardPushAd] = useState(false);
-  const [hardPushTimer, setHardPushTimer] = useState(15);
-  const [hardPushCompleted, setHardPushCompleted] = useState(false);
-
-  // Live countdown for Hard-Push Ad (15s watch time)
-  useEffect(() => {
-    if (!showHardPushAd || hardPushCompleted) return;
-    if (hardPushTimer <= 0) {
-      setHardPushCompleted(true);
-      return;
-    }
-    const timer = setInterval(() => {
-      setHardPushTimer((prev) => {
-        if (prev <= 1) {
-          setHardPushCompleted(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [showHardPushAd, hardPushCompleted, hardPushTimer]);
-
   const [realReferralCount, setRealReferralCount] = useState<number>(0);
 
   // Live countdown to 00:00 UTC daily reset
@@ -281,11 +257,10 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     onSuccess?.();
   };
 
-  // Common Reward Claim Function (Invoked by both Adexium Live SDK & Hard-Push Ad Overlay)
+  // Common Reward Claim Function (Invoked when real Adexium Ad completes playback)
   const claimReward = async () => {
     setAdLoading(false);
     setAdPlaying(false);
-    setShowHardPushAd(false);
     (window as any).__adexiumActiveAd = false;
 
     try {
@@ -323,7 +298,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     }
   };
 
-  // Watch Daily Ad: First attempts Adexium Live SDK, Hard-Pushes Sponsor Ad if empty/451
+  // Watch Daily Ad: Pushes aggressively to fetch & show real Adexium ads across formats
   const handleWatchAd = async () => {
     if (dailyAds.count >= dailyAds.maxDaily || dailyAds.remaining <= 0) {
       toast.error(`Daily limit reached! You have completed all ${dailyAds.maxDaily} ads today. Resets at 00:00 UTC.`, { icon: '🛑' });
@@ -338,23 +313,27 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     triggerHaptic('medium');
     setAdLoading(true);
 
-    const triggerHardPushAd = () => {
-      setAdLoading(false);
-      setAdPlaying(true);
-      setHardPushTimer(15);
-      setHardPushCompleted(false);
-      setShowHardPushAd(true);
-      (window as any).__adexiumActiveAd = true;
-      triggerHaptic('medium');
-    };
-
     try {
-      // Clear Adexium interval cap in localStorage so requests are never throttled
+      // 1. Clear Adexium throttle caps & cooldowns from localStorage to maximize fill probability
       try {
         localStorage.removeItem('tg-ads-co-interstitial-lastAdViewed');
+        localStorage.removeItem('tg-ads-co-video-lastAdViewed');
+        localStorage.removeItem('tg-ads-co-push-like-lastAdViewed');
+        localStorage.removeItem('tgads:sentinel:lastCheckAt');
       } catch (e) {}
 
-      // 1. Initialize Adexium Widget instance if available
+      // 2. Ensure Telegram WebView platform context is available for Adexium SDK
+      if (typeof window !== 'undefined') {
+        if ((window as any).Telegram?.WebApp && !(window as any).Telegram?.WebView) {
+          (window as any).Telegram.WebView = {
+            initParams: {
+              tgWebAppPlatform: (window as any).Telegram.WebApp.platform || 'android'
+            }
+          };
+        }
+      }
+
+      // 3. Ensure Adexium Widget instance is ready
       let widget = (window as any).adexiumWidget;
       if (!widget && typeof (window as any).AdexiumWidget !== 'undefined') {
         const isTg = !!((window as any).Telegram?.WebApp?.initDataUnsafe?.user?.id);
@@ -368,26 +347,91 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         (window as any).adexiumWidget = widget;
       }
 
-      // 2. Fast request with 3.5s timeout for live network bids
-      let ads: any = null;
-      if (widget && typeof widget.requestAd === 'function') {
+      if (widget) {
         try {
-          const adPromise = widget.requestAd('interstitial', true);
-          const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('TIMEOUT')), 3500)
-          );
-          ads = await Promise.race([adPromise, timeoutPromise]);
-        } catch (e) {
-          console.warn('[Adexium] Live bid request returned error or timeout, engaging hard push:', e);
+          widget.afV2?.clearShowState(widget.user?.wid);
+        } catch (e) {}
+      }
+
+      // 4. Multi-Attempt Aggressive Request Strategy (Push as hard as possible across formats)
+      let ads: any = null;
+      let chosenFormat = 'interstitial';
+
+      if (widget && typeof widget.requestAd === 'function') {
+        // Attempt 1: Rewarded Interstitial
+        try {
+          const p1 = widget.requestAd('interstitial', true);
+          const t1 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 3500));
+          const res1 = await Promise.race([p1, t1]);
+          if (Array.isArray(res1) && res1.length > 0) {
+            ads = res1;
+            chosenFormat = 'interstitial';
+          }
+        } catch (e) {}
+
+        // Attempt 2: Standard Interstitial (motivated: false - often has broader fill across global DSPs)
+        if (!ads || ads.length === 0) {
+          try {
+            try { widget.afV2?.clearShowState(widget.user?.wid); } catch (e) {}
+            const p2 = widget.requestAd('interstitial', false);
+            const t2 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 3500));
+            const res2 = await Promise.race([p2, t2]);
+            if (Array.isArray(res2) && res2.length > 0) {
+              ads = res2;
+              chosenFormat = 'interstitial';
+            }
+          } catch (e) {}
+        }
+
+        // Attempt 3: Rewarded Video
+        if (!ads || ads.length === 0) {
+          try {
+            try { widget.afV2?.clearShowState(widget.user?.wid); } catch (e) {}
+            const p3 = widget.requestAd('video', true);
+            const t3 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 3500));
+            const res3 = await Promise.race([p3, t3]);
+            if (Array.isArray(res3) && res3.length > 0) {
+              ads = res3;
+              chosenFormat = 'video';
+            }
+          } catch (e) {}
+        }
+
+        // Attempt 4: Standard Video (motivated: false)
+        if (!ads || ads.length === 0) {
+          try {
+            try { widget.afV2?.clearShowState(widget.user?.wid); } catch (e) {}
+            const p4 = widget.requestAd('video', false);
+            const t4 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 3500));
+            const res4 = await Promise.race([p4, t4]);
+            if (Array.isArray(res4) && res4.length > 0) {
+              ads = res4;
+              chosenFormat = 'video';
+            }
+          } catch (e) {}
+        }
+
+        // Attempt 5: Push-like notification ad format
+        if (!ads || ads.length === 0) {
+          try {
+            try { widget.afV2?.clearShowState(widget.user?.wid); } catch (e) {}
+            const p5 = widget.requestAd('push-like', false);
+            const t5 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 3000));
+            const res5 = await Promise.race([p5, t5]);
+            if (Array.isArray(res5) && res5.length > 0) {
+              ads = res5;
+              chosenFormat = 'push-like';
+            }
+          } catch (e) {}
         }
       }
 
-      // 3. If live ads returned from Adexium DSP, display them
+      // 5. If a real ad was returned from Adexium DSP, display it!
       if (ads && Array.isArray(ads) && ads.length > 0) {
         setAdLoading(false);
         setAdPlaying(true);
         (window as any).__adexiumActiveAd = true;
-        toast('Ad loaded! Please watch the full 15 seconds to claim Power.', { icon: '⏳', duration: 4000 });
+        toast('Ad loaded! Please watch to completion to claim Power.', { icon: '📺', duration: 4000 });
 
         let completedSuccessfully = false;
         let alreadyClaimed = false;
@@ -404,20 +448,31 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           setAdPlaying(false);
           (window as any).__adexiumActiveAd = false;
           if (!completedSuccessfully && !alreadyClaimed) {
-            toast.error('⚠️ Ad was closed before completing. Watch full 15s to earn power.', { icon: '⚠️' });
+            toast.error('⚠️ Ad was closed before completing. Watch full ad to earn power.', { icon: '⚠️' });
           }
           if (typeof unsubCompleted === 'function') unsubCompleted();
           if (typeof unsubClosed === 'function') unsubClosed();
         });
 
-        widget.displayAd(ads, 'interstitial');
+        widget.displayAd(ads, chosenFormat || ads[0].adFormat || 'interstitial');
       } else {
-        // 4. Hard Push Adexium Sponsor Ad (Guarantees 100% ad display rate)
-        triggerHardPushAd();
+        // 6. Real ad requested aggressively across all formats, but no inventory filled at this moment
+        setAdLoading(false);
+        setAdPlaying(false);
+        (window as any).__adexiumActiveAd = false;
+        toast.error('Ad inventory not available. Please try again after some time.', {
+          icon: '⏳',
+          duration: 4500,
+        });
       }
     } catch (err: any) {
-      // Fallback: Hard-push sponsor ad even on error
-      triggerHardPushAd();
+      setAdLoading(false);
+      setAdPlaying(false);
+      (window as any).__adexiumActiveAd = false;
+      toast.error('Ad inventory not available. Please try again after some time.', {
+        icon: '⏳',
+        duration: 4500,
+      });
     }
   };
 
@@ -1276,163 +1331,6 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           </div>
         )}
       </div>
-
-      {/* Adexium Hard-Push Sponsor Interstitial Overlay (Guaranteed 100% Ad Impression & Rewards) */}
-      {showHardPushAd && (
-        <div className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-xl flex flex-col justify-between p-4 sm:p-6 animate-fadeIn">
-          {/* Top Bar: Network Info & Countdown Timer */}
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-                <ShieldCheck className="w-4 h-4 text-white" />
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-white font-extrabold text-xs tracking-wider uppercase font-cyber">
-                    Adexium Network
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                    SPONSOR
-                  </span>
-                </div>
-                <p className="text-[10px] text-slate-400">Official Partner Ad Impression</p>
-              </div>
-            </div>
-
-            {/* Countdown / Status Pill */}
-            <div className="flex items-center gap-2">
-              {hardPushCompleted ? (
-                <div className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-black flex items-center gap-1 shadow-md animate-pulse">
-                  <Check className="w-3.5 h-3.5" />
-                  <span>COMPLETE</span>
-                </div>
-              ) : (
-                <div className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-mono font-bold flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 animate-spin" />
-                  <span>{hardPushTimer}s</span>
-                </div>
-              )}
-
-              {/* Close Button: Warns if closed early */}
-              <button
-                onClick={() => {
-                  if (!hardPushCompleted) {
-                    if (window.confirm('Wait! If you close this ad now, you will NOT receive +25 Power. Close anyway?')) {
-                      setShowHardPushAd(false);
-                      setAdPlaying(false);
-                      (window as any).__adexiumActiveAd = false;
-                      toast('Ad cancelled. No power awarded.', { icon: 'ℹ️' });
-                    }
-                  } else {
-                    claimReward();
-                  }
-                }}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-slate-300 transition-all border border-white/10"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Progress Bar Header */}
-          <div className="w-full bg-slate-800/80 h-1.5 rounded-full overflow-hidden my-3 border border-slate-700/50">
-            <div
-              className={`h-full transition-all duration-1000 ease-linear rounded-full ${
-                hardPushCompleted
-                  ? 'bg-gradient-to-r from-emerald-400 to-green-500 w-full'
-                  : 'bg-gradient-to-r from-cyan-400 via-blue-500 to-amber-400'
-              }`}
-              style={{
-                width: hardPushCompleted
-                  ? '100%'
-                  : `${Math.min(100, Math.max(5, ((15 - hardPushTimer) / 15) * 100))}%`,
-              }}
-            />
-          </div>
-
-          {/* Center: High-Impact Cyber Sponsor Creative */}
-          <div className="my-auto flex flex-col items-center justify-center text-center max-w-sm mx-auto w-full px-2">
-            {/* Visual Media Card */}
-            <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-cyan-500/30 bg-gradient-to-b from-[#0b132b] via-[#080d1e] to-[#040814] shadow-2xl shadow-cyan-950/50 p-4 flex flex-col justify-between items-center group">
-              {/* Glowing Corner Accents */}
-              <div className="absolute top-0 right-0 w-24 h-24 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none" />
-              <div className="absolute bottom-0 left-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl pointer-events-none" />
-
-              <div className="w-full flex items-center justify-between text-left">
-                <span className="text-[10px] font-cyber tracking-widest text-cyan-400/80 font-bold uppercase">
-                  ⚡ TESLA SUPERCHARGED RIGS
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 text-[10px] font-black">
-                  HIGH YIELD
-                </span>
-              </div>
-
-              <div className="py-2 flex flex-col items-center">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-500/20 via-blue-600/30 to-purple-600/20 border border-cyan-400/40 flex items-center justify-center shadow-lg shadow-cyan-500/30 mb-2">
-                  <Zap className="w-9 h-9 text-yellow-400 fill-yellow-400 animate-bounce" />
-                </div>
-                <h3 className="text-white font-black text-base tracking-wide font-cyber">
-                  MINE USDT & TON DAILY
-                </h3>
-                <p className="text-xs text-slate-300 font-medium mt-1">
-                  Automated Cloud Hashrate. Instant Auto-Payouts.
-                </p>
-              </div>
-
-              {/* Sponsor External CTA */}
-              <button
-                onClick={() => {
-                  TelegramService.openTelegramLink('https://t.me/TeslaMiningPayouts');
-                }}
-                className="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 border border-cyan-400/30 text-cyan-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-md"
-              >
-                <span>Visit Official Channel</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* Ad Description & Trust Statement */}
-            <div className="mt-4 space-y-1">
-              <h4 className="text-sm font-black text-white">
-                Watching Sponsor Presentation
-              </h4>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Adexium DSP partner ad is streaming. Complete the required watch timer to verify impression and unlock your power reward.
-              </p>
-            </div>
-          </div>
-
-          {/* Bottom Action Area: Unlockable Claim Button */}
-          <div className="border-t border-white/10 pt-3 flex flex-col gap-2">
-            {hardPushCompleted ? (
-              <button
-                onClick={() => {
-                  claimReward();
-                }}
-                className="w-full py-3.5 rounded-2xl font-black text-sm uppercase tracking-wider text-white shadow-xl shadow-emerald-500/30 active:scale-95 transition-all cursor-pointer border border-emerald-400 flex items-center justify-center gap-2 animate-bounce"
-                style={{
-                  background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
-                }}
-              >
-                <Zap className="w-5 h-5 text-yellow-300 fill-yellow-300" />
-                <span>CLAIM +25 POWER NOW ➔</span>
-              </button>
-            ) : (
-              <button
-                disabled
-                className="w-full py-3.5 rounded-2xl font-black text-sm uppercase tracking-wider text-slate-400 bg-[#121a2d] border border-slate-700 flex items-center justify-center gap-2 cursor-not-allowed opacity-90"
-              >
-                <Clock className="w-4 h-4 text-amber-400 animate-spin" />
-                <span>Watching Ad ({hardPushTimer}s remaining)...</span>
-              </button>
-            )}
-
-            <p className="text-center text-[10px] text-slate-500 font-medium">
-              Powered by Adexium SDK • Verified Telegram Mini-App Ad Network
-            </p>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -26,6 +26,16 @@
         try {
           if (typeof AdexiumWidget !== 'undefined') {
             const isTg = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user && window.Telegram.WebApp.initDataUnsafe.user.id);
+            if (window.Telegram && window.Telegram.WebApp && !window.Telegram.WebView) {
+              window.Telegram.WebView = {
+                initParams: { tgWebAppPlatform: window.Telegram.WebApp.platform || 'android' }
+              };
+            }
+            try {
+              localStorage.removeItem('tg-ads-co-interstitial-lastAdViewed');
+              localStorage.removeItem('tg-ads-co-video-lastAdViewed');
+              localStorage.removeItem('tg-ads-co-push-like-lastAdViewed');
+            } catch (e) {}
             const adexiumWidget = new AdexiumWidget({
               wid: '4c49bf4b-afe1-4218-9981-fe9c73ecdc68',
               adFormat: 'interstitial',
