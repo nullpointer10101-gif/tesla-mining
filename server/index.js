@@ -1168,7 +1168,6 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
   let totalPower = 0;
   let activeMiners = 0;
   let totalTokensMined = 0;
-  let totalDeposited = 0;
   let totalWithdrawn = 0;
   let totalReinvested = 0;
   let totalUsdBalance = 0;
