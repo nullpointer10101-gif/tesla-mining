@@ -407,6 +407,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const [userSearch, setUserSearch] = useState<string>('');
   const [userFilter, setUserFilter] = useState<string>('all');
   const [userSortBy, setUserSortBy] = useState<string>('newest');
+  const [userPage, setUserPage] = useState<number>(1);
+  const [userLimit, setUserLimit] = useState<number>(50);
+  const [userTotalPages, setUserTotalPages] = useState<number>(1);
 
   const [deposits, setDeposits] = useState<DepositRecord[]>([]);
   const [depositSearch, setDepositSearch] = useState<string>('');
@@ -479,21 +482,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     }
   }, []);
 
-  const loadUsers = useCallback(async () => {
+  const loadUsers = useCallback(async (customPage?: number) => {
     try {
+      const p = customPage !== undefined ? customPage : userPage;
       const data = await adminApi.getUsers({
         search: userSearch,
         filter: userFilter,
         sortBy: userSortBy,
-        page: 1,
-        limit: 100,
+        page: p,
+        limit: userLimit,
       });
       setUsers(data.users || []);
       setUserTotal(data.total || (data.users ? data.users.length : 0));
+      setUserTotalPages(data.totalPages || 1);
     } catch (e) {
       console.error('Failed to load users:', e);
     }
-  }, [userSearch, userFilter, userSortBy]);
+  }, [userSearch, userFilter, userSortBy, userPage, userLimit]);
 
   const loadWatcherStatus = useCallback(async () => {
     try {
@@ -1319,202 +1324,265 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         )}
 
         {/* =========================================================================
-            TAB 2: TELEGRAM USERS CRM (REAL REGISTERED USERS, HASHRATE IN GH/S, BAN/ADJUST)
+            TAB 2: PLATFORM USERS INTELLIGENCE (EXACT DESIGN MATCH)
            ========================================================================= */}
         {currentTab === 'users' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="font-extrabold text-white text-base sm:text-lg">
-                  👥 Telegram Users & Mining CRM
-                </h3>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  Real-time database records of all {totalUsersCount} Telegram users, live GH/s hashpower, and wallet balances
-                </p>
+            {/* Header: Title + Badge + Controls */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <h2 className="text-xl sm:text-2xl font-black text-white tracking-wide">
+                  Platform Users Intelligence
+                </h2>
+                <span className="bg-emerald-500/20 text-emerald-400 font-extrabold text-xs px-2.5 py-0.5 rounded-full border border-emerald-500/40">
+                  {userTotal.toLocaleString()} TOTAL
+                </span>
               </div>
 
-              <div className="flex items-center gap-2">
+              {/* Controls on Right */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={handleExportUsersCSV}
+                  className="px-3 py-1.5 rounded-lg bg-[#12141A] hover:bg-zinc-800 text-zinc-300 font-bold text-xs uppercase border border-zinc-700/80 flex items-center gap-1.5 cursor-pointer shadow-sm transition-all"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" /> EXPORT CSV
+                </button>
+
+                <select
+                  value={userSortBy}
+                  onChange={(e) => {
+                    setUserSortBy(e.target.value);
+                    setUserPage(1);
+                  }}
+                  className="bg-[#12141A] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-amber-400 font-medium cursor-pointer"
+                >
+                  <option value="newest">⏰ Newest First</option>
+                  <option value="oldest">📅 Oldest First</option>
+                  <option value="power_desc">⚡ Highest GHS Power</option>
+                  <option value="balance_desc">🍯 Highest Balance</option>
+                  <option value="referrals_desc">👥 Most Referrals</option>
+                </select>
+
+                <select
+                  value={userFilter}
+                  onChange={(e) => {
+                    setUserFilter(e.target.value);
+                    setUserPage(1);
+                  }}
+                  className="bg-[#12141A] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-amber-400 font-medium cursor-pointer"
+                >
+                  <option value="all">All Status</option>
+                  <option value="active">Active Miners</option>
+                  <option value="inactive">Idle Accounts</option>
+                  <option value="banned">Banned Accounts</option>
+                  <option value="depositors">Paid Depositors</option>
+                </select>
+
+                <select
+                  value={userLimit}
+                  onChange={(e) => {
+                    setUserLimit(Number(e.target.value));
+                    setUserPage(1);
+                  }}
+                  className="bg-[#12141A] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-amber-400 font-medium cursor-pointer"
+                >
+                  <option value={25}>25 / page</option>
+                  <option value={50}>50 / page</option>
+                  <option value={100}>100 / page</option>
+                </select>
+
                 <input
                   type="text"
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="Search TG name, username, ID..."
-                  className="bg-[#12141A] border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-zinc-500 w-56 focus:outline-none focus:border-amber-400"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      setUserPage(1);
+                      loadUsers(1);
+                    }
+                  }}
+                  placeholder="Search Telegram ID, username, name..."
+                  className="bg-[#12141A] border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-zinc-500 w-48 sm:w-60 focus:outline-none focus:border-amber-400"
                 />
+
                 <button
-                  onClick={loadUsers}
-                  title="Refresh Users CRM"
-                  className="px-3 py-1.5 rounded-lg bg-[#181B22] hover:bg-zinc-800 text-zinc-300 font-bold text-xs border border-zinc-700/80 cursor-pointer"
+                  onClick={() => {
+                    setUserPage(1);
+                    loadUsers(1);
+                  }}
+                  className="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs uppercase flex items-center gap-1.5 cursor-pointer shadow-sm transition-all active:scale-95"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={handleExportUsersCSV}
-                  className="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs uppercase flex items-center gap-1.5 cursor-pointer shadow-sm"
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5" /> EXPORT CSV
+                  <Search className="w-3.5 h-3.5" /> SEARCH
                 </button>
               </div>
             </div>
 
-            {/* Filter pills */}
+            {/* Quick Filter Pills Row (Exact Match to Screenshot) */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
               {[
-                { id: 'all', label: 'All Telegram Users' },
-                { id: 'joined_today', label: '✨ Joined Today' },
-                { id: 'online_24h', label: '🟢 Online (Past 24h)' },
-                { id: 'active', label: '⚡ Active Mining' },
-                { id: 'inactive', label: '💤 Idle' },
-                { id: 'depositors', label: '💎 Depositors' },
-                { id: 'banned', label: '🚫 Banned' },
-              ].map((f) => (
+                { id: 'all', label: '🟡 All Users', isMatch: userFilter === 'all' && userSortBy === 'newest', onClick: () => { setUserFilter('all'); setUserSortBy('newest'); setUserPage(1); } },
+                { id: 'power', label: '⚡ Top Mining Power (GHS)', isMatch: userSortBy === 'power_desc', onClick: () => { setUserSortBy('power_desc'); setUserPage(1); } },
+                { id: 'referrals', label: '👥 Top Promoters / Referrers', isMatch: userSortBy === 'referrals_desc', onClick: () => { setUserSortBy('referrals_desc'); setUserPage(1); } },
+                { id: 'balance', label: '🍯 Top Honey Holders', isMatch: userSortBy === 'balance_desc', onClick: () => { setUserSortBy('balance_desc'); setUserPage(1); } },
+                { id: 'active', label: '🟢 Active Miners', isMatch: userFilter === 'active', onClick: () => { setUserFilter('active'); setUserPage(1); } },
+                { id: 'banned', label: '🚫 Banned Accounts', isMatch: userFilter === 'banned', onClick: () => { setUserFilter('banned'); setUserPage(1); } },
+              ].map((pill) => (
                 <button
-                  key={f.id}
-                  onClick={() => setUserFilter(f.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
-                    userFilter === f.id
-                      ? 'bg-amber-400 text-black shadow-md'
-                      : 'bg-[#12141A] text-zinc-400 hover:text-white border border-zinc-800/80'
+                  key={pill.id}
+                  onClick={pill.onClick}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer whitespace-nowrap transition-all shadow-sm ${
+                    pill.isMatch
+                      ? 'bg-amber-400 text-black font-extrabold shadow-amber-400/20'
+                      : 'bg-[#12141A] text-zinc-400 hover:text-white border border-zinc-800'
                   }`}
                 >
-                  {f.label}
+                  {pill.label}
                 </button>
               ))}
             </div>
 
-            {/* Users Table */}
+            {/* Users Intelligence Table (Exact Match to Screenshot) */}
             <div className="bg-[#12141A] border border-zinc-800/80 rounded-xl overflow-hidden shadow-lg">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#161822] text-zinc-400 uppercase text-[10px] font-extrabold tracking-wider border-b border-zinc-800/80">
+                <table className="w-full text-left text-xs font-sans">
+                  <thead className="bg-[#0E1015] text-zinc-400 uppercase text-[10px] font-extrabold tracking-wider border-b border-zinc-800/80">
                     <tr>
-                      <th className="py-3 px-4">TELEGRAM USER / NAME</th>
-                      <th className="py-3 px-3">REGISTERED</th>
-                      <th className="py-3 px-3">LAST SEEN</th>
-                      <th className="py-3 px-3">USD BALANCE</th>
-                      <th className="py-3 px-3">MINING POWER</th>
-                      <th className="py-3 px-3">DAILY YIELD</th>
-                      <th className="py-3 px-3">SESSION</th>
-                      <th className="py-3 px-4 text-right">ACTIONS</th>
+                      <th className="py-3.5 px-4 font-mono">TELEGRAM ID</th>
+                      <th className="py-3.5 px-4">USER & PROFILE (CLICK TO INSPECT)</th>
+                      <th className="py-3.5 px-3">MINING POWER</th>
+                      <th className="py-3.5 px-3">DIRECT REFERRALS</th>
+                      <th className="py-3.5 px-3">MINED BALANCE</th>
+                      <th className="py-3.5 px-3">STATUS</th>
+                      <th className="py-3.5 px-3">JOINED DATE</th>
+                      <th className="py-3.5 px-4 text-right">ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800/60 font-sans">
                     {users.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="py-8 text-center text-zinc-500">
-                          No Telegram users found matching your search criteria.
+                        <td colSpan={8} className="py-12 text-center text-zinc-500">
+                          No users found matching query.
                         </td>
                       </tr>
                     ) : (
                       users.map((u) => {
-                        const hashrate = u.power || 0;
-                        const dailyTokens = (hashrate * (428 / 30000)).toFixed(2);
-                        const lastActive = u.lastSeenAt || u.agentStartedAt || u.createdAt;
-                        const isRecentlyActive = lastActive && (Date.now() - lastActive < 24 * 3600 * 1000);
+                        const avatarLetter = u.username
+                          ? u.username[0].toUpperCase()
+                          : (u.fullName ? u.fullName[0].toUpperCase() : '⚡');
+                        const displayName = u.fullName || (u.username ? `@${u.username}` : `User ${u.telegramId}`);
+                        const joinedDateStr = u.createdAt
+                          ? new Date(u.createdAt).toLocaleDateString([], { month: '2-digit', day: '2-digit', year: 'numeric' })
+                          : 'Recent';
+                        const joinedTimeStr = u.createdAt
+                          ? new Date(u.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                          : '';
+
                         return (
                           <tr key={u.telegramId} className="hover:bg-zinc-800/20 transition-colors">
+                            {/* 1. TELEGRAM ID */}
+                            <td className="py-3.5 px-4 font-mono font-bold text-white text-xs whitespace-nowrap">
+                              {u.telegramId}
+                            </td>
+
+                            {/* 2. USER & PROFILE (CLICK TO INSPECT) */}
                             <td className="py-3.5 px-4">
                               <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 font-extrabold flex items-center justify-center text-xs border border-amber-500/30">
-                                  {u.username ? u.username[0].toUpperCase() : '⚡'}
+                                <div className="w-8 h-8 rounded-lg bg-[#241F17] border border-amber-500/40 text-amber-400 font-extrabold flex items-center justify-center text-xs shrink-0 shadow-sm">
+                                  {avatarLetter}
                                 </div>
-                                <div>
-                                  <div className="font-bold text-white flex items-center gap-1.5">
-                                    <span>{u.username ? `@${u.username}` : (u.fullName || `TG: ${u.telegramId}`)}</span>
-                                    {u.isBanned && (
-                                      <span className="bg-red-500/20 text-red-400 text-[9px] px-1.5 py-0.2 rounded font-black">
-                                        BANNED
-                                      </span>
-                                    )}
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span
+                                      onClick={() => setInspectUser(u)}
+                                      className="font-bold text-white hover:text-amber-400 cursor-pointer transition-colors truncate max-w-[170px]"
+                                      title={displayName}
+                                    >
+                                      {displayName}
+                                    </span>
+                                    <button
+                                      onClick={() => setInspectUser(u)}
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-bold text-cyan-400 border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 flex items-center gap-1 cursor-pointer transition-colors shadow-sm"
+                                      title="Inspect User Dossier"
+                                    >
+                                      🔍 INSPECT
+                                    </button>
                                   </div>
-                                  <div className="text-[10px] text-zinc-400 font-mono">
-                                    {u.fullName && u.username ? `${u.fullName} • TG: ${u.telegramId}` : `TG: ${u.telegramId}`}
+                                  <div className="text-[11px] text-zinc-400 truncate max-w-[180px] font-mono mt-0.5">
+                                    {u.username ? `@${u.username}` : '@none'}
                                   </div>
                                 </div>
                               </div>
                             </td>
 
-                            <td className="py-3.5 px-3 text-zinc-400 text-[11px] whitespace-nowrap">
-                              {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : 'Recent'}
-                            </td>
-
-                            <td className="py-3.5 px-3 text-[11px] whitespace-nowrap">
-                              {isRecentlyActive ? (
-                                <span className="text-emerald-400 flex items-center gap-1">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                  Online recently
-                                </span>
-                              ) : (
-                                <span className="text-zinc-500">
-                                  {lastActive ? new Date(lastActive).toLocaleDateString() : 'Inactive'}
-                                </span>
-                              )}
-                            </td>
-
-                            <td className="py-3.5 px-3 font-extrabold text-amber-400">
-                              ${(u.usdBalance || 0).toFixed(4)}
-                            </td>
-
-                            {/* PROMINENT HASHRATE COLUMN */}
-                            <td className="py-3.5 px-3">
-                              <span className="font-black text-emerald-400 text-xs font-mono bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30 inline-block">
-                                ⚡ {hashrate.toLocaleString()} GH/s
+                            {/* 3. MINING POWER */}
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <span className="font-extrabold text-emerald-400 text-xs font-mono">
+                                {(u.power || 0).toFixed(2)} GHS
                               </span>
                             </td>
 
-                            <td className="py-3.5 px-3 text-zinc-300 font-mono text-[11px]">
-                              +{dailyTokens} / day
+                            {/* 4. DIRECT REFERRALS */}
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#14233D] text-cyan-400 border border-cyan-500/30 inline-flex items-center gap-1 shadow-sm">
+                                👥 {u.referralsCount || 0}
+                              </span>
                             </td>
 
-                            <td className="py-3.5 px-3">
-                              {u.isAgentActive ? (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                  MINING
+                            {/* 5. MINED BALANCE */}
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <span className="font-black text-amber-400 text-xs font-mono flex items-center gap-1">
+                                {(u.tokens || 0).toFixed(4)} 🍯
+                              </span>
+                            </td>
+
+                            {/* 6. STATUS */}
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              {u.isBanned ? (
+                                <span className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase bg-red-500/20 text-red-400 border border-red-500/30 shadow-sm">
+                                  BANNED
+                                </span>
+                              ) : u.isAgentActive ? (
+                                <span className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shadow-sm">
+                                  ACTIVE
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-zinc-500 bg-zinc-800 px-2 py-0.5 rounded-full">
+                                <span className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase bg-zinc-800 text-zinc-400 border border-zinc-700 shadow-sm">
                                   IDLE
                                 </span>
                               )}
                             </td>
 
-                            <td className="py-3.5 px-3">
-                              <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                                  u.verificationTag === 'SUSPICIOUS'
-                                    ? 'bg-red-500/10 text-red-400 border border-red-500/20'
-                                    : (u.totalDepositedUsd || 0) > 0
-                                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                    : 'bg-zinc-800 text-zinc-400'
-                                }`}
-                              >
-                                {u.verificationTag || ((u.totalDepositedUsd || 0) > 0 ? 'DEPOSITOR' : 'FREE')}
-                              </span>
+                            {/* 7. JOINED DATE */}
+                            <td className="py-3.5 px-3 font-mono text-[11px] text-zinc-300 whitespace-nowrap">
+                              <div>{joinedDateStr}</div>
+                              {joinedTimeStr && (
+                                <div className="text-[10px] text-zinc-500">{joinedTimeStr}</div>
+                              )}
                             </td>
 
-                            <td className="py-3.5 px-4 text-right">
+                            {/* 8. ACTIONS */}
+                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
                               <div className="flex items-center justify-end gap-1.5">
                                 <button
                                   onClick={() => setInspectUser(u)}
-                                  className="px-2.5 py-1 rounded bg-[#181B22] hover:bg-zinc-800 text-zinc-300 font-bold text-xs border border-zinc-700 cursor-pointer"
+                                  className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-[11px] uppercase flex items-center gap-1 cursor-pointer shadow-sm transition-all active:scale-95"
                                   title="Inspect User Dossier"
                                 >
-                                  👁️
+                                  🔍 INSPECT
                                 </button>
                                 <button
                                   onClick={() => setAdjustingUser(u)}
-                                  className="px-2.5 py-1 rounded bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs cursor-pointer shadow-sm"
+                                  className="px-3 py-1.5 rounded-lg bg-[#181B22] hover:bg-zinc-800 text-white font-extrabold text-[11px] uppercase border border-zinc-700 flex items-center gap-1 cursor-pointer shadow-sm transition-all active:scale-95"
                                   title="Adjust Hashrate & Balance"
                                 >
                                   ⚡ ADJUST
                                 </button>
                                 <button
                                   onClick={() => handleBanToggle(u)}
-                                  className={`px-2 py-1 rounded font-bold text-xs cursor-pointer ${
+                                  className={`px-3 py-1.5 rounded-lg font-extrabold text-[11px] uppercase cursor-pointer transition-all active:scale-95 shadow-sm ${
                                     u.isBanned
                                       ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                                      : 'bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30'
+                                      : 'bg-red-500/10 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30'
                                   }`}
                                   title={u.isBanned ? 'Unban User' : 'Ban User'}
                                 >
@@ -1529,6 +1597,44 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   </tbody>
                 </table>
               </div>
+
+              {/* Pagination Controls */}
+              {userTotalPages > 1 && (
+                <div className="p-3 bg-[#161822] border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400">
+                  <div>
+                    Showing {users.length} of {userTotal.toLocaleString()} users (Page {userPage} of {userTotalPages})
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        if (userPage > 1) {
+                          const prev = userPage - 1;
+                          setUserPage(prev);
+                          loadUsers(prev);
+                        }
+                      }}
+                      disabled={userPage <= 1}
+                      className="px-3 py-1.5 rounded bg-[#181B22] hover:bg-zinc-800 disabled:opacity-40 text-white font-bold cursor-pointer transition-colors"
+                    >
+                      Previous
+                    </button>
+                    <span className="font-mono text-white font-bold">{userPage} / {userTotalPages}</span>
+                    <button
+                      onClick={() => {
+                        if (userPage < userTotalPages) {
+                          const next = userPage + 1;
+                          setUserPage(next);
+                          loadUsers(next);
+                        }
+                      }}
+                      disabled={userPage >= userTotalPages}
+                      className="px-3 py-1.5 rounded bg-[#181B22] hover:bg-zinc-800 disabled:opacity-40 text-white font-bold cursor-pointer transition-colors"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
