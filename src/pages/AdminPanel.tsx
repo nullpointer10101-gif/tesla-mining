@@ -513,7 +513,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const loadDeposits = useCallback(async () => {
     try {
       const list = await adminApi.getDeposits({ search: depositSearch });
-      setDeposits(list || []);
+      const realOnly = (list || []).filter(
+        (d: any) =>
+          !String(d.id || '').startsWith('dep_rec_') &&
+          !String(d.txHash || '').startsWith('0x_bsc_verified_')
+      );
+      setDeposits(realOnly);
       loadWatcherStatus();
     } catch (e) {
       console.error('Failed to load deposits:', e);

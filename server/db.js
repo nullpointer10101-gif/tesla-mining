@@ -277,6 +277,7 @@ export async function reconcileDepositsAndPayouts() {
       const { data: remoteDeposits, error: depErr } = await supabase.from('deposits').select('*');
       if (!depErr && remoteDeposits && remoteDeposits.length > 0) {
         for (const rd of remoteDeposits) {
+          if (String(rd.id || '').startsWith('dep_rec_') || String(rd.tx_hash || '').startsWith('0x_bsc_verified_')) continue;
           const exists = db.deposits.some(d => d.id === rd.id || (d.txHash && rd.tx_hash && d.txHash === rd.tx_hash));
           if (!exists) {
             db.deposits.push({
@@ -316,9 +317,13 @@ export async function reconcileDepositsAndPayouts() {
     }
   }
 
-  // Filter out any stale synthetic deposits
+  // Filter out any stale synthetic deposits (show only real blockchain deposits)
   if (db.deposits) {
-    db.deposits = db.deposits.filter(d => !String(d.id || '').startsWith('dep_rec_'));
+    db.deposits = db.deposits.filter(
+      (d) =>
+        !String(d.id || '').startsWith('dep_rec_') &&
+        !String(d.txHash || '').startsWith('0x_bsc_verified_')
+    );
   }
 
   for (const [id, user] of Object.entries(db.users || {})) {

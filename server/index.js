@@ -1193,12 +1193,18 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
     totalUsdBalance += (u.usdBalance || 0);
   }
 
-  const deposits = db.deposits || [];
-  const totalDeposited = deposits.filter(d => d.status === 'CONFIRMED' || !d.status).reduce((sum, d) => sum + (d.amountUsd || 0), 0);
+  const deposits = (db.deposits || []).filter(
+    (d) =>
+      !String(d.id || '').startsWith('dep_rec_') &&
+      !String(d.txHash || '').startsWith('0x_bsc_verified_')
+  );
+  const totalDeposited = deposits
+    .filter((d) => d.status === 'CONFIRMED' || !d.status)
+    .reduce((sum, d) => sum + (d.amountUsd || 0), 0);
   const payouts = db.payouts || [];
-  const pendingPayouts = payouts.filter(p => p.status === 'PROCESSING');
+  const pendingPayouts = payouts.filter((p) => p.status === 'PROCESSING');
   const pendingPayoutsUsd = pendingPayouts.reduce((sum, p) => sum + (p.amountUsd || 0), 0);
-  const completedPayouts = payouts.filter(p => p.status === 'COMPLETED');
+  const completedPayouts = payouts.filter((p) => p.status === 'COMPLETED');
   const completedPayoutsUsd = completedPayouts.reduce((sum, p) => sum + (p.amountUsd || 0), 0);
 
   // Network breakdown for deposits
@@ -1214,10 +1220,12 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
 
   // Recent combined activities (last 20)
   const combined = [
-    ...deposits.map(d => ({ ...d, itemType: 'DEPOSIT' })),
-    ...payouts.map(p => ({ ...p, itemType: 'PAYOUT' })),
-    ...(db.transactions || []).map(t => ({ ...t, itemType: 'TX' })),
-  ].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 20);
+    ...deposits.map((d) => ({ ...d, itemType: 'DEPOSIT' })),
+    ...payouts.map((p) => ({ ...p, itemType: 'PAYOUT' })),
+    ...(db.transactions || []).map((t) => ({ ...t, itemType: 'TX' })),
+  ]
+    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+    .slice(0, 20);
 
   res.json({
     metrics: {
@@ -1692,7 +1700,11 @@ app.get('/api/admin/deposits', requireAdminAuth, async (req, res) => {
     await reconcileDepositsAndPayouts();
   }
   const { network, search } = req.query;
-  let list = [...(db.deposits || [])];
+  let list = [...(db.deposits || [])].filter(
+    (d) =>
+      !String(d.id || '').startsWith('dep_rec_') &&
+      !String(d.txHash || '').startsWith('0x_bsc_verified_')
+  );
   if (network && network !== 'ALL') {
     list = list.filter(d => d.network === network);
   }
