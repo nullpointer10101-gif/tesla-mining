@@ -55,11 +55,22 @@ export async function tgRequest(method, payload) {
   }
 }
 
+export function formatTelegramHtml(text) {
+  if (!text) return '';
+  let res = String(text);
+  // Auto-convert markdown bold *text* to <b>text</b>
+  res = res.replace(/(^|[^\\])\*([^*\n\r]+)\*/g, '$1<b>$2</b>');
+  // Auto-convert markdown code `text` to <code>text</code>
+  res = res.replace(/(^|[^\\])`([^`\n\r]+)`/g, '$1<code>$2</code>');
+  return res;
+}
+
 export async function sendChannelPost(targetChannel, text, buttons = []) {
   try {
+    const formattedText = formatTelegramHtml(text);
     const payload = {
       chat_id: targetChannel,
-      text,
+      text: formattedText,
       parse_mode: 'HTML',
       disable_web_page_preview: true,
     };
@@ -522,6 +533,8 @@ export async function broadcastTelegramMessage(payload) {
   let failed = 0;
   const errors = [];
 
+  const formattedMessage = formatTelegramHtml(messageText);
+
   for (const chatId of targetIds) {
     try {
       let res;
@@ -529,14 +542,14 @@ export async function broadcastTelegramMessage(payload) {
         res = await tgRequest('sendPhoto', {
           chat_id: chatId,
           photo: photoUrl.trim(),
-          caption: messageText,
+          caption: formattedMessage,
           parse_mode: 'HTML',
           reply_markup: replyMarkup,
         });
       } else {
         res = await tgRequest('sendMessage', {
           chat_id: chatId,
-          text: messageText,
+          text: formattedMessage,
           parse_mode: 'HTML',
           reply_markup: replyMarkup,
         });

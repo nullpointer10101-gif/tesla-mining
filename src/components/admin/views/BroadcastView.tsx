@@ -91,12 +91,12 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
       ...prev,
       title: tmpl.title,
       message: tmpl.message,
-      photoUrl: tmpl.photoUrl,
-      button1Text: tmpl.button1Text,
-      button1Url: tmpl.button1Url,
-      button2Text: tmpl.button2Text,
-      button2Url: tmpl.button2Url,
-      targetAudience: tmpl.targetAudience,
+      photoUrl: tmpl.photoUrl || '',
+      button1Text: tmpl.button1Text || tmpl.buttonText || '',
+      button1Url: tmpl.button1Url || tmpl.buttonUrl || '',
+      button2Text: tmpl.button2Text || '',
+      button2Url: tmpl.button2Url || '',
+      targetAudience: tmpl.targetAudience || prev.targetAudience || 'ALL',
     }));
     setActiveTab('compose');
     toast.success(`Loaded "${tmpl.title}" template`);
