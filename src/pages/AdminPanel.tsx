@@ -378,6 +378,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     rewardPower: 1000,
     target: 1.0,
     current: 0,
+    maxClicks: 100,
+    clicks: 0,
+    active: true,
     icon: 'megaphone',
     link: '',
   });
@@ -564,14 +567,69 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
   const handleOpenCreateTask = () => {
     setEditingAdminTask(null);
-    setTaskForm({ id: `task_${Date.now()}`, title: '', category: 'promoter', rewardPower: 1000, target: 1.0, current: 0, icon: 'megaphone', link: '' });
+    setTaskForm({
+      id: `task_${Date.now()}`,
+      title: '',
+      category: 'promoter',
+      rewardPower: 1000,
+      target: 1.0,
+      current: 0,
+      maxClicks: 100,
+      clicks: 0,
+      active: true,
+      icon: 'megaphone',
+      link: '',
+    });
     setTaskModalOpen(true);
   };
 
   const handleOpenEditTask = (t: any) => {
     setEditingAdminTask(t);
-    setTaskForm({ id: t.id, title: t.title, category: t.category || 'promoter', rewardPower: t.rewardPower || 1000, target: t.target || 1.0, current: t.current || 0, icon: t.icon || 'megaphone', link: t.link || '' });
+    setTaskForm({
+      id: t.id,
+      title: t.title,
+      category: t.category || 'promoter',
+      rewardPower: t.rewardPower || 1000,
+      target: t.target || 1.0,
+      current: t.current || 0,
+      maxClicks: t.maxClicks !== undefined ? t.maxClicks : 100,
+      clicks: t.clicks || 0,
+      active: t.active !== false,
+      icon: t.icon || 'megaphone',
+      link: t.link || '',
+    });
     setTaskModalOpen(true);
+  };
+
+  const handleResetTaskClicks = async (taskId: string) => {
+    try {
+      await adminApi.resetTaskClicks(taskId);
+      toast.success('Clicks counter reset to 0! Task is active again.');
+      loadAdminTasks();
+    } catch {
+      toast.error('Failed to reset clicks');
+    }
+  };
+
+  const handleToggleTaskActive = async (taskId: string) => {
+    try {
+      const res = await adminApi.toggleTaskActive(taskId);
+      toast.success(res.message || 'Task status updated');
+      loadAdminTasks();
+    } catch {
+      toast.error('Failed to toggle task active');
+    }
+  };
+
+  const handleReconcileDeposits = async () => {
+    try {
+      const res = await adminApi.reconcileDeposits();
+      toast.success(res.message || 'Deposits synchronized successfully!');
+      loadDeposits();
+      loadOverview();
+    } catch (e: any) {
+      toast.error(e.response?.data?.error || 'Failed to reconcile deposits');
+    }
   };
 
   const loadAllData = useCallback(async () => {
@@ -738,6 +796,62 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     link.click();
     document.body.removeChild(link);
     toast.success('Deposits exported to CSV');
+  };
+
+  const handleExportPayoutsCSV = () => {
+    if (payouts.length === 0) {
+      toast.error('No withdrawals to export');
+      return;
+    }
+    const headers = ['ID', 'TelegramID', 'Network', 'DestinationAddress', 'AmountUSD', 'Status', 'TxHash', 'Date'];
+    const rows = payouts.map((p) => [
+      p.id,
+      p.telegramId,
+      p.network,
+      `"${p.address || ''}"`,
+      p.amountUsd,
+      p.status,
+      `"${p.txHash || ''}"`,
+      new Date(p.timestamp || (p as any).createdAt || Date.now()).toISOString(),
+    ]);
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `withdrawals_${Date.now()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success('Withdrawals exported to CSV');
+  };
+
+  const handleExportUsersCSV = () => {
+    if (users.length === 0) {
+      toast.error('No miners to export');
+      return;
+    }
+    const headers = ['TelegramID', 'Username', 'FullName', 'USDBalance', 'Tokens', 'PowerGHs', 'TotalDepositedUSD', 'TotalWithdrawnUSD', 'ReferralsCount', 'JoinedDate'];
+    const rows = users.map((u) => [
+      u.telegramId,
+      `"${u.username || ''}"`,
+      `"${u.fullName || ''}"`,
+      u.usdBalance || 0,
+      u.tokens || 0,
+      u.power || 0,
+      u.totalDepositedUsd || 0,
+      u.totalWithdrawnUsd || 0,
+      (u as any).referralsCount || 0,
+      new Date(u.createdAt || Date.now()).toISOString(),
+    ]);
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `miners_crm_${Date.now()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success('Miners CRM exported to CSV');
   };
 
   // Metrics for Top Stat Bar (100% Real DB Data, Zero Mock Numbers)
@@ -1158,9 +1272,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 />
                 <button
                   onClick={loadUsers}
+                  title="Refresh Miners CRM"
                   className="px-3 py-1.5 rounded-lg bg-[#181B22] hover:bg-zinc-800 text-zinc-300 font-bold text-xs border border-zinc-700/80 cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={handleExportUsersCSV}
+                  className="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs uppercase flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" /> EXPORT CSV
                 </button>
               </div>
             </div>
@@ -1371,6 +1492,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 </button>
 
                 <button
+                  onClick={handleReconcileDeposits}
+                  title="Scan users ledger and Supabase to reconcile any unrecorded deposits"
+                  className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs uppercase border border-emerald-500/50 flex items-center gap-1.5 cursor-pointer shadow-sm transition-all active:scale-95"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> SYNC & RECONCILE
+                </button>
+
+                <button
                   onClick={handleExportCSV}
                   className="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs uppercase flex items-center gap-1.5 cursor-pointer shadow-sm"
                 >
@@ -1430,7 +1559,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 <div className="bg-[#161822] border border-zinc-800/80 rounded-lg p-2.5">
                   <span className="text-[10px] font-bold text-zinc-400 uppercase block">TOTAL VOLUME</span>
                   <div className="text-base font-black text-amber-400 mt-1">
-                    ${(metrics?.totalDepositedUsd ?? 0).toFixed(2)} USD
+                    ${(deposits.reduce((sum, d) => sum + (d.amountUsd || 0), 0) || (metrics?.totalDepositedUsd ?? 0)).toFixed(2)} USD
                   </div>
                 </div>
 
@@ -1469,11 +1598,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                         </td>
                       </tr>
                     ) : (
-                      deposits.map((d) => (
+                      deposits.map((d: any) => (
                         <tr key={d.id} className="hover:bg-zinc-800/20 transition-colors">
                           <td className="py-3.5 px-4">
                             <div className="font-bold text-white flex items-center gap-1.5">
-                              <span>Miner #{d.telegramId.slice(-4)}</span>
+                              <span>{d.username ? `@${d.username}` : (d.fullName || `Miner #${d.telegramId.slice(-4)}`)}</span>
                             </div>
                             <div className="text-[10px] text-zinc-400 font-mono">TG: {d.telegramId}</div>
                           </td>
@@ -1505,7 +1634,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                           </td>
 
                           <td className="py-3.5 px-3 text-zinc-400 text-[11px] whitespace-nowrap">
-                            {d.createdAt ? new Date(d.createdAt).toLocaleString() : 'Recent'}
+                            {(d.createdAt || d.timestamp) ? new Date(d.createdAt || d.timestamp).toLocaleString() : 'Recent'}
                           </td>
 
                           <td className="py-3.5 px-4 text-right">
@@ -1565,6 +1694,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 >
                   <RefreshCw className="w-3.5 h-3.5" /> REFRESH
                 </button>
+
+                <button
+                  onClick={handleExportPayoutsCSV}
+                  className="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs uppercase flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" /> EXPORT CSV
+                </button>
               </div>
             </div>
 
@@ -1589,18 +1725,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     {payouts.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="py-12 text-center text-zinc-500 space-y-2">
-                          <p className="font-bold text-zinc-400">No withdrawal requests in queue.</p>
+                          <p className="font-bold text-zinc-400">No withdrawal requests found.</p>
                           <p className="text-xs">
-                            When miners reach the minimum payout threshold ($0.10) and request a payout, requests will appear here for review.
+                            Withdrawal requests submitted by miners will appear here for review and settlement.
                           </p>
                         </td>
                       </tr>
                     ) : (
-                      payouts.map((p) => (
+                      payouts.map((p: any) => (
                         <tr key={p.id} className="hover:bg-zinc-800/20 transition-colors">
                           <td className="py-3.5 px-4">
                             <div className="font-bold text-white flex items-center gap-1.5">
-                              <span>Miner #{p.telegramId.slice(-4)}</span>
+                              <span>{p.username ? `@${p.username}` : (p.fullName || `Miner #${p.telegramId.slice(-4)}`)}</span>
                             </div>
                             <div className="text-[10px] text-zinc-400 font-mono">TG: {p.telegramId}</div>
                           </td>
@@ -1623,15 +1759,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
                           <td className="py-3.5 px-3">
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                              className={`px-2 py-0.5 rounded text-[10px] font-black uppercase border ${
                                 p.status === 'APPROVED' || p.status === 'COMPLETED'
-                                  ? 'bg-emerald-500/20 text-emerald-400'
+                                  ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
                                   : p.status === 'REJECTED'
-                                  ? 'bg-red-500/20 text-red-400'
-                                  : 'bg-amber-500/20 text-amber-400'
+                                  ? 'bg-red-500/20 text-red-400 border-red-500/30'
+                                  : 'bg-amber-500/20 text-amber-300 border-amber-500/30 animate-pulse'
                               }`}
                             >
-                              {p.status}
+                              {p.status === 'COMPLETED' || p.status === 'APPROVED' ? '✓ PAID & SETTLED' : p.status === 'REJECTED' ? '✕ DECLINED' : '⏳ PENDING REVIEW'}
                             </span>
                           </td>
 
@@ -1644,17 +1780,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                               <div className="flex items-center justify-end gap-1.5">
                                 <button
                                   onClick={() => setPayoutModalState({ payout: p, action: 'APPROVE' })}
-                                  className="px-2.5 py-1 rounded bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs cursor-pointer shadow-sm"
+                                  className="px-2.5 py-1 rounded bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs cursor-pointer shadow-sm transition-all active:scale-95"
                                 >
                                   MARK PAID
                                 </button>
                                 <button
                                   onClick={() => setPayoutModalState({ payout: p, action: 'REJECT' })}
-                                  className="px-2.5 py-1 rounded bg-[#EF4444] hover:bg-red-600 text-white font-bold text-xs cursor-pointer shadow-sm"
+                                  className="px-2.5 py-1 rounded bg-[#EF4444] hover:bg-red-600 text-white font-bold text-xs cursor-pointer shadow-sm transition-all active:scale-95"
                                 >
                                   REJECT
                                 </button>
                               </div>
+                            ) : p.txHash ? (
+                              <span className="text-zinc-400 text-[10px] font-mono truncate max-w-[120px] inline-block" title={p.txHash}>
+                                TX: {p.txHash.slice(0, 10)}...
+                              </span>
                             ) : (
                               <span className="text-zinc-500 text-xs font-mono">{p.status}</span>
                             )}
@@ -1829,6 +1969,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                       rewardPower: 1000,
                       target: 1,
                       current: 0,
+                      maxClicks: 100,
+                      clicks: 0,
+                      active: true,
                       icon: 'megaphone',
                       link: '',
                     });
@@ -1854,45 +1997,135 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {adminTasks.map((t: any) => (
-                  <div key={t.id} className="p-4 rounded-xl bg-[#12141A] border border-zinc-800/80 flex flex-col justify-between space-y-4 hover:border-zinc-700 transition-colors">
-                    <div>
-                      <div className="flex items-center justify-between">
-                        {t.category === 'promoter' || t.category === 'follow' ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40 uppercase flex items-center gap-1">
-                            <Megaphone className="w-3 h-3 text-pink-400" /> PROMOTER TAB
+                {adminTasks.map((t: any) => {
+                  const isLimitReached = t.maxClicks > 0 && (t.clicks || 0) >= t.maxClicks;
+                  const isPaused = t.active === false;
+                  const clickPct = t.maxClicks > 0 ? Math.min(100, Math.round(((t.clicks || 0) / t.maxClicks) * 100)) : 100;
+
+                  return (
+                    <div
+                      key={t.id}
+                      className={`p-4 rounded-xl bg-[#12141A] border flex flex-col justify-between space-y-4 transition-colors ${
+                        isLimitReached
+                          ? 'border-purple-500/40 bg-purple-950/10'
+                          : isPaused
+                          ? 'border-amber-500/30'
+                          : 'border-zinc-800/80 hover:border-zinc-700'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-1 flex-wrap">
+                          <div className="flex items-center gap-1.5">
+                            {t.category === 'promoter' || t.category === 'follow' ? (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40 uppercase flex items-center gap-1">
+                                <Megaphone className="w-3 h-3 text-pink-400" /> PROMOTER TAB
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#181B22] text-zinc-300 border border-zinc-700 uppercase">
+                                {t.category || 'CAMPAIGN'}
+                              </span>
+                            )}
+
+                            {isLimitReached ? (
+                              <span className="px-2 py-0.5 rounded text-[9px] font-black bg-purple-500/20 text-purple-300 border border-purple-500/40">
+                                🎯 TARGET MET (EXPIRED)
+                              </span>
+                            ) : isPaused ? (
+                              <span className="px-2 py-0.5 rounded text-[9px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                                ⏸️ PAUSED
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded text-[9px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> LIVE
+                              </span>
+                            )}
+                          </div>
+
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            +{(t.rewardPower || 0).toLocaleString()} GH/s
                           </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#181B22] text-zinc-300 border border-zinc-700 uppercase">{t.category || 'CAMPAIGN'}</span>
+                        </div>
+
+                        <h4 className="font-bold text-white text-xs mt-3">{t.title}</h4>
+                        {t.link && (
+                          <a
+                            href={t.link}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] text-cyan-400 hover:underline flex items-center gap-1 mt-1 truncate"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            <span className="truncate">{t.link}</span>
+                          </a>
                         )}
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">+{(t.rewardPower || 0).toLocaleString()} GH/s</span>
-                      </div>
-                      <h4 className="font-bold text-white text-xs mt-3">{t.title}</h4>
-                      {t.link && (
-                        <a href={t.link} target="_blank" rel="noreferrer" className="text-[11px] text-cyan-400 hover:underline flex items-center gap-1 mt-1 truncate">
-                          <ExternalLink className="w-3 h-3" /><span className="truncate">{t.link}</span>
-                        </a>
-                      )}
-                      <div className="mt-3 space-y-1">
-                        <div className="flex justify-between text-[10px] text-zinc-500">
-                          <span>Milestone</span>
-                          <span>{t.current || 0} / {t.target || 1}</span>
+
+                        {/* Clicks Delivered Tracker & Target Limit */}
+                        <div className="mt-3 bg-[#0d0f17] p-2.5 rounded-lg border border-zinc-800/80 space-y-1.5">
+                          <div className="flex justify-between items-center text-[10px]">
+                            <span className="text-zinc-400 font-bold flex items-center gap-1">
+                              🔥 Clicks Delivered:
+                            </span>
+                            <span className={isLimitReached ? "text-purple-400 font-black" : "text-amber-400 font-black"}>
+                              {t.clicks || 0} / {t.maxClicks > 0 ? `${t.maxClicks} (${clickPct}%)` : '∞ (Unlimited)'}
+                            </span>
+                          </div>
+
+                          <div className="h-1.5 w-full bg-[#161822] rounded-full overflow-hidden">
+                            <div
+                              className={isLimitReached ? "bg-purple-500 h-full" : "bg-gradient-to-r from-amber-500 to-emerald-400 h-full"}
+                              style={{ width: `${Math.min(100, Math.max(3, clickPct))}%` }}
+                            />
+                          </div>
+
+                          <div className="text-[9px] text-zinc-500">
+                            {isLimitReached ? (
+                              <span className="text-purple-400 font-bold">Auto-hidden from miners (clicks target completed).</span>
+                            ) : t.maxClicks > 0 ? (
+                              <span>{Math.max(0, t.maxClicks - (t.clicks || 0))} clicks remaining before task auto-disappears.</span>
+                            ) : (
+                              <span>Ongoing task with no click limit.</span>
+                            )}
+                          </div>
                         </div>
-                        <div className="h-1.5 w-full bg-[#0D0F17] rounded-full overflow-hidden">
-                          <div className="bg-emerald-500 h-full" style={{ width: `${Math.min(100, Math.max(5, ((t.current || 0) / (t.target || 1)) * 100))}%` }} />
+                      </div>
+
+                      <div className="flex items-center justify-between gap-1 pt-2 border-t border-zinc-800">
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => handleResetTaskClicks(t.id)}
+                            title="Reset clicks counter to 0"
+                            className="px-2 py-1 rounded bg-[#181B22] hover:bg-zinc-800 text-amber-400 hover:text-amber-300 border border-zinc-700 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                          >
+                            <RefreshCw className="w-2.5 h-2.5" /> Reset Clicks
+                          </button>
+                          <button
+                            onClick={() => handleToggleTaskActive(t.id)}
+                            title={t.active === false ? "Activate task" : "Pause task"}
+                            className="px-2 py-1 rounded bg-[#181B22] hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 text-[10px] font-bold cursor-pointer transition-colors"
+                          >
+                            {t.active === false ? '▶ Resume' : '⏸ Pause'}
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => handleOpenEditTask(t)}
+                            className="px-2.5 py-1 rounded bg-[#181B22] hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
+                          >
+                            <Edit className="w-3 h-3" /> Edit
+                          </button>
+                          <button
+                            onClick={() => handleDeleteAdminTask(t.id)}
+                            className="p-1 rounded bg-[#181B22] hover:bg-red-950/40 text-zinc-400 hover:text-red-400 border border-zinc-700 transition-colors cursor-pointer"
+                            title="Delete Task"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
-                      <button onClick={() => handleOpenEditTask(t)} className="px-2.5 py-1 rounded bg-[#181B22] hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 text-[11px] flex items-center gap-1 transition-colors cursor-pointer">
-                        <Edit className="w-3 h-3" /> Edit
-                      </button>
-                      <button onClick={() => handleDeleteAdminTask(t.id)} className="p-1 rounded bg-[#181B22] hover:bg-red-950/40 text-zinc-400 hover:text-red-400 border border-zinc-700 transition-colors cursor-pointer" title="Delete Task">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -1931,9 +2164,46 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                         </select>
                       </div>
                     </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Target Clicks Budget (Max Clicks)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={taskForm.maxClicks}
+                          onChange={(e) => setTaskForm({ ...taskForm, maxClicks: parseInt(e.target.value) || 0 })}
+                          placeholder="e.g. 100 or 500 (0 = unlimited)"
+                          className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white font-bold text-xs"
+                        />
+                        <span className="text-[10px] text-zinc-500 mt-0.5 block">0 = unlimited clicks</span>
+                      </div>
+                      <div>
+                        <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Active Status</label>
+                        <div className="pt-2">
+                          <label className="flex items-center gap-2 cursor-pointer text-xs text-white">
+                            <input
+                              type="checkbox"
+                              checked={taskForm.active}
+                              onChange={(e) => setTaskForm({ ...taskForm, active: e.target.checked })}
+                              className="rounded border-zinc-700 text-amber-500"
+                            />
+                            <span>Visible to Miners</span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+
                     <div>
                       <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Destination Link (Telegram / Website)</label>
                       <input type="text" value={taskForm.link} onChange={(e) => setTaskForm({ ...taskForm, link: e.target.value })} placeholder="https://t.me/... or https://x.com/..." className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white text-xs" />
+                    </div>
+
+                    <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-300">
+                      <span className="font-bold text-amber-400">💡 Auto-Disappear Rule:</span>
+                      <p className="text-zinc-400 text-[10px] mt-0.5 leading-relaxed">
+                        When a miner clicks/claims the task, it disappears for that user immediately. When the total clicks budget ({taskForm.maxClicks > 0 ? `${taskForm.maxClicks} clicks` : 'unlimited'}) is reached, the task automatically disappears for ALL miners platform-wide so no extra clicks are delivered.
+                      </p>
                     </div>
 
                     {(taskForm.category === 'promoter' || taskForm.category === 'follow' || taskForm.category === 'social') && (

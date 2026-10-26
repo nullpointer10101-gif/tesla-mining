@@ -136,6 +136,16 @@ export const api = {
     return res.data;
   },
 
+  // Track link click on promoter/community tasks
+  clickTask: async (taskId: string) => {
+    try {
+      const res = await axios.post(`${API_BASE}/tasks/click`, { taskId });
+      return res.data;
+    } catch {
+      return null;
+    }
+  },
+
   // Claim completed task and permanently hide
   claimTask: async (taskId: string, rewardPower: number = 0, telegramId: string = getActiveTelegramId()) => {
     const res = await axios.post(`${API_BASE}/tasks/claim`, { telegramId, taskId, rewardPower });
@@ -270,6 +280,11 @@ export const adminApi = {
     return res.data;
   },
 
+  reconcileDeposits: async () => {
+    const res = await axios.post(`${API_BASE}/admin/deposits/reconcile`, {}, getAdminHeaders());
+    return res.data;
+  },
+
   getPayouts: async (params?: { status?: string; search?: string }) => {
     const res = await axios.get(`${API_BASE}/admin/payouts`, {
       ...getAdminHeaders(),
@@ -310,6 +325,16 @@ export const adminApi = {
 
   deleteTask: async (taskId: string) => {
     const res = await axios.delete(`${API_BASE}/admin/tasks/${taskId}`, getAdminHeaders());
+    return res.data;
+  },
+
+  resetTaskClicks: async (taskId: string) => {
+    const res = await axios.post(`${API_BASE}/admin/tasks/${taskId}/reset-clicks`, {}, getAdminHeaders());
+    return res.data;
+  },
+
+  toggleTaskActive: async (taskId: string) => {
+    const res = await axios.post(`${API_BASE}/admin/tasks/${taskId}/toggle-active`, {}, getAdminHeaders());
     return res.data;
   },
 

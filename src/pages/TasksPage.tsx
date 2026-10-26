@@ -203,6 +203,9 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   const handleStartTask = (task: any) => {
     triggerHaptic('medium');
     if (task.link) {
+      if (task.id) {
+        api.clickTask(task.id).catch(() => {});
+      }
       TelegramService.openTelegramLink(task.link);
 
       setVerifyingTaskId(task.id);

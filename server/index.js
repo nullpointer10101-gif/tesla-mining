@@ -21,6 +21,9 @@ import {
   recordBroadcastHistory,
   executeGlobalAirdrop,
   getDailyAdStats,
+  syncDepositToSupabase,
+  syncPayoutToSupabase,
+  reconcileDepositsAndPayouts,
 } from './db.js';
 import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate } from './bot.js';
 import {
@@ -594,6 +597,7 @@ app.post('/api/payout/request', (req, res) => {
 
   db.payouts.push(payoutRecord);
   saveDb();
+  syncPayoutToSupabase(payoutRecord);
 
   res.json({
     success: true,
@@ -619,6 +623,7 @@ app.get('/api/tasks/:telegramId', (req, res) => {
   const claimed = user.claimedTasks || [];
 
   const dynamicTasks = (db.tasks || [])
+    .filter(t => t.active !== false && (!t.maxClicks || t.maxClicks <= 0 || (t.clicks || 0) < t.maxClicks))
     .filter(t => !claimed.includes(t.id))
     .map(t => {
       if (t.id === 'task_topup_5') {
@@ -657,15 +662,31 @@ app.get('/api/tasks/:telegramId', (req, res) => {
   res.json(dynamicTasks);
 });
 
-// 12.1 Public Tasks list
+// 12.1 Public Tasks list (filter out inactive or click-capped tasks)
 app.get('/api/tasks', (req, res) => {
   const tgId = req.query.telegramId;
+  const activeTasks = (db.tasks || []).filter(
+    t => t.active !== false && (!t.maxClicks || t.maxClicks <= 0 || (t.clicks || 0) < t.maxClicks)
+  );
   if (tgId) {
     const user = getUser(tgId);
     const claimed = user.claimedTasks || [];
-    return res.json((db.tasks || []).filter(t => !claimed.includes(t.id)));
+    return res.json(activeTasks.filter(t => !claimed.includes(t.id)));
   }
-  res.json(db.tasks || []);
+  res.json(activeTasks);
+});
+
+// 12.1b Track task click / link visit
+app.post('/api/tasks/click', (req, res) => {
+  const { taskId } = req.body;
+  if (!taskId) return res.status(400).json({ error: 'taskId required' });
+  const task = (db.tasks || []).find(t => t.id === taskId);
+  if (task) {
+    task.clicks = (task.clicks || 0) + 1;
+    saveDb();
+    return res.json({ success: true, clicks: task.clicks, maxClicks: task.maxClicks || 0 });
+  }
+  res.status(404).json({ error: 'Task not found' });
 });
 
 // 12.2 Claim Task Reward & Permanently Hide
@@ -680,6 +701,11 @@ app.post('/api/tasks/claim', (req, res) => {
     user.claimedTasks.push(taskId);
     if (Number(rewardPower) > 0) {
       user.power = (user.power || 100) + Number(rewardPower);
+    }
+    // Increment clicks counter on the task if present
+    const task = (db.tasks || []).find(t => t.id === taskId);
+    if (task) {
+      task.clicks = (task.clicks || 0) + 1;
     }
     saveDb(user);
     addAuditLog('TASK_CLAIM', `User ${telegramId} claimed task ${taskId} (+${rewardPower} Power awarded)`, String(telegramId));
@@ -1597,7 +1623,11 @@ app.post('/api/admin/users/create', requireAdminAuth, (req, res) => {
 });
 
 // 15.8 Deposits Management
-app.get('/api/admin/deposits', requireAdminAuth, (req, res) => {
+app.get('/api/admin/deposits', requireAdminAuth, async (req, res) => {
+  // If deposits are empty but depositors exist, auto-reconcile from Supabase and user totals
+  if ((!db.deposits || db.deposits.length === 0) && Object.values(db.users || {}).some(u => (u.totalDepositedUsd || 0) > 0)) {
+    await reconcileDepositsAndPayouts();
+  }
   const { network, search } = req.query;
   let list = [...(db.deposits || [])];
   if (network && network !== 'ALL') {
@@ -1610,8 +1640,29 @@ app.get('/api/admin/deposits', requireAdminAuth, (req, res) => {
       (d.txHash && d.txHash.toLowerCase().includes(q))
     );
   }
-  list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+  // Enrich with user profile info
+  list = list.map(d => {
+    const u = db.users[String(d.telegramId)] || {};
+    return {
+      ...d,
+      username: u.username || '',
+      fullName: u.fullName || '',
+    };
+  });
+  list.sort((a, b) => (b.timestamp || b.createdAt || 0) - (a.timestamp || a.createdAt || 0));
   res.json(list);
+});
+
+// 15.8b On-Demand Reconcile Blockchain Deposits Ledger
+app.post('/api/admin/deposits/reconcile', requireAdminAuth, async (req, res) => {
+  await reconcileDepositsAndPayouts();
+  res.json({
+    success: true,
+    message: `Reconciliation complete. ${db.deposits.length} deposits, ${db.payouts.length} payouts synchronized with live blockchain records.`,
+    depositsCount: db.deposits.length,
+    payoutsCount: db.payouts.length,
+    deposits: db.deposits,
+  });
 });
 
 // Delete / Void Deposit Record (with optional user rollback)
@@ -1696,7 +1747,13 @@ app.get('/api/admin/payouts', requireAdminAuth, (req, res) => {
   const { status, search } = req.query;
   let list = [...(db.payouts || [])];
   if (status && status !== 'ALL') {
-    list = list.filter(p => p.status === status);
+    if (status === 'PENDING' || status === 'PROCESSING') {
+      list = list.filter(p => p.status === 'PENDING' || p.status === 'PROCESSING');
+    } else if (status === 'APPROVED' || status === 'COMPLETED' || status === 'PAID') {
+      list = list.filter(p => p.status === 'APPROVED' || p.status === 'COMPLETED' || p.status === 'PAID');
+    } else {
+      list = list.filter(p => p.status === status);
+    }
   }
   if (search) {
     const q = search.trim().toLowerCase();
@@ -1705,11 +1762,20 @@ app.get('/api/admin/payouts', requireAdminAuth, (req, res) => {
       (p.address && p.address.toLowerCase().includes(q))
     );
   }
-  list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+  // Enrich with user profile info
+  list = list.map(p => {
+    const u = db.users[String(p.telegramId)] || {};
+    return {
+      ...p,
+      username: u.username || '',
+      fullName: u.fullName || '',
+    };
+  });
+  list.sort((a, b) => (b.timestamp || b.createdAt || 0) - (a.timestamp || a.createdAt || 0));
   res.json(list);
 });
 
-app.post('/api/admin/payouts/action', requireAdminAuth, (req, res) => {
+app.post('/api/admin/payouts/action', requireAdminAuth, async (req, res) => {
   const { payoutId, action, txHash, rejectReason } = req.body;
   const payout = (db.payouts || []).find(p => p.id === payoutId);
   if (!payout) return res.status(404).json({ error: 'Payout request not found' });
@@ -1719,7 +1785,14 @@ app.post('/api/admin/payouts/action', requireAdminAuth, (req, res) => {
     payout.processedAt = Date.now();
     payout.txHash = txHash || `0x${Math.random().toString(16).substring(2, 20)}...`;
     saveDb();
+    syncPayoutToSupabase(payout);
     addAuditLog('PAYOUT_APPROVE', `Approved payout ${payoutId} of $${payout.amountUsd} to user ${payout.telegramId}`, 'SuperAdmin');
+    
+    // Send live user notification via Telegram Bot
+    try {
+      await broadcastTelegramMessage(`💸 <b>Withdrawal Settlement Confirmed!</b>\n\nYour payout request of <b>$${Number(payout.amountUsd).toFixed(2)} USD</b> has been approved and sent to your wallet.\n\n🌐 Network: ${payout.network}\n💼 Destination: <code>${payout.address}</code>\n🔗 TX Hash: <code>${payout.txHash}</code>\n\nThank you for mining with Tesla Mining Farm!`, [payout.telegramId]);
+    } catch (e) {}
+
     return res.json({ success: true, message: `Payout of $${payout.amountUsd} approved!`, payout });
   } else if (action === 'REJECT') {
     payout.status = 'REJECTED';
@@ -1727,10 +1800,17 @@ app.post('/api/admin/payouts/action', requireAdminAuth, (req, res) => {
     payout.rejectReason = rejectReason || 'Declined by Administrator';
     // Refund USD balance to user!
     const user = getUser(payout.telegramId);
-    user.usdBalance += payout.amountUsd;
-    user.totalWithdrawnUsd = Math.max(0, (user.totalWithdrawnUsd || 0) - payout.amountUsd);
-    saveDb();
+    user.usdBalance = Number(((user.usdBalance || 0) + payout.amountUsd).toFixed(4));
+    user.totalWithdrawnUsd = Math.max(0, Number(((user.totalWithdrawnUsd || 0) - payout.amountUsd).toFixed(4)));
+    saveDb(user);
+    syncPayoutToSupabase(payout);
     addAuditLog('PAYOUT_REJECT', `Rejected payout ${payoutId} ($${payout.amountUsd}) and refunded user ${payout.telegramId}: ${payout.rejectReason}`, 'SuperAdmin');
+    
+    // Send notification to user
+    try {
+      await broadcastTelegramMessage(`⚠️ <b>Withdrawal Request Declined</b>\n\nYour payout request of <b>$${Number(payout.amountUsd).toFixed(2)} USD</b> was declined.\nReason: <i>${payout.rejectReason}</i>\n\nFunds have been fully refunded to your available balance.`, [payout.telegramId]);
+    } catch (e) {}
+
     return res.json({ success: true, message: `Payout rejected and $${payout.amountUsd} refunded to user`, payout, user });
   }
   return res.status(400).json({ error: 'Invalid action: must be APPROVE or REJECT' });
@@ -1772,6 +1852,9 @@ app.get('/api/admin/tasks', requireAdminAuth, (req, res) => {
 app.post('/api/admin/tasks', requireAdminAuth, (req, res) => {
   const task = req.body;
   if (!task.id) task.id = `task_${Date.now()}`;
+  task.maxClicks = !isNaN(parseInt(task.maxClicks)) ? parseInt(task.maxClicks) : 0;
+  task.clicks = !isNaN(parseInt(task.clicks)) ? parseInt(task.clicks) : 0;
+  task.active = task.active !== false;
   const idx = (db.tasks || []).findIndex(t => t.id === task.id);
   if (idx >= 0) {
     db.tasks[idx] = { ...db.tasks[idx], ...task };
@@ -1780,8 +1863,30 @@ app.post('/api/admin/tasks', requireAdminAuth, (req, res) => {
     db.tasks.push(task);
   }
   saveDb();
-  addAuditLog('TASK_UPDATE', `Saved task ${task.id} (${task.title})`, 'SuperAdmin');
+  addAuditLog('TASK_UPDATE', `Saved task ${task.id} (${task.title}, maxClicks: ${task.maxClicks})`, 'SuperAdmin');
   res.json({ success: true, tasks: db.tasks });
+});
+
+// Reset clicks counter for a campaign task
+app.post('/api/admin/tasks/:taskId/reset-clicks', requireAdminAuth, (req, res) => {
+  const { taskId } = req.params;
+  const task = (db.tasks || []).find(t => t.id === taskId);
+  if (!task) return res.status(404).json({ error: 'Task not found' });
+  task.clicks = 0;
+  saveDb();
+  addAuditLog('TASK_RESET_CLICKS', `Reset clicks to 0 for task ${taskId}`, 'SuperAdmin');
+  res.json({ success: true, message: 'Task clicks reset to 0', task, tasks: db.tasks });
+});
+
+// Pause / Resume task
+app.post('/api/admin/tasks/:taskId/toggle-active', requireAdminAuth, (req, res) => {
+  const { taskId } = req.params;
+  const task = (db.tasks || []).find(t => t.id === taskId);
+  if (!task) return res.status(404).json({ error: 'Task not found' });
+  task.active = task.active === false ? true : false;
+  saveDb();
+  addAuditLog('TASK_TOGGLE_ACTIVE', `Toggled task ${taskId} active: ${task.active}`, 'SuperAdmin');
+  res.json({ success: true, message: `Task ${task.active ? 'resumed' : 'paused'}`, task, tasks: db.tasks });
 });
 
 app.delete('/api/admin/tasks/:taskId', requireAdminAuth, (req, res) => {

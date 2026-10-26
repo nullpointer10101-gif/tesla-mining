@@ -1,4 +1,4 @@
-import { db, saveDb, getUser, getEffectiveMath } from './db.js';
+import { db, saveDb, getUser, getEffectiveMath, syncDepositToSupabase } from './db.js';
 import { AILAB_MATH } from './constants.js';
 import { sendDepositNotification, sendAdminDepositNotification } from './bot.js';
 
@@ -330,6 +330,7 @@ export async function creditUserDeposit({
 
   db.deposits.push(depositRecord);
   saveDb(user);
+  syncDepositToSupabase(depositRecord);
 
   // Update watcher telemetry
   if (isAuto) {
