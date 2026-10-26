@@ -36,6 +36,7 @@ import {
   Layers,
   Edit,
   Megaphone,
+  Menu,
 } from 'lucide-react';
 import {
   AdminUser,
@@ -400,6 +401,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Core Real Data (Direct from live DB)
   const [overview, setOverview] = useState<OverviewData | null>(null);
@@ -1053,202 +1055,479 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   }
 
   return (
-    <div className="w-full min-h-screen h-full overflow-y-auto bg-[#0A0B0E] text-white font-sans flex flex-col">
+    <div className="w-full min-h-screen bg-[#07090E] text-white font-sans flex flex-col lg:flex-row overflow-x-hidden">
       <Toaster position="top-right" />
 
-      {/* 1. TOP HEADER BAR */}
-      <header className="h-16 bg-[#0E1015] border-b border-zinc-800/80 px-4 sm:px-8 flex items-center justify-between select-none shrink-0 z-30">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-black text-lg">
+      {/* MOBILE TOP NAVBAR (Only visible on screens smaller than lg) */}
+      <div className="lg:hidden h-14 bg-[#0C0E14] border-b border-zinc-800/80 px-4 flex items-center justify-between sticky top-0 z-40">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-black text-base border border-amber-500/30">
             ⚡
           </div>
-          <div className="flex items-center gap-2">
-            <span className="font-black text-white text-base sm:text-lg tracking-wider">
-              TESLA MINING
-            </span>
-            <span className="bg-amber-400 text-black font-extrabold text-[10px] px-2 py-0.5 rounded-md uppercase tracking-wider">
-              ADMIN CONTROL
+          <div className="flex items-center gap-1.5">
+            <span className="font-black text-white text-sm tracking-wider">TESLA MINING</span>
+            <span className="bg-amber-400 text-black font-extrabold text-[9px] px-1.5 py-0.5 rounded uppercase">
+              ADMIN
             </span>
           </div>
         </div>
-
-        <div className="flex items-center gap-3 sm:gap-4">
-          <span className="text-emerald-400 font-mono text-xs hidden sm:inline flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            Connected to Live Database
-          </span>
+        <div className="flex items-center gap-2">
           <button
             onClick={loadAllData}
-            className="px-3 py-1.5 rounded-lg bg-[#181B22] hover:bg-zinc-800 text-zinc-300 font-bold text-xs uppercase border border-zinc-700/80 flex items-center gap-1.5 cursor-pointer"
+            disabled={isLoading}
+            className="p-2 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700"
+            title="Refresh Data"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            REFRESH
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-amber-400' : ''}`} />
           </button>
           <button
-            onClick={handleLogout}
-            className="px-3.5 py-1.5 rounded-lg bg-black hover:bg-zinc-900 text-white font-bold text-xs uppercase tracking-wider border border-zinc-700/80 transition-colors cursor-pointer"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="px-3 py-1.5 rounded-lg bg-amber-400 text-black font-black text-xs flex items-center gap-1.5 shadow-sm"
           >
-            LOGOUT
+            {mobileMenuOpen ? (
+              <>
+                <XCircle className="w-4 h-4" />
+                <span>CLOSE</span>
+              </>
+            ) : (
+              <>
+                <Menu className="w-4 h-4" />
+                <span>MENU</span>
+              </>
+            )}
           </button>
         </div>
-      </header>
+      </div>
 
-      {/* MAIN CONTAINER */}
-      <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
-        {/* 2. TOP 5 KPI STAT CARDS (REAL LIVE DATABASE DATA) */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-          {/* Card 1: Total Real Users */}
-          <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-amber-500 shadow-sm">
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-              TELEGRAM USERS
-            </span>
-            <div className="text-xl sm:text-2xl font-black text-white mt-1">
-              {totalUsersCount.toLocaleString()}
+      {/* MOBILE BACKDROP OVERLAY */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-45 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* =========================================================================
+          LEFT SIDEBAR NAVIGATION (STICKY ON LAPTOP/DESKTOP, DRAWER ON MOBILE)
+         ========================================================================= */}
+      <aside
+        className={`
+          fixed lg:sticky top-0 left-0 h-screen z-50 lg:z-30
+          w-64 xl:w-72 bg-[#0C0E15] border-r border-zinc-800/90
+          flex flex-col justify-between shrink-0 select-none
+          transition-transform duration-200 ease-in-out
+          ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        `}
+      >
+        {/* SIDEBAR TOP: BRAND & LIVE DATABASE BADGE */}
+        <div className="p-4 sm:p-5 border-b border-zinc-800/80 shrink-0">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-black flex items-center justify-center font-black text-xl shadow-lg shadow-amber-500/20 border border-amber-300/40">
+                ⚡
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-black text-white text-sm sm:text-base tracking-wider">
+                    TESLA MINING
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="bg-amber-400 text-black font-black text-[9px] px-1.5 py-0.2 rounded uppercase tracking-wider">
+                    SUPERADMIN v2.0
+                  </span>
+                  <span className="text-[10px] text-zinc-500 font-mono">NODE #1</span>
+                </div>
+              </div>
             </div>
-            <span className="text-[10px] text-emerald-400 font-medium">Verified Telegram accounts</span>
+            {/* Close button for mobile drawer */}
+            <button
+              onClick={() => setMobileMenuOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg bg-zinc-800 text-zinc-400 hover:text-white"
+            >
+              <XCircle className="w-4 h-4" />
+            </button>
           </div>
 
-          {/* Card 2: Joined Today */}
-          <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-purple-500 shadow-sm">
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-              JOINED TODAY
+          {/* Live DB Connection Badge */}
+          <div className="mt-3.5 px-3 py-1.5 rounded-lg bg-[#141822] border border-emerald-500/30 flex items-center justify-between">
+            <span className="text-emerald-400 font-mono text-[11px] flex items-center gap-1.5 font-semibold">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              Live Database Synced
             </span>
-            <div className="text-xl sm:text-2xl font-black text-purple-400 mt-1">
-              {joinedTodayCount}
-            </div>
-            <span className="text-[10px] text-zinc-500">New signups today</span>
-          </div>
-
-          {/* Card 3: Online / Mining Today */}
-          <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-emerald-500 shadow-sm">
-            <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse" />
-              <span>ACTIVE / ONLINE</span>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-emerald-400 mt-1">
-              {activeMinersCount} <span className="text-xs font-normal text-zinc-400">({onlineLast24hCount} online 24h)</span>
-            </div>
-            <span className="text-[10px] text-zinc-500">Active mining sessions</span>
-          </div>
-
-          {/* Card 4: Platform Treasury */}
-          <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-emerald-400 shadow-sm">
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-              PLATFORM TREASURY
-            </span>
-            <div className="text-xl sm:text-2xl font-black text-emerald-400 mt-1">
-              ${treasuryBalanceUsd}
-            </div>
-            <span className="text-[10px] text-zinc-500">Total deposited - paid</span>
-          </div>
-
-          {/* Card 5: Pending Withdrawals */}
-          <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-red-500 shadow-sm">
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-              PENDING PAYOUTS
-            </span>
-            <div className="text-xl sm:text-2xl font-black text-red-400 mt-1">
-              {pendingPayoutsCount}
-            </div>
-            <span className="text-[10px] text-zinc-500">Awaiting approval</span>
+            <span className="text-[10px] text-zinc-400 font-mono">SSL 256</span>
           </div>
         </div>
 
-        {/* 3. CLEAN FOCUSED NAVIGATION TABS */}
-        <div className="flex items-center justify-center overflow-x-auto gap-2 sm:gap-3 py-1">
+        {/* SIDEBAR NAVIGATION ITEMS (SCROLLABLE VERTICALLY) */}
+        <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+          <div className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase px-2 mb-2">
+            Navigation Menu
+          </div>
+
+          {/* Tab 1: Live Overview */}
           <button
-            onClick={() => setCurrentTab('overview')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            onClick={() => {
+              setCurrentTab('overview');
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               currentTab === 'overview'
-                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
-                : 'text-zinc-400 hover:text-white bg-[#12141A] border border-zinc-800/80'
+                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20 font-black'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'
             }`}
           >
-            📊 Live Overview
+            <div className="flex items-center gap-2.5">
+              <span className="text-base">📊</span>
+              <span>Live Overview</span>
+            </div>
           </button>
 
+          {/* Tab 2: Telegram Users */}
           <button
-            onClick={() => setCurrentTab('users')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            onClick={() => {
+              setCurrentTab('users');
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               currentTab === 'users'
-                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
-                : 'text-zinc-400 hover:text-white bg-[#12141A] border border-zinc-800/80'
+                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20 font-black'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'
             }`}
           >
-            👥 Telegram Users ({totalUsersCount})
+            <div className="flex items-center gap-2.5">
+              <span className="text-base">👥</span>
+              <span>Telegram Users</span>
+            </div>
+            <span
+              className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                currentTab === 'users'
+                  ? 'bg-black/20 text-black'
+                  : 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+              }`}
+            >
+              {totalUsersCount.toLocaleString()}
+            </span>
           </button>
 
+          {/* Tab 3: Deposits */}
           <button
-            onClick={() => setCurrentTab('deposits')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            onClick={() => {
+              setCurrentTab('deposits');
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               currentTab === 'deposits'
-                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
-                : 'text-zinc-400 hover:text-white bg-[#12141A] border border-zinc-800/80'
+                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20 font-black'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'
             }`}
           >
-            💎 Deposits ({deposits.length})
+            <div className="flex items-center gap-2.5">
+              <span className="text-base">💎</span>
+              <span>Deposits</span>
+            </div>
+            <span
+              className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                currentTab === 'deposits'
+                  ? 'bg-black/20 text-black'
+                  : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+              }`}
+            >
+              {deposits.length}
+            </span>
           </button>
 
+          {/* Tab 4: Withdrawals */}
           <button
-            onClick={() => setCurrentTab('withdrawals')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            onClick={() => {
+              setCurrentTab('withdrawals');
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               currentTab === 'withdrawals'
-                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
-                : 'text-zinc-400 hover:text-white bg-[#12141A] border border-zinc-800/80'
+                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20 font-black'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'
             }`}
           >
-            💸 Withdrawals {pendingPayoutsCount > 0 && <span className="bg-red-500 text-white text-[9px] px-1.5 py-0.2 rounded-full font-black">{pendingPayoutsCount}</span>}
+            <div className="flex items-center gap-2.5">
+              <span className="text-base">💸</span>
+              <span>Withdrawals</span>
+            </div>
+            {pendingPayoutsCount > 0 ? (
+              <span className="bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black animate-pulse shadow-sm shadow-red-500/40">
+                {pendingPayoutsCount}
+              </span>
+            ) : (
+              <span className="text-[10px] font-mono text-zinc-500">0</span>
+            )}
           </button>
 
+          {/* Tab 5: Telegram Broadcast */}
           <button
-            onClick={() => setCurrentTab('broadcast')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            onClick={() => {
+              setCurrentTab('broadcast');
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               currentTab === 'broadcast'
-                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
-                : 'text-zinc-400 hover:text-white bg-[#12141A] border border-zinc-800/80'
+                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20 font-black'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'
             }`}
           >
-            📢 Telegram Broadcast
+            <div className="flex items-center gap-2.5">
+              <span className="text-base">📢</span>
+              <span>Telegram Broadcast</span>
+            </div>
+            <span
+              className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase ${
+                currentTab === 'broadcast'
+                  ? 'bg-black/20 text-black'
+                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+              }`}
+            >
+              HUB
+            </span>
           </button>
 
+          {/* Tab 6: Tasks & Bounties */}
           <button
-            onClick={() => setCurrentTab('tasks')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            onClick={() => {
+              setCurrentTab('tasks');
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               currentTab === 'tasks'
-                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
-                : 'text-zinc-400 hover:text-white bg-[#12141A] border border-zinc-800/80'
+                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20 font-black'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'
             }`}
           >
-            🎯 Tasks & Bounties {adminTasks.length > 0 && <span className="bg-emerald-500 text-white text-[9px] px-1.5 rounded-full font-black">{adminTasks.length}</span>}
+            <div className="flex items-center gap-2.5">
+              <span className="text-base">🎯</span>
+              <span>Tasks & Bounties</span>
+            </div>
+            <span
+              className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                currentTab === 'tasks'
+                  ? 'bg-black/20 text-black'
+                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+              }`}
+            >
+              {adminTasks.length}
+            </span>
           </button>
 
+          {/* Tab 7: Tracking Links */}
           <button
-            onClick={() => setCurrentTab('campaigns')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            onClick={() => {
+              setCurrentTab('campaigns');
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               currentTab === 'campaigns'
-                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
-                : 'text-zinc-400 hover:text-white bg-[#12141A] border border-zinc-800/80'
+                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20 font-black'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'
             }`}
           >
-            🔗 Tracking Links {campaigns.length > 0 && <span className="bg-sky-500 text-white text-[9px] px-1.5 rounded-full font-black">{campaigns.length}</span>}
+            <div className="flex items-center gap-2.5">
+              <span className="text-base">🔗</span>
+              <span>Tracking Links</span>
+            </div>
+            <span
+              className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                currentTab === 'campaigns'
+                  ? 'bg-black/20 text-black'
+                  : 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+              }`}
+            >
+              {campaigns.length}
+            </span>
           </button>
 
+          {/* Tab 8: Locked Wallets & Settings */}
           <button
-            onClick={() => setCurrentTab('settings')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+            onClick={() => {
+              setCurrentTab('settings');
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               currentTab === 'settings'
-                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
-                : 'text-zinc-400 hover:text-white bg-[#12141A] border border-zinc-800/80'
+                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20 font-black'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'
             }`}
           >
-            🔒 Locked Wallets & Settings
+            <div className="flex items-center gap-2.5">
+              <span className="text-base">🔒</span>
+              <span>Locked Wallets & Settings</span>
+            </div>
+            <span
+              className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase ${
+                currentTab === 'settings'
+                  ? 'bg-black/20 text-black'
+                  : 'bg-red-500/20 text-red-300 border border-red-500/30'
+              }`}
+            >
+              SAFE
+            </span>
           </button>
         </div>
 
-        {/* =========================================================================
-            TAB 1: LIVE OVERVIEW (TELEMETRY & LOCKED WALLETS)
-           ========================================================================= */}
-        {currentTab === 'overview' && (
+        {/* SIDEBAR FOOTER: TELEMETRY & CONTROLS */}
+        <div className="p-3 sm:p-4 border-t border-zinc-800/80 bg-[#0A0C12]/90 space-y-2.5 shrink-0">
+          {/* Platform Treasury & Miners Quick Glance */}
+          <div className="bg-[#12151E] rounded-xl p-2.5 border border-zinc-800 flex items-center justify-between">
+            <div>
+              <div className="text-[10px] font-bold text-zinc-400 uppercase">Platform Treasury</div>
+              <div className="text-sm font-black text-emerald-400">${treasuryBalanceUsd}</div>
+            </div>
+            <div className="text-right">
+              <div className="text-[10px] font-bold text-zinc-400 uppercase">Verified Miners</div>
+              <div className="text-sm font-black text-amber-400">{totalUsersCount}</div>
+            </div>
+          </div>
+
+          {/* Refresh Action */}
+          <button
+            onClick={loadAllData}
+            disabled={isLoading}
+            className="w-full py-2 rounded-xl bg-[#161924] hover:bg-zinc-800 text-zinc-200 hover:text-white font-bold text-xs uppercase border border-zinc-700/80 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-amber-400' : ''}`} />
+            {isLoading ? 'SYNCING DATABASE...' : 'REFRESH ALL DATA'}
+          </button>
+
+          {/* Bottom Actions Row: Close/Exit & Logout */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={onClose}
+              className="py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white font-bold text-xs uppercase border border-zinc-800 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <span>✕</span>
+              <span>BACK TO APP</span>
+            </button>
+            <button
+              onClick={handleLogout}
+              className="py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 font-bold text-xs uppercase border border-red-500/30 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>LOGOUT</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* =========================================================================
+          RIGHT MAIN WORKSPACE (LAPTOP/DESKTOP OPTIMIZED LAYOUT)
+         ========================================================================= */}
+      <main className="flex-1 min-w-0 bg-[#07090E] flex flex-col h-screen overflow-y-auto">
+        {/* TOP STATUS BREADCRUMB BAR (DESKTOP) */}
+        <header className="hidden lg:flex h-16 bg-[#0C0E14]/90 backdrop-blur-md border-b border-zinc-800/80 px-6 xl:px-8 items-center justify-between sticky top-0 z-20 shrink-0">
+          <div className="flex items-center gap-3">
+            <span className="text-zinc-500 text-xs font-mono uppercase tracking-wider">
+              ADMIN CONSOLE
+            </span>
+            <span className="text-zinc-600">/</span>
+            <span className="text-amber-400 text-sm font-black uppercase tracking-wider flex items-center gap-1.5">
+              {currentTab === 'overview' && '📊 Live Overview & Locked Wallets'}
+              {currentTab === 'users' && '👥 Telegram Users Directory'}
+              {currentTab === 'deposits' && '💎 Real Deposits Ledger'}
+              {currentTab === 'withdrawals' && '💸 Withdrawals Queue & Approval'}
+              {currentTab === 'broadcast' && '📢 Telegram Broadcast Hub'}
+              {currentTab === 'tasks' && '🎯 Tasks & Bounties Manager'}
+              {currentTab === 'campaigns' && '🔗 Traffic & Campaign Tracking Links'}
+              {currentTab === 'settings' && '🔒 Locked Wallets & Platform Math'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <div className="text-[10px] text-zinc-500 font-mono">SERVER STATUS</div>
+              <div className="text-xs font-bold text-emerald-400 font-mono flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                ONLINE (100% HEALTH)
+              </div>
+            </div>
+            <button
+              onClick={loadAllData}
+              disabled={isLoading}
+              className="px-3 py-1.5 rounded-lg bg-[#181B22] hover:bg-zinc-800 text-zinc-300 font-bold text-xs uppercase border border-zinc-700/80 flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-amber-400' : ''}`} />
+              SYNC
+            </button>
+            <button
+              onClick={onClose}
+              className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-bold text-xs uppercase border border-zinc-800 flex items-center gap-1.5 cursor-pointer"
+            >
+              EXIT
+            </button>
+          </div>
+        </header>
+
+        {/* WORKSPACE CONTENT AREA */}
+        <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1600px] w-full mx-auto">
+          {/* TOP 5 KPI STAT CARDS (REAL LIVE DATABASE DATA) */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
+            {/* Card 1: Total Real Users */}
+            <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-amber-500 shadow-sm">
+              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                TELEGRAM USERS
+              </span>
+              <div className="text-xl sm:text-2xl font-black text-white mt-1">
+                {totalUsersCount.toLocaleString()}
+              </div>
+              <span className="text-[10px] text-emerald-400 font-medium">Verified Telegram accounts</span>
+            </div>
+
+            {/* Card 2: Joined Today */}
+            <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-purple-500 shadow-sm">
+              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                JOINED TODAY
+              </span>
+              <div className="text-xl sm:text-2xl font-black text-purple-400 mt-1">
+                {joinedTodayCount}
+              </div>
+              <span className="text-[10px] text-zinc-500">New signups today</span>
+            </div>
+
+            {/* Card 3: Online / Mining Today */}
+            <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-emerald-500 shadow-sm">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse" />
+                <span>ACTIVE / ONLINE</span>
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-emerald-400 mt-1">
+                {activeMinersCount} <span className="text-xs font-normal text-zinc-400">({onlineLast24hCount} online 24h)</span>
+              </div>
+              <span className="text-[10px] text-zinc-500">Active mining sessions</span>
+            </div>
+
+            {/* Card 4: Platform Treasury */}
+            <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-emerald-400 shadow-sm">
+              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                PLATFORM TREASURY
+              </span>
+              <div className="text-xl sm:text-2xl font-black text-emerald-400 mt-1">
+                ${treasuryBalanceUsd}
+              </div>
+              <span className="text-[10px] text-zinc-500">Total deposited - paid</span>
+            </div>
+
+            {/* Card 5: Pending Withdrawals */}
+            <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-red-500 shadow-sm">
+              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                PENDING PAYOUTS
+              </span>
+              <div className="text-xl sm:text-2xl font-black text-red-400 mt-1">
+                {pendingPayoutsCount}
+              </div>
+              <span className="text-[10px] text-zinc-500">Awaiting approval</span>
+            </div>
+          </div>
+
+          {/* =========================================================================
+              ACTIVE TAB CONTENTS (WIDE WORKSPACE)
+             ========================================================================= */}
+          {currentTab === 'overview' && (
           <div className="space-y-6">
             {/* PERMANENT MASTER WALLETS CARD */}
             <div className="bg-[#12141A] border border-emerald-500/30 rounded-xl p-5 shadow-xl space-y-4">
@@ -3104,7 +3383,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
             </div>
           </div>
         )}
-      </div>
+        </div>
+      </main>
 
       {/* MODALS */}
       <DeepUserModal
