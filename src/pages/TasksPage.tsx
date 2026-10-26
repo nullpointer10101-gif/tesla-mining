@@ -74,7 +74,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   const [timeUntilReset, setTimeUntilReset] = useState<string>('');
   const [cooldownRemaining, setCooldownRemaining] = useState<number>(0);
 
-  // Live countdown for 30s breakdown / cooldown between watching ads
+  // Live countdown for 20s breakdown / cooldown between watching ads
   useEffect(() => {
     if (cooldownRemaining <= 0) return;
     const timer = setInterval(() => {
@@ -125,8 +125,11 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   useEffect(() => {
     loadTasksFromBackend();
     api.getReferrals().then((data) => {
-      if (data && typeof data.totalReferrals === 'number') {
-        setRealReferralCount(data.totalReferrals);
+      // Strictly direct referrals (Level 1) who opened mini-app, joined channel, and started mining
+      if (data && typeof data.qualifiedDirectReferrals === 'number') {
+        setRealReferralCount(data.qualifiedDirectReferrals);
+      } else if (data && typeof data.directReferrals === 'number') {
+        setRealReferralCount(data.directReferrals);
       }
     }).catch(() => {});
 
@@ -160,14 +163,14 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           rewardPower: user.dailyAds.rewardPower || 25,
         });
 
-        // Calculate remaining 30-second cooldown
+        // Calculate remaining 20-second cooldown
         const lastWatched = user.dailyAds.lastWatchedAt || 0;
         const localLast = typeof window !== 'undefined' ? parseInt(localStorage.getItem(`tesla_last_ad_watched_${uid}`) || '0', 10) : 0;
         const mostRecent = Math.max(lastWatched, localLast);
         if (mostRecent > 0) {
           const elapsed = Date.now() - mostRecent;
-          if (elapsed < 30000) {
-            setCooldownRemaining(Math.ceil((30000 - elapsed) / 1000));
+          if (elapsed < 20000) {
+            setCooldownRemaining(Math.ceil((20000 - elapsed) / 1000));
           }
         }
       }
@@ -278,7 +281,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           remaining: res.remaining,
           rewardPower: res.rewardPower || 25,
         });
-        setCooldownRemaining(30);
+        setCooldownRemaining(20);
         if (typeof window !== 'undefined') {
           const uid = getActiveTelegramId();
           localStorage.setItem(`tesla_last_ad_watched_${uid}`, Date.now().toString());
@@ -293,7 +296,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       }
     } catch (err: any) {
       if (err.response?.status === 429) {
-        const wait = err.response.data?.cooldownRemaining || 30;
+        const wait = err.response.data?.cooldownRemaining || 20;
         setCooldownRemaining(wait);
       }
       const errMsg = err.response?.data?.error || 'Ad verification error. Please try again.';

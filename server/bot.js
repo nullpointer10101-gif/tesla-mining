@@ -156,8 +156,28 @@ async function sendWelcome(chatId, fromUser, refCode) {
   user.lastSeenAt = Date.now();
   saveDb(user);
 
-  // Handle referral linking (reward and count deferred until channel verification is completed)
+  // Handle campaign tracking if link is a custom campaign
   if (refCode && String(refCode).trim()) {
+    const rawRef = String(refCode).trim();
+    const isCamp = rawRef.startsWith('c_') || rawRef.startsWith('camp_');
+    const campSlug = rawRef.replace(/^(c_|camp_)/i, '').trim().toLowerCase();
+    const matchedCamp = (db.campaigns || []).find(c => 
+      c.slug.toLowerCase() === campSlug || c.slug.toLowerCase() === rawRef.toLowerCase()
+    );
+    if (isCamp || matchedCamp) {
+      const finalSlug = matchedCamp ? matchedCamp.slug : campSlug;
+      user.campaignId = finalSlug;
+      user.campaign = finalSlug;
+      if (matchedCamp) {
+        matchedCamp.clicks = (matchedCamp.clicks || 0) + 1;
+      }
+      saveDb(user);
+      console.log(`[Campaign Tracked] User ${fromId} joined via campaign ${finalSlug}`);
+    }
+  }
+
+  // Handle referral linking (reward and count deferred until channel verification is completed)
+  if (refCode && String(refCode).trim() && !user.campaignId) {
     const rawRef = String(refCode).trim();
     const cleanRef = rawRef.replace(/^ref_/, '');
     if (cleanRef && cleanRef !== String(fromId) && !user.referredBy) {

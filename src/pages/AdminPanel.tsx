@@ -335,6 +335,7 @@ export type MainTab =
   | 'withdrawals'
   | 'broadcast'
   | 'tasks'
+  | 'campaigns'
   | 'settings';
 
 interface AdminPanelProps {
@@ -364,6 +365,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     if (tabParam === 'deposits') return 'deposits';
     if (tabParam === 'settings') return 'settings';
     if (tabParam === 'tasks') return 'tasks';
+    if (tabParam === 'campaigns' || tabParam === 'links') return 'campaigns';
     return 'overview';
   });
 
@@ -384,6 +386,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     icon: 'megaphone',
     link: '',
   });
+
+  // Campaign Tracking Links State
+  const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [campaignSearch, setCampaignSearch] = useState('');
+  const [campaignModalOpen, setCampaignModalOpen] = useState(false);
+  const [campaignForm, setCampaignForm] = useState({
+    name: '',
+    slug: '',
+    note: '',
+  });
+  const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -632,6 +645,46 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     }
   };
 
+  const loadCampaigns = useCallback(async () => {
+    try {
+      const data = await adminApi.getCampaigns();
+      setCampaigns(data || []);
+    } catch (e) {
+      console.error('Failed to load campaigns:', e);
+    }
+  }, []);
+
+  const handleCreateCampaign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!campaignForm.name.trim()) {
+      toast.error('Please enter a campaign name');
+      return;
+    }
+    try {
+      setIsCreatingCampaign(true);
+      const res = await adminApi.createCampaign(campaignForm);
+      toast.success(res.message || 'Campaign tracking link created!');
+      setCampaignModalOpen(false);
+      setCampaignForm({ name: '', slug: '', note: '' });
+      loadCampaigns();
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || 'Failed to create campaign');
+    } finally {
+      setIsCreatingCampaign(false);
+    }
+  };
+
+  const handleDeleteCampaign = async (id: string, name: string) => {
+    if (!confirm(`Are you sure you want to delete tracking link "${name}"?`)) return;
+    try {
+      await adminApi.deleteCampaign(id);
+      toast.success('Tracking link deleted');
+      loadCampaigns();
+    } catch {
+      toast.error('Failed to delete tracking link');
+    }
+  };
+
   const loadAllData = useCallback(async () => {
     setIsLoading(true);
     await Promise.allSettled([
@@ -641,9 +694,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       loadPayouts(),
       loadSettings(),
       loadAdminTasks(),
+      loadCampaigns(),
     ]);
     setIsLoading(false);
-  }, [loadOverview, loadUsers, loadDeposits, loadPayouts, loadSettings, loadAdminTasks]);
+  }, [loadOverview, loadUsers, loadDeposits, loadPayouts, loadSettings, loadAdminTasks, loadCampaigns]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -658,7 +712,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     if (isAuthenticated && currentTab === 'deposits') loadDeposits();
     if (isAuthenticated && currentTab === 'withdrawals') loadPayouts();
     if (isAuthenticated && currentTab === 'tasks') loadAdminTasks();
-  }, [isAuthenticated, currentTab, loadUsers, loadDeposits, loadPayouts, loadAdminTasks]);
+    if (isAuthenticated && currentTab === 'campaigns') loadCampaigns();
+  }, [isAuthenticated, currentTab, loadUsers, loadDeposits, loadPayouts, loadAdminTasks, loadCampaigns]);
 
   // Operational Actions
   const handleSendHypeBroadcast = async () => {
@@ -1077,6 +1132,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
             }`}
           >
             🎯 Tasks & Bounties {adminTasks.length > 0 && <span className="bg-emerald-500 text-white text-[9px] px-1.5 rounded-full font-black">{adminTasks.length}</span>}
+          </button>
+
+          <button
+            onClick={() => setCurrentTab('campaigns')}
+            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+              currentTab === 'campaigns'
+                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
+                : 'text-zinc-400 hover:text-white bg-[#12141A] border border-zinc-800/80'
+            }`}
+          >
+            🔗 Tracking Links {campaigns.length > 0 && <span className="bg-sky-500 text-white text-[9px] px-1.5 rounded-full font-black">{campaigns.length}</span>}
           </button>
 
           <button
@@ -2221,6 +2287,395 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   <div className="flex justify-end gap-2 pt-3 border-t border-zinc-800">
                     <button type="button" onClick={() => setTaskModalOpen(false)} className="px-3 py-1.5 rounded-lg bg-[#181B22] text-zinc-300 text-xs border border-zinc-700 cursor-pointer">Cancel</button>
                     <button type="submit" className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">Save Task</button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB: CUSTOM CAMPAIGN TRACKING LINKS
+           ========================================================================= */}
+        {currentTab === 'campaigns' && (
+          <div className="space-y-6">
+            {/* Header + Action Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#12141A] border border-zinc-800/80 rounded-xl p-5 shadow-xl">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-extrabold text-white text-base sm:text-lg flex items-center gap-2">
+                    <span className="p-1.5 rounded-lg bg-sky-500/20 text-sky-400">🔗</span>
+                    Campaign Tracking Links
+                  </h3>
+                  <span className="bg-sky-500/20 text-sky-400 text-[10px] font-black px-2 py-0.5 rounded border border-sky-500/30">
+                    {campaigns.length} Active
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-400">
+                  Create custom shareable links for promoters & influencers. Monitor exact joined miners, active mining rigs, and deposit volume generated.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => {
+                    const defaultSlug = `c_${Date.now().toString(36)}`;
+                    setCampaignForm({ name: '', slug: defaultSlug, note: '' });
+                    setCampaignModalOpen(true);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-lg shadow-sky-500/20 transition-all shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                  Create Tracking Link
+                </button>
+              </div>
+            </div>
+
+            {/* Top 4 KPI Cards for Campaigns */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+              <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-sky-500">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                  TRACKING LINKS
+                </span>
+                <div className="text-xl sm:text-2xl font-black text-white mt-1">
+                  {campaigns.length}
+                </div>
+                <span className="text-[10px] text-zinc-500">Active campaigns</span>
+              </div>
+
+              <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-amber-500">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                  TOTAL JOINED MINERS
+                </span>
+                <div className="text-xl sm:text-2xl font-black text-amber-400 mt-1">
+                  {campaigns.reduce((acc, c) => acc + (c.joinedMiners || 0), 0).toLocaleString()}
+                </div>
+                <span className="text-[10px] text-amber-500/80 font-medium">Joined through tracking links</span>
+              </div>
+
+              <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-emerald-500">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                  ACTIVE MINERS
+                </span>
+                <div className="text-xl sm:text-2xl font-black text-emerald-400 mt-1">
+                  {campaigns.reduce((acc, c) => acc + (c.activeMiners || 0), 0).toLocaleString()}
+                </div>
+                <span className="text-[10px] text-emerald-500/80 font-medium">Active mining rigs</span>
+              </div>
+
+              <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-purple-500">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                  DEPOSIT VOLUME
+                </span>
+                <div className="text-xl sm:text-2xl font-black text-purple-400 mt-1">
+                  ${campaigns.reduce((acc, c) => acc + (c.totalDepositedUsd || 0), 0).toFixed(2)}
+                </div>
+                <span className="text-[10px] text-purple-400/80 font-medium">
+                  {campaigns.reduce((acc, c) => acc + (c.depositorsCount || 0), 0)} paid depositors
+                </span>
+              </div>
+            </div>
+
+            {/* Search Bar */}
+            <div className="flex items-center gap-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Filter campaigns by name, slug or note..."
+                  value={campaignSearch}
+                  onChange={(e) => setCampaignSearch(e.target.value)}
+                  className="w-full bg-[#12141A] border border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500"
+                />
+              </div>
+              <button
+                onClick={loadCampaigns}
+                className="px-3.5 py-2.5 rounded-xl bg-[#12141A] hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-zinc-300 flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Refresh Stats
+              </button>
+            </div>
+
+            {/* Campaign Links List / Cards */}
+            <div className="space-y-4">
+              {campaigns
+                .filter(c => {
+                  if (!campaignSearch.trim()) return true;
+                  const q = campaignSearch.toLowerCase();
+                  return (
+                    c.name?.toLowerCase().includes(q) ||
+                    c.slug?.toLowerCase().includes(q) ||
+                    c.note?.toLowerCase().includes(q)
+                  );
+                })
+                .map((camp) => {
+                  const botLink = camp.botLink || `https://t.me/teslaFarmbot?start=c_${camp.slug}`;
+                  const isCopied = copiedText === botLink;
+
+                  return (
+                    <div
+                      key={camp.id}
+                      className="bg-[#12141A] border border-zinc-800/80 hover:border-zinc-700/80 rounded-xl p-5 transition-all shadow-lg space-y-4"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-extrabold text-white text-base">
+                              {camp.name}
+                            </span>
+                            <span className="text-[10px] font-mono bg-sky-500/10 text-sky-400 border border-sky-500/30 px-2 py-0.5 rounded font-bold">
+                              c_{camp.slug}
+                            </span>
+                            <span className="text-[10px] text-zinc-500">
+                              Created {new Date(camp.createdAt || Date.now()).toLocaleDateString()}
+                            </span>
+                          </div>
+                          {camp.note && (
+                            <p className="text-xs text-zinc-400 italic">
+                              "{camp.note}"
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            onClick={() => {
+                              navigator.clipboard.writeText(botLink);
+                              setCopiedText(botLink);
+                              toast.success('Tracking link copied to clipboard!');
+                              setTimeout(() => setCopiedText(null), 2000);
+                            }}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                              isCopied
+                                ? 'bg-emerald-500 text-black'
+                                : 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40'
+                            }`}
+                          >
+                            {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                            {isCopied ? 'COPIED!' : 'COPY BOT LINK'}
+                          </button>
+
+                          <button
+                            onClick={() => handleDeleteCampaign(camp.id, camp.name)}
+                            className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all cursor-pointer"
+                            title="Delete campaign tracking link"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Shareable Link Box */}
+                      <div className="bg-[#181B22] border border-zinc-800 rounded-lg p-2.5 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 truncate">
+                          <span className="text-[10px] uppercase font-bold text-zinc-500 shrink-0">
+                            Telegram Link:
+                          </span>
+                          <span className="font-mono text-xs text-sky-400 truncate select-all">
+                            {botLink}
+                          </span>
+                        </div>
+                        <a
+                          href={botLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] text-zinc-400 hover:text-white flex items-center gap-1 shrink-0 transition-colors"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          Test Link
+                        </a>
+                      </div>
+
+                      {/* Performance Grid */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                        <div className="bg-[#0E1015] border border-zinc-800/80 rounded-lg p-3">
+                          <span className="text-[10px] font-bold text-zinc-400 block uppercase">
+                            Miners Joined
+                          </span>
+                          <div className="text-lg font-black text-white mt-0.5">
+                            {(camp.joinedMiners || 0).toLocaleString()}
+                          </div>
+                          <span className="text-[10px] text-zinc-500">Total registered</span>
+                        </div>
+
+                        <div className="bg-[#0E1015] border border-zinc-800/80 rounded-lg p-3">
+                          <span className="text-[10px] font-bold text-zinc-400 block uppercase">
+                            Active Mining
+                          </span>
+                          <div className="text-lg font-black text-emerald-400 mt-0.5">
+                            {(camp.activeMiners || 0).toLocaleString()}
+                          </div>
+                          <span className="text-[10px] text-zinc-500">Started rig session</span>
+                        </div>
+
+                        <div className="bg-[#0E1015] border border-zinc-800/80 rounded-lg p-3">
+                          <span className="text-[10px] font-bold text-zinc-400 block uppercase">
+                            Paid Depositors
+                          </span>
+                          <div className="text-lg font-black text-amber-400 mt-0.5">
+                            {camp.depositorsCount || 0}
+                          </div>
+                          <span className="text-[10px] text-zinc-500">
+                            {camp.joinedMiners > 0
+                              ? `${((camp.depositorsCount / camp.joinedMiners) * 100).toFixed(1)}% conversion`
+                              : '0% conversion'}
+                          </span>
+                        </div>
+
+                        <div className="bg-[#0E1015] border border-zinc-800/80 rounded-lg p-3">
+                          <span className="text-[10px] font-bold text-zinc-400 block uppercase">
+                            Deposit Volume
+                          </span>
+                          <div className="text-lg font-black text-purple-400 mt-0.5">
+                            ${(camp.totalDepositedUsd || 0).toFixed(2)}
+                          </div>
+                          <span className="text-[10px] text-zinc-500">Total generated USD</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+              {campaigns.length === 0 && (
+                <div className="bg-[#12141A] border border-zinc-800 rounded-xl p-12 text-center space-y-4">
+                  <div className="w-12 h-12 rounded-full bg-sky-500/10 text-sky-400 flex items-center justify-center mx-auto text-xl font-bold">
+                    🔗
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="font-extrabold text-white text-base">No Tracking Links Created Yet</h4>
+                    <p className="text-xs text-zinc-400 max-w-md mx-auto">
+                      Create your first custom bot link to share with Telegram channel owners, YouTube influencers, or forums to track how many miners join from that specific source!
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      const defaultSlug = `c_${Date.now().toString(36)}`;
+                      setCampaignForm({ name: '', slug: defaultSlug, note: '' });
+                      setCampaignModalOpen(true);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black font-extrabold text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer shadow-lg"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Create First Tracking Link
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Modal: Create Tracking Link */}
+            {campaignModalOpen && (
+              <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <form
+                  onSubmit={handleCreateCampaign}
+                  className="bg-[#12141A] border border-zinc-800 rounded-2xl w-full max-w-lg p-6 space-y-5 shadow-2xl"
+                >
+                  <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="p-1 rounded-lg bg-sky-500/20 text-sky-400 text-base">🔗</span>
+                      <h3 className="font-extrabold text-white text-base">Create Campaign Tracking Link</h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCampaignModalOpen(false)}
+                      className="text-zinc-400 hover:text-white text-sm cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  <div className="space-y-4 text-xs font-sans">
+                    <div>
+                      <label className="text-zinc-400 block mb-1 font-bold uppercase text-[11px]">
+                        Campaign Name / Source *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Crypto VIP Telegram Channel, YouTube Reviewer, Twitter Bounty"
+                        value={campaignForm.name}
+                        onChange={(e) => {
+                          const name = e.target.value;
+                          const slugAuto = name
+                            .toLowerCase()
+                            .replace(/[^a-z0-9]/g, '_')
+                            .replace(/_+/g, '_')
+                            .slice(0, 24);
+                          setCampaignForm({
+                            ...campaignForm,
+                            name,
+                            slug: slugAuto || campaignForm.slug,
+                          });
+                        }}
+                        className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2.5 text-white text-xs font-semibold focus:outline-none focus:border-sky-400"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-zinc-400 block mb-1 font-bold uppercase text-[11px]">
+                        Custom Slug / Code (Alphanumeric)
+                      </label>
+                      <div className="flex items-center gap-1.5 bg-[#181B22] border border-zinc-700 rounded-lg px-3 py-2 text-white">
+                        <span className="text-zinc-500 font-mono text-xs">start=c_</span>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. vip_channel"
+                          value={campaignForm.slug.replace(/^c_/i, '')}
+                          onChange={(e) => {
+                            const clean = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
+                            setCampaignForm({ ...campaignForm, slug: clean });
+                          }}
+                          className="bg-transparent border-none p-0 text-white font-mono text-xs flex-1 focus:outline-none font-bold"
+                        />
+                      </div>
+                      <span className="text-[10px] text-zinc-500 mt-1 block">
+                        Unique identifier in the Telegram /start URL.
+                      </span>
+                    </div>
+
+                    {/* Live URL Preview */}
+                    <div className="bg-[#0E1015] border border-sky-500/30 rounded-xl p-3.5 space-y-2">
+                      <span className="text-[10px] font-bold text-sky-400 uppercase tracking-wider block">
+                        ⚡ Live Generated Tracking URL Preview:
+                      </span>
+                      <div className="font-mono text-xs text-white bg-black/60 p-2 rounded border border-zinc-800 break-all select-all">
+                        https://t.me/teslaFarmbot?start=c_{campaignForm.slug.replace(/^c_/i, '') || 'your_code'}
+                      </div>
+                      <p className="text-[10px] text-zinc-400 leading-relaxed">
+                        Share this link with anyone. When someone taps it, they launch the bot and are tagged automatically. You'll see their registration, mining status, and deposit volume right here!
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="text-zinc-400 block mb-1 font-bold uppercase text-[11px]">
+                        Optional Notes / Channel Details
+                      </label>
+                      <textarea
+                        rows={2}
+                        placeholder="e.g. Paid $50 for pinned post on @channel until Nov 1st"
+                        value={campaignForm.note}
+                        onChange={(e) => setCampaignForm({ ...campaignForm, note: e.target.value })}
+                        className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white text-xs resize-none focus:outline-none focus:border-sky-400"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-3 border-t border-zinc-800">
+                    <button
+                      type="button"
+                      onClick={() => setCampaignModalOpen(false)}
+                      className="px-4 py-2 rounded-lg bg-[#181B22] text-zinc-300 text-xs font-bold border border-zinc-700 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isCreatingCampaign}
+                      className="px-5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-black font-extrabold text-xs cursor-pointer shadow-lg disabled:opacity-50"
+                    >
+                      {isCreatingCampaign ? 'Generating Link...' : 'Create & Copy Link'}
+                    </button>
                   </div>
                 </form>
               </div>

@@ -67,19 +67,18 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   const [isAdChecking, setIsAdChecking] = useState(false);
 
   React.useEffect(() => {
-    setUserTotalDeposited(totalDepositedUsd);
-    if (totalDepositedUsd >= 3.0) {
-      setIsWithdrawUnlocked(true);
-    }
     api.getUser(activeTelegramId).then((res: any) => {
-      if (res?.withdrawalUnlocked || (res?.totalDepositedUsd && res.totalDepositedUsd >= 3.0)) {
+      // Strict Verification Intercept: Only fresh deposits >= 3.00 USDT made from now onwards qualify!
+      if (res?.withdrawalUnlocked === true) {
         setIsWithdrawUnlocked(true);
+      } else {
+        setIsWithdrawUnlocked(false);
       }
-      if (res?.totalDepositedUsd !== undefined) {
-        setUserTotalDeposited(res.totalDepositedUsd);
+      if (res?.verifiedDepositNow !== undefined) {
+        setUserTotalDeposited(res.verifiedDepositNow);
       }
     }).catch(() => {});
-  }, [activeTelegramId, totalDepositedUsd]);
+  }, [activeTelegramId]);
 
   const handleOpenDeposit3 = () => {
     playFeedback('select');
@@ -385,9 +384,8 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   };
 
   const handleWithdrawSubmit = async (networkId: string) => {
-    // Strict Verification Intercept: Must have deposited >= $3.00 USD or unlocked
-    const isVerified = Boolean(isWithdrawUnlocked || userTotalDeposited >= 3.0);
-    if (!isVerified) {
+    // Strict Verification Intercept: Must have deposited >= $3.00 USDT from now onwards
+    if (!isWithdrawUnlocked) {
       triggerHaptic('warning');
       playFeedback('select');
       setShowVerificationModal(true);

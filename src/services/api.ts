@@ -474,6 +474,22 @@ export const adminApi = {
     const token = typeof window !== 'undefined' ? localStorage.getItem('tesla_admin_token') || 'tesla2026' : 'tesla2026';
     return `${API_BASE}/admin/db/export?adminKey=${token}`;
   },
+
+  // Campaign Tracking Links
+  getCampaigns: async () => {
+    const res = await axios.get(`${API_BASE}/admin/campaigns`, getAdminHeaders());
+    return res.data;
+  },
+
+  createCampaign: async (data: { name: string; slug?: string; note?: string }) => {
+    const res = await axios.post(`${API_BASE}/admin/campaigns`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  deleteCampaign: async (id: string) => {
+    const res = await axios.delete(`${API_BASE}/admin/campaigns/${encodeURIComponent(id)}`, getAdminHeaders());
+    return res.data;
+  },
 };
 
 

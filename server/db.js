@@ -113,6 +113,7 @@ const defaultDb = {
   scheduledBroadcasts: [],
   broadcastHistory: [],
   promoCodes: [],
+  campaigns: [],
 };
 
 let db = { ...defaultDb };
@@ -146,6 +147,7 @@ if (fs.existsSync(DB_PATH)) {
       scheduledBroadcasts: loaded.scheduledBroadcasts || [],
       broadcastHistory: loaded.broadcastHistory || [],
       promoCodes: loaded.promoCodes || [],
+      campaigns: loaded.campaigns || [],
     };
     if (db.settings) {
       db.settings.masterWallets = { ...AILAB_MATH.MASTER_WALLETS };

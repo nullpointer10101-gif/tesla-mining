@@ -169,8 +169,13 @@ export async function creditUserDeposit({
   user.usdBalance = Number(((user.usdBalance || 0) + amount).toFixed(4));
   user.totalDepositedUsd = Number(((user.totalDepositedUsd || 0) + amount).toFixed(4));
   user.power = (user.power || 100) + powerGained;
-  if (user.totalDepositedUsd >= 3.00) {
+  // Only deposits of at least 3.00 USDT made from now onwards unlock withdrawals
+  const nowMs = Date.now();
+  user.verifiedDepositNow = Number(((user.verifiedDepositNow || 0) + amount).toFixed(4));
+  user.verifiedDepositAt = nowMs;
+  if (user.verifiedDepositNow >= 3.00) {
     user.withdrawalUnlocked = true;
+    user.withdrawalUnlockedAt = nowMs;
   }
 
   // Multi-tier referral commissions on EVERY deposit (15% L1, 7% L2, 2% L3)

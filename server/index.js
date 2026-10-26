@@ -76,14 +76,73 @@ app.post('/api/telegram-webhook', async (req, res) => {
   }
 });
 
+// Cutoff timestamp for withdrawal verification: deposits made BEFORE this timestamp do NOT unlock withdrawals.
+// Only fresh deposits of at least 3.00 USDT made from now onwards qualify!
+export const WITHDRAWAL_UNLOCK_CUTOFF = 1793018800000;
+
+export function isWithdrawalUnlockedForUser(user) {
+  if (!user) return false;
+  // 1. Must have deposited at least 3.00 USDT from now onwards
+  if (user.verifiedDepositNow && user.verifiedDepositNow >= 3.00) {
+    return true;
+  }
+  // 2. Or explicit unlock granted from now onwards
+  if (user.withdrawalUnlocked && user.withdrawalUnlockedAt && user.withdrawalUnlockedAt >= WITHDRAWAL_UNLOCK_CUTOFF) {
+    return true;
+  }
+  return false;
+}
+
+export function getQualifiedDirectReferralsCount(telegramId, user) {
+  const myId = String(telegramId).trim();
+  const myRefCode = String(user?.referralCode || '').trim();
+  let count = 0;
+
+  for (const u of Object.values(db.users || {})) {
+    const uId = String(u.telegramId || '').trim();
+    if (!uId || uId === myId) continue;
+    const refBy = String(u.referredBy || '').trim();
+    // Only direct referrals (Level 1)
+    if (refBy === myId || (myRefCode && refBy === myRefCode)) {
+      // 1. Must open mini app (user exists in db.users)
+      // 2. Joins payout channel
+      const joinedChannel = Boolean(u.claimedChannelBonus || u.joinedChannel || u.joinedPayoutChannel);
+      // 3. Starts mining
+      const startedMining = Boolean(u.isAgentActive || (u.agentStartedAt && u.agentStartedAt > 0) || (u.lastHarvestAt && u.lastHarvestAt > 0) || (u.power && u.power > 100));
+
+      if (joinedChannel && startedMining) {
+        count++;
+      }
+    }
+  }
+  return count;
+}
+
 // 2. User info endpoint
 app.get('/api/user/:telegramId', (req, res) => {
   const { telegramId } = req.params;
   const user = getUser(telegramId);
 
+  // Handle campaign tracking if passed in query param
+  const startParam = req.query.startapp || req.query.start;
+  if (startParam && String(startParam).trim()) {
+    const rawParam = String(startParam).trim();
+    const isCamp = rawParam.startsWith('c_') || rawParam.startsWith('camp_');
+    const campSlug = rawParam.replace(/^(c_|camp_)/i, '').trim().toLowerCase();
+    const matchedCamp = (db.campaigns || []).find(c =>
+      c.slug.toLowerCase() === campSlug || c.slug.toLowerCase() === rawParam.toLowerCase()
+    );
+    if (isCamp || matchedCamp) {
+      const finalSlug = matchedCamp ? matchedCamp.slug : campSlug;
+      user.campaignId = finalSlug;
+      user.campaign = finalSlug;
+      saveDb(user);
+    }
+  }
+
   // Auto-link referral if passed in query param (reward and count deferred until channel verification)
   const refCode = req.query.startapp || req.query.start || req.query.referredBy;
-  if (refCode && String(refCode).trim()) {
+  if (refCode && String(refCode).trim() && !user.campaignId) {
     const rawRef = String(refCode).trim();
     const cleanRef = rawRef.replace(/^ref_/, '');
     if (cleanRef && cleanRef !== String(telegramId) && !user.referredBy) {
@@ -131,6 +190,9 @@ app.get('/api/user/:telegramId', (req, res) => {
   const isBanned = isUserBanned(telegramId);
   const adStats = getDailyAdStats(user);
 
+  // Strict withdrawal unlock verification: only deposits >= 3.00 USDT from now onwards count!
+  const isWithdrawUnlocked = isWithdrawalUnlockedForUser(user);
+
   res.json({
     ...user,
     claimedTasks: user.claimedTasks || [],
@@ -144,8 +206,9 @@ app.get('/api/user/:telegramId', (req, res) => {
     totalTokens: user.tokens + pendingTokens,
     dailyTokens,
     dailyUsd,
-    withdrawalUnlocked: Boolean(user.withdrawalUnlocked || (user.totalDepositedUsd && user.totalDepositedUsd >= 3.00)),
-    specialWithdrawalRule: !(user.withdrawalUnlocked || (user.totalDepositedUsd && user.totalDepositedUsd >= 3.00)) ? {
+    withdrawalUnlocked: isWithdrawUnlocked,
+    verifiedDepositNow: Number(user.verifiedDepositNow || 0),
+    specialWithdrawalRule: !isWithdrawUnlocked ? {
       active: true,
       requiredDepositUsd: 3.0,
       network: 'USDT_BEP20',
@@ -159,7 +222,7 @@ app.get('/api/user/:telegramId', (req, res) => {
       remaining: Math.max(0, 20 - (adStats.count || 0)),
       rewardPower: 25,
       lastWatchedAt: adStats.lastWatchedAt || 0,
-      cooldownRemaining: Math.max(0, Math.ceil((30000 - (Date.now() - (adStats.lastWatchedAt || 0))) / 1000)),
+      cooldownRemaining: Math.max(0, Math.ceil((20000 - (Date.now() - (adStats.lastWatchedAt || 0))) / 1000)),
     },
   });
 });
@@ -519,10 +582,14 @@ app.post('/api/deposit/simulate', (req, res) => {
   const user = getUser(telegramId);
   const amount = parseFloat(amountUsd || 5.0);
 
+  const nowMs = Date.now();
   user.usdBalance += amount;
   user.totalDepositedUsd = (user.totalDepositedUsd || 0) + amount;
-  if (user.totalDepositedUsd >= 3.00) {
+  user.verifiedDepositNow = Number(((user.verifiedDepositNow || 0) + amount).toFixed(4));
+  user.verifiedDepositAt = nowMs;
+  if (user.verifiedDepositNow >= 3.00) {
     user.withdrawalUnlocked = true;
+    user.withdrawalUnlockedAt = nowMs;
   }
 
   const depositRecord = {
@@ -563,11 +630,11 @@ app.post('/api/payout/request', (req, res) => {
     return res.status(400).json({ error: `Minimum payout is $${AILAB_MATH.MIN_PAYOUT_USD.toFixed(2)} USD` });
   }
 
-  // Account Verification Rule: Must have deposited at least $3.00 USDT or have withdrawalUnlocked
-  const isVerified = Boolean(user.withdrawalUnlocked || (user.totalDepositedUsd && user.totalDepositedUsd >= 3.00));
+  // Account Verification Rule: Must have deposited at least $3.00 USDT from now onwards
+  const isVerified = isWithdrawalUnlockedForUser(user);
   if (!isVerified) {
     return res.status(403).json({
-      error: 'Account Verification Required: Deposit at least $3.00 USDT to verify on-chain wallet and unlock automated withdrawals.',
+      error: 'Account Verification Required: Deposit at least $3.00 USDT from now onwards to verify on-chain wallet and unlock automated withdrawals.',
       requiresVerification: true,
       requiredDepositUsd: 3.00,
       network: 'USDT_BEP20'
@@ -642,14 +709,9 @@ app.get('/api/tasks/:telegramId', (req, res) => {
           completed: current >= t.target,
         };
       }
-      if (t.category === 'referral' || t.id.startsWith('task_invite_')) {
-        const myId = String(telegramId).trim();
-        const verifiedCount = (db.referrals || []).filter(r => {
-          if (String(r.referrerId) !== myId) return false;
-          const u = db.users[String(r.referredId)];
-          return r.verified || (u && (u.claimedChannelBonus || u.power > 100 || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot));
-        }).length;
-        const current = Math.min(t.target || 1, verifiedCount);
+      if (t.category === 'referral' || t.id.startsWith('task_invite_') || t.id.startsWith('task_ref_')) {
+        const qualifiedCount = getQualifiedDirectReferralsCount(telegramId, user);
+        const current = Math.min(t.target || 1, qualifiedCount);
         return {
           ...t,
           current,
@@ -745,8 +807,8 @@ app.post('/api/tasks/watch-ad', (req, res) => {
     });
   }
 
-  // 30-second breakdown / cooldown between watching ads (allows ad networks to fill fresh inventory and prevents rate limiting)
-  const COOLDOWN_MS = 30000;
+  // 20-second breakdown / cooldown between watching ads (allows ad networks to fill fresh inventory and prevents rate limiting)
+  const COOLDOWN_MS = 20000;
   const now = Date.now();
   if (adStats.lastWatchedAt && (now - adStats.lastWatchedAt) < COOLDOWN_MS) {
     const waitSec = Math.ceil((COOLDOWN_MS - (now - adStats.lastWatchedAt)) / 1000);
@@ -1033,10 +1095,12 @@ app.get('/api/referrals/:telegramId', (req, res) => {
   const totalCommissionUsd = totalCommissionTokens * AILAB_MATH.USD_PER_TOKEN;
 
   const cleanId = String(user.telegramId || telegramId || '').replace(/^ref_/, '');
+  const qualifiedDirectCount = getQualifiedDirectReferralsCount(telegramId, user);
   res.json({
     referralLink: `https://t.me/teslaFarmbot?start=${cleanId}`,
     totalReferrals: allRefs.length,
     directReferrals: level1.length,
+    qualifiedDirectReferrals: qualifiedDirectCount,
     verifiedReferrals: allRefs.filter(r => r.verified).length,
     paidReferrals: allRefs.filter(r => r.isPaid).length,
     totalCommissionTokens,
@@ -2449,6 +2513,105 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
       sendRes,
     });
   }
+});
+
+// 15.19 Custom Campaign Tracking Links Suite
+app.get('/api/admin/campaigns', requireAdminAuth, (req, res) => {
+  if (!db.campaigns) db.campaigns = [];
+
+  const enriched = db.campaigns.map(camp => {
+    const slug = String(camp.slug || '').trim().toLowerCase();
+    const joinedUsers = Object.values(db.users || {}).filter(u => {
+      const uCamp = String(u.campaignId || u.campaign || '').trim().toLowerCase();
+      const uRef = String(u.referredBy || '').trim().toLowerCase();
+      return uCamp === slug || uCamp === `c_${slug}` || uRef === `c_${slug}` || uRef === slug;
+    });
+
+    const joinedMiners = joinedUsers.length;
+    const activeMiners = joinedUsers.filter(u => Boolean(u.isAgentActive || (u.agentStartedAt && u.agentStartedAt > 0) || (u.power && u.power > 100))).length;
+    const depositorsCount = joinedUsers.filter(u => (u.totalDepositedUsd || 0) > 0).length;
+    const totalDepositedUsd = joinedUsers.reduce((sum, u) => sum + (u.totalDepositedUsd || 0), 0);
+
+    return {
+      ...camp,
+      joinedMiners,
+      activeMiners,
+      depositorsCount,
+      totalDepositedUsd: Number(totalDepositedUsd.toFixed(2)),
+      botLink: `https://t.me/teslaFarmbot?start=c_${camp.slug}`,
+      appLink: `https://t.me/teslaFarmbot/app?startapp=c_${camp.slug}`,
+    };
+  });
+
+  enriched.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  res.json(enriched);
+});
+
+app.post('/api/admin/campaigns', requireAdminAuth, (req, res) => {
+  const { name, slug, note } = req.body;
+  if (!name || !name.trim()) {
+    return res.status(400).json({ error: 'Campaign name is required' });
+  }
+
+  if (!db.campaigns) db.campaigns = [];
+
+  // Generate clean slug from name if not provided
+  let cleanSlug = String(slug || name)
+    .trim()
+    .toLowerCase()
+    .replace(/^c_/i, '')
+    .replace(/[^a-z0-9_]/g, '_')
+    .replace(/_+/g, '_')
+    .slice(0, 32);
+
+  if (!cleanSlug) {
+    cleanSlug = `camp_${Date.now().toString(36)}`;
+  }
+
+  // Ensure unique slug
+  if (db.campaigns.some(c => c.slug.toLowerCase() === cleanSlug.toLowerCase())) {
+    cleanSlug = `${cleanSlug}_${Math.random().toString(36).substring(2, 5)}`;
+  }
+
+  const newCampaign = {
+    id: `camp_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    name: name.trim(),
+    slug: cleanSlug,
+    note: note ? note.trim() : '',
+    createdAt: Date.now(),
+    clicks: 0,
+  };
+
+  db.campaigns.push(newCampaign);
+  saveDb();
+  addAuditLog('CAMPAIGN_CREATE', `Created campaign tracking link "${newCampaign.name}" (slug: c_${newCampaign.slug})`, 'SuperAdmin');
+
+  res.json({
+    success: true,
+    message: `Campaign "${newCampaign.name}" created!`,
+    campaign: {
+      ...newCampaign,
+      joinedMiners: 0,
+      activeMiners: 0,
+      depositorsCount: 0,
+      totalDepositedUsd: 0,
+      botLink: `https://t.me/teslaFarmbot?start=c_${newCampaign.slug}`,
+      appLink: `https://t.me/teslaFarmbot/app?startapp=c_${newCampaign.slug}`,
+    },
+  });
+});
+
+app.delete('/api/admin/campaigns/:id', requireAdminAuth, (req, res) => {
+  const { id } = req.params;
+  if (!db.campaigns) db.campaigns = [];
+  const idx = db.campaigns.findIndex(c => c.id === id || c.slug === id);
+  if (idx === -1) {
+    return res.status(404).json({ error: 'Campaign tracking link not found' });
+  }
+  const [deleted] = db.campaigns.splice(idx, 1);
+  saveDb();
+  addAuditLog('CAMPAIGN_DELETE', `Deleted campaign tracking link "${deleted.name}" (${deleted.slug})`, 'SuperAdmin');
+  res.json({ success: true, message: `Campaign "${deleted.name}" deleted` });
 });
 
 // 15.18 Database Backup Export
