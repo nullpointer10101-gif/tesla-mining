@@ -125,7 +125,7 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
                 : 'bg-[#141722] text-slate-400 hover:text-white border border-[#1E2330]'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" /> 8 Templates
+            <Sparkles className="w-3.5 h-3.5" /> {PREBUILT_TEMPLATES.length} Templates
           </button>
           <button
             onClick={() => setActiveTab('scheduled')}

@@ -95,143 +95,17 @@ export const LOCKED_MASTER_WALLETS = [
 
 export const PREBUILT_TEMPLATES = [
   {
-    id: 'deposit_surge_2x',
-    title: '⚡ 48H Power Surge: 2X Hashrate Active!',
-    category: 'INVEST',
-    tagColor: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
-    message: `⚡️ <b>48H TESLA POWER SURGE: 2X ACTIVE!</b> 🔥
-━━━━━━━━━━━━━━━━━━━━
-Miners, the Tesla AI Supercluster has unlocked a flash <b>2X Mining Power Surge</b> on every deposit!
-
-💰 <b>Double Power Tiers:</b>
-• 💵 <b>Deposit $3.00:</b> Get <b>60,000 GH/s</b> (Was 30K)
-• 💵 <b>Deposit $5.00:</b> Get <b>100,000 GH/s</b> (Was 50K)
-• 💵 <b>Deposit $10.00:</b> Get <b>200,000 GH/s</b> + VIP Priority
-
-📈 <b>Daily Yield:</b> ~1.43% Daily (Cash out from $0.10)
-⚡️ <b>Chains:</b> USDT (BEP20/TRC20), TON, GRAM, BNB
-
-━━━━━━━━━━━━━━━━━━━━
-👉 <b>Double your mining speed before surge ends:</b>`,
-    button1Text: '⚡ Claim 2X Power Surge ➔',
-    button1Url: 'https://tesla-mini-app.vercel.app?mode=deposit',
-    button2Text: '💸 Live Payout Proofs',
-    button2Url: 'https://t.me/TeslaMiningPayouts',
-    buttonText: '⚡ Claim 2X Power Surge ➔',
-    buttonUrl: 'https://tesla-mini-app.vercel.app?mode=deposit',
-  },
-  {
-    id: 'watch_ads_free_ghs',
-    title: '📺 Watch Ads ➔ Free Daily Hashrate Boost',
-    category: 'WATCH ADS',
-    tagColor: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
-    message: `📺 <b>FREE DAILY HASHRATE: ZERO DEPOSIT!</b> 🎁⚡️
-━━━━━━━━━━━━━━━━━━━━
-Mine real crypto 100% free with <b>20 Daily Video Boosts</b>:
-
-💎 <b>Daily Free Rewards:</b>
-• ⚡️ <b>+25 to +500 GH/s:</b> Permanent mining speed
-• 💰 <b>Free Tokens:</b> Credited to balance every ad
-• 🔋 <b>24/7 AI Autopilot:</b> Keeps your rig generating cash
-
-━━━━━━━━━━━━━━━━━━━━
-👉 <b>Watch quick sponsor ads &amp; boost your rig:</b>`,
-    button1Text: '📺 Boost Power Free (Watch Ads) ⚡️',
-    button1Url: 'https://tesla-mini-app.vercel.app',
-    button2Text: '👥 Invite Friends (+250 TH/s)',
-    button2Url: 'https://tesla-mini-app.vercel.app',
-    buttonText: '📺 Boost Power Free (Watch Ads) ⚡️',
-    buttonUrl: 'https://tesla-mini-app.vercel.app',
-  },
-  {
-    id: 'plan_starter_3usd',
-    title: '🚀 Starter Pack: Launch for Only $3.00 USD',
-    category: 'INVEST',
-    tagColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-    message: `🚀 <b>STARTER RIG: LAUNCH FOR ONLY $3.00!</b> 💎⚡️
-━━━━━━━━━━━━━━━━━━━━
-Deploy your dedicated high-frequency Tesla AI Rig for just <b>$3.00 USD</b>:
-
-⚡️ <b>Starter Rig Specs:</b>
-• 🚀 <b>+30,000 GH/s:</b> Dedicated high-compute power
-• 💰 <b>24/7 Continuous Yield:</b> Real tokens every second
-• 💸 <b>Instant Cashout:</b> Minimum payout from only <b>$0.10</b>!
-• 🌐 <b>Supported:</b> USDT (BEP20/TRC20), TON, GRAM, BNB
-
-━━━━━━━━━━━━━━━━━━━━
-👉 <b>Activate your $3.00 Starter Rig in 1-tap:</b>`,
-    button1Text: '🚀 Activate $3 Starter Rig ➔',
-    button1Url: 'https://tesla-mini-app.vercel.app?mode=deposit',
-    button2Text: '🛡️ Live Payout Proofs',
-    button2Url: 'https://t.me/TeslaMiningPayouts',
-    buttonText: '🚀 Activate $3 Starter Rig ➔',
-    buttonUrl: 'https://tesla-mini-app.vercel.app?mode=deposit',
-  },
-  {
-    id: 'cyber_rig_10usd',
-    title: '🤖 CyberRig 100K: $10 Deposit + $2 Free Bonus',
-    category: 'INVEST',
-    tagColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
-    message: `🤖 <b>TESLA CYBER-RIG 100K: TOP TIER!</b> 💎⚡️
-━━━━━━━━━━━━━━━━━━━━
-Scale up your daily revenue with our most popular high-yield mining tier:
-
-🔥 <b>CyberRig 100K Package:</b>
-• 💵 <b>Deposit:</b> $10.00 USD
-• ⚡️ <b>Power:</b> <b>100,000 GH/s</b> High-Frequency Hashrate
-• 🎁 <b>Instant Bonus:</b> <b>+$2.00 USDT Free</b> (+20,000 GH/s)
-• 💸 <b>Instant Cashout:</b> Direct to wallet from $0.10
-
-━━━━━━━━━━━━━━━━━━━━
-👉 <b>Deploy your CyberRig 100K now:</b>`,
-    button1Text: '💎 Deploy CyberRig 100K ($10) ➔',
-    button1Url: 'https://tesla-mini-app.vercel.app?mode=deposit',
-    button2Text: '💸 Live Payout Proofs',
-    button2Url: 'https://t.me/TeslaMiningPayouts',
-    buttonText: '💎 Deploy CyberRig 100K ($10) ➔',
-    buttonUrl: 'https://tesla-mini-app.vercel.app?mode=deposit',
-  },
-  {
-    id: 'mining_rig_idle_alert',
-    title: '⚠️ Rig Idle Alert: Restart 100% Speed',
-    category: 'RETENTION',
-    tagColor: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/30',
-    message: `⚠️ <b>ALERT: YOUR MINING RIG IS IDLE!</b> 🔋⏸️
-━━━━━━━━━━━━━━━━━━━━
-Miner, your 6-hour AI mining cycle has finished!
-Tokens are waiting to be harvested:
-
-💰 <b>Action Required:</b>
-• 💎 <b>Harvest your pending tokens</b>
-• ⚡️ <b>Restart 100% Speed:</b> Watch 1 quick sponsor ad
-• 🚀 Don't leave free passive money on the table!
-
-━━━━━━━━━━━━━━━━━━━━
-👉 <b>Tap below to harvest &amp; resume mining:</b>`,
-    button1Text: '⚡ Harvest Tokens & Restart 🔋',
-    button1Url: 'https://tesla-mini-app.vercel.app',
-    button2Text: '💎 Upgrade Mining Power',
-    button2Url: 'https://tesla-mini-app.vercel.app?mode=deposit',
-    buttonText: '⚡ Harvest Tokens & Restart 🔋',
-    buttonUrl: 'https://tesla-mini-app.vercel.app',
-  },
-  {
     id: 'withdraw_proof_010',
-    title: '💸 Fast Cashouts Live ($0.10 Minimum Payout)',
+    title: '💸 Fast Cashouts Live ($0.10 Min)',
     category: 'PAYOUTS',
     tagColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-    message: `⚡️ <b>CASHOUTS LIVE: $0.10 MINIMUM!</b> 💸
-━━━━━━━━━━━━━━━━━━━━
-🔥 Over <b>$5,000+ USD</b> settled on-chain this week!
-Zero locks. Instant payouts direct to your wallet.
+    message: `💸 <b>INSTANT CASHOUTS LIVE</b> ⚡️
 
-💎 <b>Fast Settlement Highlights:</b>
-• 💵 <b>Min Cashout:</b> Only <b>$0.10 USD</b>
-• ⚡️ <b>Chains:</b> USDT (BEP20/TRC20) &amp; TON
-• 🛡️ <b>Live Proofs:</b> Verified in @TeslaMiningPayouts
+💰 <b>Min Cashout:</b> $0.10 USD
+🚀 <b>Speed:</b> Direct On-Chain
+🛡️ <b>Live Proofs:</b> @TeslaMiningPayouts
 
-━━━━━━━━━━━━━━━━━━━━
-👉 <b>Swap mined tokens &amp; cash out now:</b>`,
+👉 <b>Withdraw your mined balance:</b>`,
     button1Text: '💸 Cash Out ($0.10 Min) ➔',
     button1Url: 'https://tesla-mini-app.vercel.app?mode=payout',
     button2Text: '🛡️ Live Proofs Channel',
@@ -240,142 +114,216 @@ Zero locks. Instant payouts direct to your wallet.
     buttonUrl: 'https://tesla-mini-app.vercel.app?mode=payout',
   },
   {
+    id: 'deposit_surge_2x',
+    title: '⚡ 48H Power Surge: 2X Power!',
+    category: 'INVEST',
+    tagColor: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+    message: `🔥 <b>48H FLASH SURGE: 2X POWER</b> ⚡️
+
+⚡️ $3.00 ➔ <b>60,000 GH/s</b>
+⚡️ $5.00 ➔ <b>100,000 GH/s</b>
+⚡️ $10.00 ➔ <b>200,000 GH/s</b>
+
+💸 <b>Instant Cashouts from $0.10</b>
+
+👉 <b>Double your speed now:</b>`,
+    button1Text: '⚡ Claim 2X Power ➔',
+    button1Url: 'https://tesla-mini-app.vercel.app?mode=deposit',
+    button2Text: '🛡️ Live Proofs',
+    button2Url: 'https://t.me/TeslaMiningPayouts',
+    buttonText: '⚡ Claim 2X Power ➔',
+    buttonUrl: 'https://tesla-mini-app.vercel.app?mode=deposit',
+  },
+  {
+    id: 'cyber_rig_10usd',
+    title: '🤖 CyberRig 100K: $10 Deposit + $2 Bonus',
+    category: 'INVEST',
+    tagColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
+    message: `💎 <b>TESLA CYBER-RIG 100K</b> ⚡️
+
+🔥 <b>Deposit:</b> $10.00 USDT
+⚡️ <b>Hashrate:</b> +100,000 GH/s
+🎁 <b>Bonus:</b> +$2.00 USDT Instant
+
+💸 <b>Min Withdrawal:</b> $0.10
+
+👉 <b>Activate your CyberRig:</b>`,
+    button1Text: '💎 Deploy CyberRig ($10) ➔',
+    button1Url: 'https://tesla-mini-app.vercel.app?mode=deposit',
+    button2Text: '🛡️ Live Proofs',
+    button2Url: 'https://t.me/TeslaMiningPayouts',
+    buttonText: '💎 Deploy CyberRig ($10) ➔',
+    buttonUrl: 'https://tesla-mini-app.vercel.app?mode=deposit',
+  },
+  {
+    id: 'plan_starter_3usd',
+    title: '🚀 Starter Pack: Launch for Only $3.00',
+    category: 'INVEST',
+    tagColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+    message: `🚀 <b>STARTER PACK: $3.00</b> 💎
+
+⚡️ <b>Power:</b> +30,000 GH/s
+💰 <b>Earnings:</b> Every second 24/7
+💸 <b>Min Cashout:</b> Only $0.10 USD
+
+👉 <b>Launch your starter rig:</b>`,
+    button1Text: '🚀 Launch $3 Rig ➔',
+    button1Url: 'https://tesla-mini-app.vercel.app?mode=deposit',
+    button2Text: '🛡️ Live Proofs',
+    button2Url: 'https://t.me/TeslaMiningPayouts',
+    buttonText: '🚀 Launch $3 Rig ➔',
+    buttonUrl: 'https://tesla-mini-app.vercel.app?mode=deposit',
+  },
+  {
+    id: 'watch_ads_free_ghs',
+    title: '📺 Watch Ads ➔ Free Daily Hashrate',
+    category: 'WATCH ADS',
+    tagColor: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
+    message: `📺 <b>FREE DAILY HASHRATE</b> 🎁
+
+⚡️ <b>Power:</b> Up to +500 GH/s Daily
+💰 <b>Reward:</b> Free Tokens Every Ad
+🔋 <b>Status:</b> 100% Free Forever
+
+👉 <b>Boost your mining speed:</b>`,
+    button1Text: '📺 Claim Free Boost ⚡️',
+    button1Url: 'https://tesla-mini-app.vercel.app',
+    button2Text: '👥 Invite Friends (+250 TH/s)',
+    button2Url: 'https://tesla-mini-app.vercel.app',
+    buttonText: '📺 Claim Free Boost ⚡️',
+    buttonUrl: 'https://tesla-mini-app.vercel.app',
+  },
+  {
+    id: 'mining_rig_idle_alert',
+    title: '⚠️ Rig Idle Alert: Restart 100% Speed',
+    category: 'RETENTION',
+    tagColor: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/30',
+    message: `⚠️ <b>YOUR RIG IS IDLE</b> 🔋⏸️
+
+💰 Mined tokens are waiting in your rig!
+
+📺 Watch 1 quick ad to restart 100% speed.
+
+👉 <b>Harvest & restart now:</b>`,
+    button1Text: '⚡ Harvest & Restart 🔋',
+    button1Url: 'https://tesla-mini-app.vercel.app',
+    button2Text: '💎 Upgrade Power',
+    button2Url: 'https://tesla-mini-app.vercel.app?mode=deposit',
+    buttonText: '⚡ Harvest & Restart 🔋',
+    buttonUrl: 'https://tesla-mini-app.vercel.app',
+  },
+  {
     id: 'optimus_whale_25usd',
-    title: '👑 Optimus DoJo: 300,000 GH/s Whale Cluster ($25)',
+    title: '👑 Optimus DoJo: 300,000 GH/s Whale ($25)',
     category: 'INVEST',
     tagColor: 'text-purple-400 bg-purple-500/10 border-purple-500/30',
-    message: `👑 <b>OPTIMUS DOJO: WHALE CLUSTER!</b> 🌌⚡️
-━━━━━━━━━━━━━━━━━━━━
-For high-volume miners seeking maximum passive crypto returns:
+    message: `👑 <b>OPTIMUS DOJO: WHALE CLUSTER</b> 🌌
 
-💎 <b>Optimus DoJo Specs:</b>
-• 💵 <b>Investment:</b> $25.00 USD
-• ⚡️ <b>Hashrate:</b> <b>300,000 GH/s</b> Node (+20% Extra Power)
-• 📈 <b>Maximum Daily Yield:</b> Continuous token generation
-• 🛡️ <b>VIP Fast-Track:</b> Priority on-chain payout queue
+⚡️ <b>Power:</b> +300,000 GH/s (+20% Extra)
+💰 <b>Yield:</b> Maximum Daily Profit
+🛡️ <b>Perk:</b> Fast-Track VIP Payouts
 
-━━━━━━━━━━━━━━━━━━━━
-👉 <b>Deploy your Optimus DoJo Cluster:</b>`,
-    button1Text: '👑 Deploy Optimus Cluster ($25) ➔',
+👉 <b>Claim your Whale Cluster:</b>`,
+    button1Text: '👑 Deploy Whale Cluster ➔',
     button1Url: 'https://tesla-mini-app.vercel.app?mode=deposit',
-    button2Text: '🛡️ VIP Payouts Channel',
+    button2Text: '🛡️ VIP Payouts',
     button2Url: 'https://t.me/TeslaMiningPayouts',
-    buttonText: '👑 Deploy Optimus Cluster ($25) ➔',
+    buttonText: '👑 Deploy Whale Cluster ➔',
     buttonUrl: 'https://tesla-mini-app.vercel.app?mode=deposit',
   },
   {
     id: 'ad_streak_reward',
-    title: '🎁 Daily Ad Challenge: Claim Free Spins & USDT',
+    title: '🎁 Daily Ad Challenge: Free Spins & USDT',
     category: 'WATCH ADS',
     tagColor: 'text-pink-400 bg-pink-500/10 border-pink-500/30',
-    message: `🎁 <b>DAILY AD CHALLENGE: FREE REWARDS!</b> 📺🎉
-━━━━━━━━━━━━━━━━━━━━
-Stack your wallet daily with <b>ZERO deposit</b>:
+    message: `🎁 <b>DAILY AD CHALLENGE</b> 📺
 
-🎯 <b>Today\'s Mission:</b>
-• 📺 <b>Watch 5 quick ads:</b> Claim <b>+1,000 Free Tokens</b>
-• 🎰 <b>Unlock 1 Free Spin:</b> Lucky Wheel jackpot ready
-• 💵 <b>Prizes:</b> Win real USDT cash &amp; up to <b>+50,000 GH/s</b>!
+1️⃣ Watch 5 short ads
+2️⃣ Claim +1,000 free tokens
+3️⃣ Unlock free Lucky Wheel spin!
 
-━━━━━━━━━━━━━━━━━━━━
-👉 <b>Complete your 5 daily ads &amp; spin:</b>`,
-    button1Text: '🎁 Play Daily Challenge & Spin 📺',
+👉 <b>Claim today's rewards:</b>`,
+    button1Text: '🎁 Play Daily Challenge 📺',
     button1Url: 'https://tesla-mini-app.vercel.app',
-    button2Text: '👥 Invite Friends (+250 TH/s)',
+    button2Text: '⚡ Open App',
     button2Url: 'https://tesla-mini-app.vercel.app',
-    buttonText: '🎁 Play Daily Challenge & Spin 📺',
+    buttonText: '🎁 Play Daily Challenge 📺',
     buttonUrl: 'https://tesla-mini-app.vercel.app',
   },
   {
     id: 'reinvest_boost_5pct',
-    title: '🔄 Reinvest Tokens: +5% Free Hashrate Bonus',
+    title: '🔄 Reinvest Tokens: +5% Bonus',
     category: 'REINVEST',
     tagColor: 'text-teal-400 bg-teal-500/10 border-teal-500/30',
-    message: `🔄 <b>COMPOUND PROFITS: +5% REINVEST BONUS!</b> ⚡️💰
-━━━━━━━━━━━━━━━━━━━━
-Turn your daily mined tokens into permanent compounding wealth:
+    message: `🔄 <b>COMPOUND PROFITS: +5% BONUS</b> ⚡️
 
-📈 <b>Why Reinvest Daily:</b>
-• 🎁 <b>+5% Extra GH/s:</b> Added automatically on top
-• ⚡️ <b>Zero Fees:</b> 0% commission on reinvestment
-• 🚀 <b>Compound Speed:</b> Earn more every single second!
+🎁 <b>+5% Extra GH/s</b> On Every Reinvest
+⚡️ <b>0% Commission</b> & Zero Fees
+📈 <b>Continuous 24/7 Passive Income</b>
 
-━━━━━━━━━━━━━━━━━━━━
-👉 <b>Reinvest your balance &amp; compound speed:</b>`,
-    button1Text: '🔄 Reinvest Tokens (+5% Extra) ➔',
+👉 <b>Reinvest your balance:</b>`,
+    button1Text: '🔄 Reinvest (+5% Bonus) ➔',
     button1Url: 'https://tesla-mini-app.vercel.app',
-    button2Text: '💸 Live Payout Proofs',
+    button2Text: '🛡️ Proofs Channel',
     button2Url: 'https://t.me/TeslaMiningPayouts',
-    buttonText: '🔄 Reinvest Tokens (+5% Extra) ➔',
+    buttonText: '🔄 Reinvest (+5% Bonus) ➔',
     buttonUrl: 'https://tesla-mini-app.vercel.app',
   },
   {
     id: 'referrals_15pct_commission',
-    title: '👥 Invite Friends: 15% Instant Cash Commission',
+    title: '👥 Invite Friends: 15% Instant Cash',
     category: 'VIRAL',
     tagColor: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30',
-    message: `👥 <b>INVITE FRIENDS &amp; EARN 15% INSTANT CASH!</b> 🚀💵
-━━━━━━━━━━━━━━━━━━━━
-Build your mining syndicate and earn real withdrawable USD:
+    message: `👥 <b>EARN 15% INSTANT CASH</b> 🚀💵
 
-💰 <b>Affiliate Rewards:</b>
-• 🥇 <b>Tier 1:</b> <b>15% Instant Cash</b> on friend deposits!
-• 🥈 <b>Tier 2:</b> <b>7% Second-Tier Cash</b>
-• ⚡️ <b>+250 TH/s Power:</b> Free for each friend who joins
-• 🎁 <b>+3,000 TH/s Power:</b> On their first deposit!
+🥇 <b>15% Cash</b> on friend deposits
+⚡️ <b>+250 TH/s Power</b> for each friend
+💸 <b>Withdraw Real Cash</b> from $0.10
 
-━━━━━━━━━━━━━━━━━━━━
-👉 <b>Grab your personal referral link:</b>`,
-    button1Text: '👥 Copy Invite Link (15% Cash) 🚀',
+👉 <b>Share your invite link:</b>`,
+    button1Text: '👥 Invite Friends (15% Cash) 🚀',
     button1Url: 'https://tesla-mini-app.vercel.app',
-    button2Text: '💸 Live Payout Proofs',
+    button2Text: '🛡️ Live Proofs',
     button2Url: 'https://t.me/TeslaMiningPayouts',
-    buttonText: '👥 Copy Invite Link (15% Cash) 🚀',
+    buttonText: '👥 Invite Friends (15% Cash) 🚀',
     buttonUrl: 'https://tesla-mini-app.vercel.app',
   },
   {
     id: 'spin_dopamine_jackpot',
-    title: '🎰 Lucky Wheel: Spin to Win Real USDT Cash',
+    title: '🎰 Lucky Wheel: Spin & Win USDT',
     category: 'GAMING',
     tagColor: 'text-pink-400 bg-pink-500/10 border-pink-500/30',
-    message: `🎰 <b>LUCKY WHEEL: SPIN TO WIN REAL USDT!</b> 🎡💎
-━━━━━━━━━━━━━━━━━━━━
-Your daily Lucky Wheel spin is charged and ready!
+    message: `🎰 <b>LUCKY WHEEL: SPIN TO WIN</b> 🎡
 
-👑 <b>Today\'s Jackpot Pool:</b>
-• 💵 <b>Real USDT Cash:</b> Withdrawable immediately
-• ⚡️ <b>Up to +50,000 GH/s:</b> Massive mining speed boosts
-• 🎁 <b>Free Daily Spins:</b> Watch ads or invite friends to spin!
+💵 <b>Win Real USDT Cash</b>
+⚡️ <b>Up to +50,000 GH/s Speed Boost</b>
+🎁 <b>Free Daily Spins Available</b>
 
-━━━━━━━━━━━━━━━━━━━━
-👉 <b>Spin the wheel &amp; claim your jackpot:</b>`,
-    button1Text: '🎡 Spin The Lucky Wheel 🎰',
+👉 <b>Spin the wheel now:</b>`,
+    button1Text: '🎡 Spin Lucky Wheel 🎰',
     button1Url: 'https://tesla-mini-app.vercel.app',
     button2Text: '⚡ Open Tesla Mining',
     button2Url: 'https://tesla-mini-app.vercel.app',
-    buttonText: '🎡 Spin The Lucky Wheel 🎰',
+    buttonText: '🎡 Spin Lucky Wheel 🎰',
     buttonUrl: 'https://tesla-mini-app.vercel.app',
   },
   {
     id: 'custom',
-    title: '✍️ Custom High-Hype Announcement',
-    category: 'CUSTOM',
+    title: '⚡ Network Update Announcement',
+    category: 'ANNOUNCEMENT',
     tagColor: 'text-zinc-400 bg-zinc-500/10 border-zinc-500/30',
-    message: `⚡️ <b>TESLA MINING ANNOUNCEMENT</b> 🚀
-━━━━━━━━━━━━━━━━━━━━
-Miners, an important network update is now live!
+    message: `⚡️ <b>TESLA MINING NETWORK UPDATE</b> 🚀
 
-• 🚀 High-speed mining nodes active
-• 💸 Instant on-chain payouts processing 24/7
-• 🛡️ Minimum cashout from only <b>$0.10 USD</b>!
+• High-speed mining nodes active 24/7
+• Automated cashouts live from $0.10
+• Verified payouts in @TeslaMiningPayouts
 
-━━━━━━━━━━━━━━━━━━━━
-👉 <b>Tap below to open your mining terminal:</b>`,
-    button1Text: '⚡ Open Tesla Mining Console ➔',
+👉 <b>Open your mining console:</b>`,
+    button1Text: '⚡ Open Tesla Mining ➔',
     button1Url: 'https://tesla-mini-app.vercel.app',
-    button2Text: '💸 Live Payout Proofs',
+    button2Text: '🛡️ Live Proofs',
     button2Url: 'https://t.me/TeslaMiningPayouts',
-    buttonText: '⚡ Open Tesla Mining Console ➔',
+    buttonText: '⚡ Open Tesla Mining ➔',
     buttonUrl: 'https://tesla-mini-app.vercel.app',
   },
 ];
