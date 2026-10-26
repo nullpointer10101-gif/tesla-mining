@@ -27,6 +27,7 @@ import {
   UserCheck,
   Sparkles,
   ShieldCheck,
+  ShieldAlert,
   Award,
   DollarSign,
   AlertTriangle,
@@ -417,7 +418,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const [isScanningChains, setIsScanningChains] = useState<boolean>(false);
 
   const [payouts, setPayouts] = useState<PayoutRecord[]>([]);
-  const [payoutStatusFilter, setPayoutStatusFilter] = useState<string>('ALL');
+  const [payoutStatusFilter, setPayoutStatusFilter] = useState<string>('PENDING');
 
   const [settings, setSettings] = useState<MathSettings | null>(null);
 
@@ -829,6 +830,78 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       loadOverview();
     } catch {
       toast.error('Action failed');
+    }
+  };
+
+  const handleAutoRefundUnqualified = async () => {
+    const pendingList = payouts.filter(
+      (p) => p.status === 'PENDING' || p.status === 'PROCESSING'
+    );
+    if (pendingList.length === 0) {
+      toast('No pending or processing withdrawal requests in queue.');
+      return;
+    }
+    if (
+      !window.confirm(
+        `Auto-check ${pendingList.length} requests? Any user without verified deposit history (min $3.00) will be automatically refunded and rejected.`
+      )
+    ) {
+      return;
+    }
+    let refunded = 0;
+    for (const p of pendingList) {
+      const u = users.find((user) => String(user.telegramId) === String(p.telegramId));
+      if (!u || (u.totalDepositedUsd || 0) < 3.0) {
+        try {
+          await adminApi.actionPayout({
+            payoutId: p.id,
+            action: 'REJECT',
+            rejectReason: 'Anti-fraud policy: Deposit verification required ($3 min)',
+          });
+          refunded++;
+        } catch (err) {
+          console.error('Failed to auto-refund payout', p.id, err);
+        }
+      }
+    }
+    toast.success(`🛡️ Auto-refund completed! ${refunded} unqualified requests rejected.`);
+    loadPayouts();
+    loadOverview();
+  };
+
+  const handleInspectPayoutUser = (p: any) => {
+    const matched = users.find((u) => String(u.telegramId) === String(p.telegramId));
+    if (matched) {
+      setInspectUser(matched);
+    } else {
+      const fallbackUser: AdminUser = {
+        telegramId: String(p.telegramId),
+        username: p.username || '',
+        fullName: p.fullName || p.username || 'Miner',
+        usdBalance: p.amountUsd || 0,
+        tokens: (p.amountUsd || 0) * 1000,
+        power: 1000,
+        isAgentActive: false,
+        totalDepositedUsd: 0,
+        totalWithdrawnUsd: 0,
+        referralsCount: 0,
+        createdAt: typeof p.timestamp === 'number' ? p.timestamp : Date.now(),
+        verificationTag: 'UNVERIFIED',
+        adminNotes: '',
+      };
+
+      adminApi
+        .getUsers({ search: String(p.telegramId), limit: 1 })
+        .then((res) => {
+          if (res.users && res.users.length > 0) {
+            setInspectUser(res.users[0]);
+          } else {
+            setInspectUser(fallbackUser);
+          }
+        })
+        .catch(() => {
+          setInspectUser(fallbackUser);
+        });
     }
   };
 
@@ -1304,7 +1377,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                               ? `${act.type || 'POWER PURCHASE'} - TG: ${act.telegramId}`
                               : act.itemType === 'DEPOSIT'
                               ? `Deposit: +$${act.amountUsd} USD (${act.network}) - TG: ${act.telegramId}`
-                              : `Withdrawal: $${act.amountUsd} USD (${act.status}) - TG: ${act.telegramId}`}
+                              : `Withdrawal: $${act.amountUsd} USD (${act.status === 'PENDING' ? 'PROCESSING' : act.status}) - TG: ${act.telegramId}`}
                           </div>
                           <div className="text-[10px] text-zinc-500">
                             {act.powerGained ? `+${act.powerGained.toLocaleString()} GH/s Power Granted` : act.address || act.txHash || 'Verified on-chain'}
@@ -1843,44 +1916,56 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         )}
 
         {/* =========================================================================
-            TAB 4: WITHDRAWALS QUEUE (REAL REQUESTS ONLY, ZERO DUMMY ROWS)
+            TAB 4: WITHDRAWALS QUEUE (MATCHING REFERENCE DESIGN WITH PROCESSING STATUS)
            ========================================================================= */}
         {currentTab === 'withdrawals' && (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-extrabold text-white text-base sm:text-lg">
-                  💸 Miner Withdrawal Requests
+                <h3 className="font-black text-white text-lg sm:text-xl tracking-tight">
+                  Withdrawal Requests Queue
                 </h3>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Review and approve user payouts. Verify the miner's destination wallet before signing transactions.
+                  Click on any user name to inspect full anti-fraud profile and deposit/referral history
                 </p>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 flex-wrap">
                 <select
                   value={payoutStatusFilter}
                   onChange={(e) => setPayoutStatusFilter(e.target.value)}
-                  className="bg-[#12141A] border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-white"
+                  className="bg-[#12141A] border border-zinc-800 rounded-lg px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-amber-500 cursor-pointer"
                 >
-                  <option value="ALL">All Statuses</option>
-                  <option value="PENDING">Pending / Processing</option>
-                  <option value="APPROVED">Approved / Paid</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="APPROVED">Paid</option>
                   <option value="REJECTED">Rejected</option>
+                  <option value="ALL">All Statuses</option>
                 </select>
 
                 <button
+                  type="button"
                   onClick={loadPayouts}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#181B22] hover:bg-zinc-800 text-zinc-300 font-bold text-xs uppercase border border-zinc-700/80 flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg bg-[#181B22] hover:bg-zinc-800 text-zinc-200 font-bold text-xs uppercase border border-zinc-700/80 flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
                 >
                   <RefreshCw className="w-3.5 h-3.5" /> REFRESH
                 </button>
 
                 <button
-                  onClick={handleExportPayoutsCSV}
-                  className="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs uppercase flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  type="button"
+                  onClick={handleAutoRefundUnqualified}
+                  className="px-3.5 py-2 rounded-lg bg-[#7c2d12] hover:bg-[#9a3412] text-[#fed7aa] border border-[#ea580c] font-black text-xs uppercase flex items-center gap-1.5 cursor-pointer shadow-md transition-all active:scale-95"
+                  title="Auto-refund all pending requests from users without verified $3 deposit"
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5" /> EXPORT CSV
+                  <ShieldAlert className="w-3.5 h-3.5 text-[#fed7aa]" /> AUTO-REFUND UNQUALIFIED
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleExportPayoutsCSV}
+                  className="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer border border-zinc-700"
+                  title="Export payouts to CSV"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" /> CSV
                 </button>
               </div>
             </div>
@@ -1889,23 +1974,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
             <AutoMirrorWidget />
 
             {/* Withdrawals Table */}
-            <div className="bg-[#12141A] border border-zinc-800/80 rounded-xl overflow-hidden shadow-lg">
+            <div className="bg-[#0B0E14] border border-zinc-800/80 rounded-2xl overflow-hidden shadow-2xl">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#161822] text-zinc-400 uppercase text-[10px] font-extrabold tracking-wider border-b border-zinc-800/80">
+                  <thead className="bg-[#10141D] text-zinc-400 uppercase text-[11px] font-black tracking-wider border-b border-zinc-800/80">
                     <tr>
-                      <th className="py-3 px-4">TELEGRAM USER / NAME</th>
-                      <th className="py-3 px-3">DESTINATION WALLET ADDRESS</th>
-                      <th className="py-3 px-3">AMOUNT & ASSET</th>
-                      <th className="py-3 px-3">STATUS</th>
-                      <th className="py-3 px-3">REQUESTED AT</th>
-                      <th className="py-3 px-4 text-right">ACTIONS</th>
+                      <th className="py-3.5 px-4">USER (CLICK TO INSPECT)</th>
+                      <th className="py-3.5 px-3">DESTINATION ADDRESS</th>
+                      <th className="py-3.5 px-3">AMOUNT & ASSET</th>
+                      <th className="py-3.5 px-3">HONEY MINED</th>
+                      <th className="py-3.5 px-3">STATUS</th>
+                      <th className="py-3.5 px-3">REQUESTED AT</th>
+                      <th className="py-3.5 px-4 text-right">ACTIONS</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-800/60 font-sans">
                     {payouts.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-12 text-center text-zinc-500 space-y-2">
+                        <td colSpan={7} className="py-12 text-center text-zinc-500 space-y-2">
                           <p className="font-bold text-zinc-400">No withdrawal requests found.</p>
                           <p className="text-xs">
                             Withdrawal requests submitted by users will appear here for review and settlement.
@@ -1913,77 +1999,159 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                         </td>
                       </tr>
                     ) : (
-                      payouts.map((p: any) => (
-                        <tr key={p.id} className="hover:bg-zinc-800/20 transition-colors">
-                          <td className="py-3.5 px-4">
-                            <div className="font-bold text-white flex items-center gap-1.5">
-                              <span>{p.username ? `@${p.username}` : (p.fullName || `TG: ${p.telegramId}`)}</span>
-                            </div>
-                            <div className="text-[10px] text-zinc-400 font-mono">
-                              {p.fullName && p.username ? `${p.fullName} • TG: ${p.telegramId}` : `TG: ${p.telegramId}`}
-                            </div>
-                          </td>
+                      payouts.map((p: any) => {
+                        const assetSymbol = p.network === 'USDT_BSC' || p.network === 'BSC'
+                          ? 'USDT (BSC)'
+                          : p.network === 'USDT_TRON' || p.network === 'TRON'
+                          ? 'USDT (TRC20)'
+                          : p.network === 'TON' || p.network === 'GRAM'
+                          ? 'GRAM'
+                          : (p.network || 'USDT');
 
-                          <td className="py-3.5 px-3">
-                            <div className="flex items-center gap-1 font-mono text-zinc-300">
-                              <span className="truncate max-w-[180px]">{p.address}</span>
-                              <span
-                                className="bg-amber-500 text-black px-1.5 py-0.5 rounded text-[9px] font-bold cursor-pointer"
-                                onClick={() => handleCopy(p.address)}
+                        const explorerUrl = p.address
+                          ? p.address.startsWith('0x')
+                            ? `https://bscscan.com/address/${p.address}`
+                            : p.address.startsWith('T')
+                            ? `https://tronscan.org/#/address/${p.address}`
+                            : `https://tonscan.org/address/${p.address}`
+                          : null;
+
+                        const displayAmount = Number(p.amountUsd || 0.1).toFixed(2);
+                        const displayTokens = Number(p.amountTokens || p.amountUsd || 0.1).toFixed(2).replace(/\.?0+$/, '') || '0.1';
+
+                        return (
+                          <tr key={p.id} className="hover:bg-zinc-800/30 transition-colors">
+                            {/* USER (CLICK TO INSPECT) */}
+                            <td className="py-3.5 px-4">
+                              <div
+                                onClick={() => handleInspectPayoutUser(p)}
+                                className="group cursor-pointer inline-block text-left"
+                                title="Click to inspect full anti-fraud dossier"
                               >
-                                COPY
-                              </span>
-                            </div>
-                          </td>
-
-                          <td className="py-3.5 px-3 font-extrabold text-cyan-400">
-                            ${(p.amountUsd || 0).toFixed(2)} {p.network}
-                          </td>
-
-                          <td className="py-3.5 px-3">
-                            <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-black uppercase border ${
-                                p.status === 'APPROVED' || p.status === 'COMPLETED'
-                                  ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                                  : p.status === 'REJECTED'
-                                  ? 'bg-red-500/20 text-red-400 border-red-500/30'
-                                  : 'bg-amber-500/20 text-amber-300 border-amber-500/30 animate-pulse'
-                              }`}
-                            >
-                              {p.status === 'COMPLETED' || p.status === 'APPROVED' ? '✓ PAID & SETTLED' : p.status === 'REJECTED' ? '✕ DECLINED' : '⏳ PENDING REVIEW'}
-                            </span>
-                          </td>
-
-                          <td className="py-3.5 px-3 text-zinc-400 text-[11px] whitespace-nowrap">
-                            {(p.timestamp || p.createdAt) ? new Date(p.timestamp || p.createdAt).toLocaleString() : 'Recent'}
-                          </td>
-
-                          <td className="py-3.5 px-4 text-right">
-                            {p.status === 'PENDING' || p.status === 'PROCESSING' ? (
-                              <div className="flex items-center justify-end gap-1.5">
-                                <button
-                                  onClick={() => setPayoutModalState({ payout: p, action: 'APPROVE' })}
-                                  className="px-2.5 py-1 rounded bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs cursor-pointer shadow-sm transition-all active:scale-95"
-                                >
-                                  MARK PAID
-                                </button>
-                                <button
-                                  onClick={() => setPayoutModalState({ payout: p, action: 'REJECT' })}
-                                  className="px-2.5 py-1 rounded bg-[#EF4444] hover:bg-red-600 text-white font-bold text-xs cursor-pointer shadow-sm transition-all active:scale-95"
-                                >
-                                  REJECT
-                                </button>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-black text-white group-hover:text-amber-400 text-sm transition-colors">
+                                    {p.fullName || (p.username ? `@${p.username}` : `Miner ${String(p.telegramId).slice(-4)}`)}
+                                  </span>
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-[#16241f] text-[#10b981] border border-[#10b981]/30 group-hover:bg-[#10b981] group-hover:text-black transition-all">
+                                    <Search className="w-2.5 h-2.5" /> INSPECT
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-zinc-400 font-mono mt-0.5">
+                                  {p.username ? `@${p.username}` : '@unknown'} • TG: {p.telegramId}
+                                </div>
                               </div>
-                            ) : p.txHash ? (
-                              <span className="text-zinc-400 text-[10px] font-mono truncate max-w-[120px] inline-block" title={p.txHash}>
-                                TX: {p.txHash.slice(0, 10)}...
+                            </td>
+
+                            {/* DESTINATION ADDRESS */}
+                            <td className="py-3.5 px-3">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className="font-mono text-xs text-zinc-300 max-w-[160px] truncate select-all"
+                                  title={p.address}
+                                >
+                                  {p.address}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopy(p.address)}
+                                  className="bg-[#2A2215] hover:bg-[#3D301E] text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors flex items-center gap-1 active:scale-95 shrink-0"
+                                  title="Copy destination address"
+                                >
+                                  <Copy className="w-2.5 h-2.5" /> COPY
+                                </button>
+                                {explorerUrl && (
+                                  <a
+                                    href={explorerUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="bg-[#1A2338] hover:bg-[#233150] text-sky-400 border border-sky-500/30 p-1 rounded text-[10px] cursor-pointer transition-colors shrink-0"
+                                    title="View on blockchain explorer"
+                                  >
+                                    <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                )}
+                              </div>
+                            </td>
+
+                            {/* AMOUNT & ASSET */}
+                            <td className="py-3.5 px-3">
+                              <span className="font-black text-sm text-[#00E5FF] tracking-tight">
+                                {displayAmount} {assetSymbol}
                               </span>
-                            ) : (
-                              <span className="text-zinc-500 text-xs font-mono">{p.status}</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))
+                            </td>
+
+                            {/* HONEY MINED */}
+                            <td className="py-3.5 px-3">
+                              <span className="font-black text-sm text-amber-400 flex items-center gap-1">
+                                {displayTokens} 🍯
+                              </span>
+                            </td>
+
+                            {/* STATUS (Shows PROCESSING instead of PENDING) */}
+                            <td className="py-3.5 px-3">
+                              {p.status === 'COMPLETED' || p.status === 'APPROVED' || p.status === 'PAID' ? (
+                                <span className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                  PAID
+                                </span>
+                              ) : p.status === 'REJECTED' ? (
+                                <span className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-red-500/15 text-red-400 border border-red-500/30">
+                                  REJECTED
+                                </span>
+                              ) : (
+                                <span className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider bg-[#2A2010] text-[#F59E0B] border border-[#F59E0B]/40 animate-pulse">
+                                  PROCESSING
+                                </span>
+                              )}
+                            </td>
+
+                            {/* REQUESTED AT */}
+                            <td className="py-3.5 px-3 font-mono text-zinc-300 text-xs whitespace-nowrap">
+                              {p.timestamp || p.createdAt
+                                ? new Date(p.timestamp || p.createdAt).toLocaleString('en-US', {
+                                    month: 'numeric',
+                                    day: 'numeric',
+                                    year: 'numeric',
+                                    hour: 'numeric',
+                                    minute: 'numeric',
+                                    second: 'numeric',
+                                    hour12: true,
+                                  })
+                                : 'Recent'}
+                            </td>
+
+                            {/* ACTIONS */}
+                            <td className="py-3.5 px-4 text-right">
+                              {p.status === 'PENDING' || p.status === 'PROCESSING' ? (
+                                <div className="flex items-center justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setPayoutModalState({ payout: p, action: 'APPROVE' })}
+                                    className="px-3.5 py-1.5 rounded-lg bg-[#00D26A] hover:bg-[#00BF60] text-black font-black text-xs uppercase cursor-pointer shadow-md shadow-emerald-500/20 transition-all active:scale-95"
+                                  >
+                                    MARK PAID
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setPayoutModalState({ payout: p, action: 'REJECT' })}
+                                    className="px-3 py-1.5 rounded-lg bg-[#301014] hover:bg-[#45151B] text-[#F87171] border border-[#EF4444]/40 font-black text-xs uppercase cursor-pointer transition-all active:scale-95"
+                                  >
+                                    REJECT
+                                  </button>
+                                </div>
+                              ) : p.txHash ? (
+                                <span
+                                  className="text-zinc-400 text-[10px] font-mono truncate max-w-[130px] inline-block"
+                                  title={p.txHash}
+                                >
+                                  TX: {p.txHash.slice(0, 10)}...
+                                </span>
+                              ) : (
+                                <span className="text-zinc-500 text-xs font-mono">{p.status}</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>

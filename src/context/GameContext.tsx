@@ -382,7 +382,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       type: 'WITHDRAW',
       amount: amountUsdt,
       currency: 'USDT',
-      status: 'PENDING',
+      status: 'PROCESSING',
       timestamp: Date.now(),
       address,
       note: 'Withdrawal to external wallet',
@@ -395,7 +395,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       transactions: [newTx, ...prev.transactions],
     }));
 
-    toast.success(`Withdrawal request submitted! Status: PENDING.`);
+    toast.success(`Withdrawal request submitted! Status: PROCESSING.`);
     return true;
   }, []);
 
