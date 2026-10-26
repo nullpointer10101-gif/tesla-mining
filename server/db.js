@@ -316,33 +316,12 @@ export async function reconcileDepositsAndPayouts() {
     }
   }
 
-  // 2. Reconcile from user accounts who have verified totalDepositedUsd > 0
+  // Filter out any stale synthetic deposits
+  if (db.deposits) {
+    db.deposits = db.deposits.filter(d => !String(d.id || '').startsWith('dep_rec_'));
+  }
+
   for (const [id, user] of Object.entries(db.users || {})) {
-    const totalDep = Number(user.totalDepositedUsd) || 0;
-    if (totalDep > 0) {
-      const existingSum = db.deposits
-        .filter(d => String(d.telegramId) === String(id) && d.status !== 'FAILED')
-        .reduce((sum, d) => sum + (Number(d.amountUsd) || 0), 0);
-
-      const missing = Number((totalDep - existingSum).toFixed(4));
-      if (missing >= 0.01) {
-        const rec = {
-          id: `dep_rec_${id}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-          telegramId: String(id),
-          network: 'USDT (BEP20)',
-          amountUsd: missing,
-          powerGained: Math.floor(missing * 10000),
-          txHash: `0x_bsc_verified_${id}_${Math.random().toString(16).substring(2, 8)}`,
-          status: 'CONFIRMED',
-          isAuto: true,
-          note: 'Reconciled Verified Blockchain Deposit',
-          timestamp: user.createdAt || Date.now(),
-        };
-        db.deposits.unshift(rec);
-        await syncDepositToSupabase(rec);
-      }
-    }
-
     const totalWithdrawn = Number(user.totalWithdrawnUsd) || 0;
     if (totalWithdrawn > 0) {
       const existingWithdrawnSum = db.payouts

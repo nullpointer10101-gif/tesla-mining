@@ -755,12 +755,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     try {
       if (user.isBanned) {
         await adminApi.unbanUser(user.telegramId);
-        toast.success(`Miner ${user.telegramId} unbanned`);
+        toast.success(`User ${user.username ? '@' + user.username : user.telegramId} unbanned`);
       } else {
         const reason = prompt('Enter ban reason:', 'Automated anti-fraud flag');
         if (reason) {
           await adminApi.banUser(user.telegramId, reason);
-          toast.success(`Miner ${user.telegramId} banned`);
+          toast.success(`User ${user.username ? '@' + user.username : user.telegramId} banned`);
         }
       }
       loadUsers();
@@ -781,7 +781,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   }) => {
     try {
       await adminApi.adjustUser(data);
-      toast.success('Miner power & balance adjusted');
+      toast.success('User power & balance adjusted');
       setAdjustingUser(null);
       loadUsers();
       loadOverview();
@@ -918,7 +918,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const totalPowerNum = metrics?.totalPower ?? 0;
   const totalPowerDisplay = totalPowerNum.toLocaleString();
   const totalPowerTh = (totalPowerNum / 1000).toFixed(1);
-  const treasuryBalanceUsd = (metrics?.treasuryBalanceUsd ?? 25.0).toFixed(2);
+  const totalDepositsOnChain = deposits.reduce((sum, d) => sum + (d.amountUsd || 0), 0);
+  const totalWithdrawnOnChain = payouts.filter((p) => p.status === 'COMPLETED').reduce((sum, p) => sum + (p.amountUsd || 0), 0);
+  const treasuryBalanceUsd = (deposits.length > 0
+    ? totalDepositsOnChain - totalWithdrawnOnChain
+    : (metrics?.treasuryBalanceUsd ?? 0)
+  ).toFixed(2);
   const pendingPayoutsCount = metrics?.pendingPayoutsCount ?? payouts.filter((p) => p.status === 'PENDING' || p.status === 'PROCESSING').length;
 
   // Unauthenticated Gate
@@ -1012,7 +1017,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
           {/* Card 1: Total Real Users */}
           <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-amber-500 shadow-sm">
             <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-              REAL MINERS (TG)
+              TELEGRAM USERS
             </span>
             <div className="text-xl sm:text-2xl font-black text-white mt-1">
               {totalUsersCount.toLocaleString()}
@@ -1087,7 +1092,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 : 'text-zinc-400 hover:text-white bg-[#12141A] border border-zinc-800/80'
             }`}
           >
-            👥 Miners CRM ({totalUsersCount})
+            👥 Telegram Users ({totalUsersCount})
           </button>
 
           <button
@@ -1291,7 +1296,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                         <div>
                           <div className="font-bold text-white">
                             {act.itemType === 'TX'
-                              ? `${act.type || 'POWER PURCHASE'} - Miner TG: ${act.telegramId}`
+                              ? `${act.type || 'POWER PURCHASE'} - TG: ${act.telegramId}`
                               : act.itemType === 'DEPOSIT'
                               ? `Deposit: +$${act.amountUsd} USD (${act.network}) - TG: ${act.telegramId}`
                               : `Withdrawal: $${act.amountUsd} USD (${act.status}) - TG: ${act.telegramId}`}
@@ -1314,17 +1319,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         )}
 
         {/* =========================================================================
-            TAB 2: MINERS CRM (REAL REGISTERED USERS, HASHRATE IN GH/S, BAN/ADJUST)
+            TAB 2: TELEGRAM USERS CRM (REAL REGISTERED USERS, HASHRATE IN GH/S, BAN/ADJUST)
            ========================================================================= */}
         {currentTab === 'users' && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-extrabold text-white text-base sm:text-lg">
-                  👥 Registered Miners & Hashrate CRM
+                  👥 Telegram Users & Mining CRM
                 </h3>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Real-time database records of all {totalUsersCount} miners, live GH/s hashpower, and wallet balances
+                  Real-time database records of all {totalUsersCount} Telegram users, live GH/s hashpower, and wallet balances
                 </p>
               </div>
 
@@ -1333,12 +1338,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   type="text"
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="Search miner ID, username..."
+                  placeholder="Search TG name, username, ID..."
                   className="bg-[#12141A] border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-white placeholder-zinc-500 w-56 focus:outline-none focus:border-amber-400"
                 />
                 <button
                   onClick={loadUsers}
-                  title="Refresh Miners CRM"
+                  title="Refresh Users CRM"
                   className="px-3 py-1.5 rounded-lg bg-[#181B22] hover:bg-zinc-800 text-zinc-300 font-bold text-xs border border-zinc-700/80 cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -1355,7 +1360,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
             {/* Filter pills */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
               {[
-                { id: 'all', label: 'All Real Miners' },
+                { id: 'all', label: 'All Telegram Users' },
                 { id: 'joined_today', label: '✨ Joined Today' },
                 { id: 'online_24h', label: '🟢 Online (Past 24h)' },
                 { id: 'active', label: '⚡ Active Mining' },
@@ -1383,7 +1388,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#161822] text-zinc-400 uppercase text-[10px] font-extrabold tracking-wider border-b border-zinc-800/80">
                     <tr>
-                      <th className="py-3 px-4">MINER PROFILE</th>
+                      <th className="py-3 px-4">TELEGRAM USER / NAME</th>
                       <th className="py-3 px-3">REGISTERED</th>
                       <th className="py-3 px-3">LAST SEEN</th>
                       <th className="py-3 px-3">USD BALANCE</th>
@@ -1397,7 +1402,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     {users.length === 0 ? (
                       <tr>
                         <td colSpan={8} className="py-8 text-center text-zinc-500">
-                          No real miners found matching your search criteria.
+                          No Telegram users found matching your search criteria.
                         </td>
                       </tr>
                     ) : (
@@ -1415,14 +1420,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                                 </div>
                                 <div>
                                   <div className="font-bold text-white flex items-center gap-1.5">
-                                    <span>{u.fullName || u.username || `Miner ${u.telegramId.slice(-4)}`}</span>
+                                    <span>{u.username ? `@${u.username}` : (u.fullName || `TG: ${u.telegramId}`)}</span>
                                     {u.isBanned && (
                                       <span className="bg-red-500/20 text-red-400 text-[9px] px-1.5 py-0.2 rounded font-black">
                                         BANNED
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-[10px] text-zinc-400 font-mono">TG: {u.telegramId}</div>
+                                  <div className="text-[10px] text-zinc-400 font-mono">
+                                    {u.fullName && u.username ? `${u.fullName} • TG: ${u.telegramId}` : `TG: ${u.telegramId}`}
+                                  </div>
                                 </div>
                               </div>
                             </td>
@@ -1491,7 +1498,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                                 <button
                                   onClick={() => setInspectUser(u)}
                                   className="px-2.5 py-1 rounded bg-[#181B22] hover:bg-zinc-800 text-zinc-300 font-bold text-xs border border-zinc-700 cursor-pointer"
-                                  title="Inspect Miner Profile"
+                                  title="Inspect User Dossier"
                                 >
                                   👁️
                                 </button>
@@ -1509,7 +1516,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                                       ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
                                       : 'bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30'
                                   }`}
-                                  title={u.isBanned ? 'Unban Miner' : 'Ban Miner'}
+                                  title={u.isBanned ? 'Unban User' : 'Ban User'}
                                 >
                                   {u.isBanned ? 'UNBAN' : 'BAN'}
                                 </button>
@@ -1644,7 +1651,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#161822] text-zinc-400 uppercase text-[10px] font-extrabold tracking-wider border-b border-zinc-800/80">
                     <tr>
-                      <th className="py-3 px-4">MINER / USER</th>
+                      <th className="py-3 px-4">TELEGRAM USER / NAME</th>
                       <th className="py-3 px-3">NETWORK</th>
                       <th className="py-3 px-3">AMOUNT ($ USD)</th>
                       <th className="py-3 px-3">HASHRATE GRANTED</th>
@@ -1668,9 +1675,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                         <tr key={d.id} className="hover:bg-zinc-800/20 transition-colors">
                           <td className="py-3.5 px-4">
                             <div className="font-bold text-white flex items-center gap-1.5">
-                              <span>{d.username ? `@${d.username}` : (d.fullName || `Miner #${d.telegramId.slice(-4)}`)}</span>
+                              <span>{d.username ? `@${d.username}` : (d.fullName || `TG: ${d.telegramId}`)}</span>
                             </div>
-                            <div className="text-[10px] text-zinc-400 font-mono">TG: {d.telegramId}</div>
+                            <div className="text-[10px] text-zinc-400 font-mono">
+                              {d.fullName && d.username ? `${d.fullName} • TG: ${d.telegramId}` : `TG: ${d.telegramId}`}
+                            </div>
                           </td>
 
                           <td className="py-3.5 px-3">
@@ -1779,7 +1788,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#161822] text-zinc-400 uppercase text-[10px] font-extrabold tracking-wider border-b border-zinc-800/80">
                     <tr>
-                      <th className="py-3 px-4">MINER PROFILE</th>
+                      <th className="py-3 px-4">TELEGRAM USER / NAME</th>
                       <th className="py-3 px-3">DESTINATION WALLET ADDRESS</th>
                       <th className="py-3 px-3">AMOUNT & ASSET</th>
                       <th className="py-3 px-3">STATUS</th>
@@ -1793,7 +1802,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                         <td colSpan={6} className="py-12 text-center text-zinc-500 space-y-2">
                           <p className="font-bold text-zinc-400">No withdrawal requests found.</p>
                           <p className="text-xs">
-                            Withdrawal requests submitted by miners will appear here for review and settlement.
+                            Withdrawal requests submitted by users will appear here for review and settlement.
                           </p>
                         </td>
                       </tr>
@@ -1802,9 +1811,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                         <tr key={p.id} className="hover:bg-zinc-800/20 transition-colors">
                           <td className="py-3.5 px-4">
                             <div className="font-bold text-white flex items-center gap-1.5">
-                              <span>{p.username ? `@${p.username}` : (p.fullName || `Miner #${p.telegramId.slice(-4)}`)}</span>
+                              <span>{p.username ? `@${p.username}` : (p.fullName || `TG: ${p.telegramId}`)}</span>
                             </div>
-                            <div className="text-[10px] text-zinc-400 font-mono">TG: {p.telegramId}</div>
+                            <div className="text-[10px] text-zinc-400 font-mono">
+                              {p.fullName && p.username ? `${p.fullName} • TG: ${p.telegramId}` : `TG: ${p.telegramId}`}
+                            </div>
                           </td>
 
                           <td className="py-3.5 px-3">

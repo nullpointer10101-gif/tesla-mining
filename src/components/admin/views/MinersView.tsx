@@ -192,7 +192,7 @@ export const MinersView: React.FC<MinersViewProps> = ({
                           </div>
                           <div className="min-w-0">
                             <div className="font-semibold text-white truncate flex items-center gap-1.5">
-                              <span>{u.fullName || u.username || `Miner ${u.telegramId}`}</span>
+                              <span>{u.username ? `@${u.username}` : (u.fullName || `TG: ${u.telegramId}`)}</span>
                               {u.totalDepositedUsd && u.totalDepositedUsd > 0 ? (
                                 <span className="px-1 py-0.2 rounded text-[8px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                                   DEP

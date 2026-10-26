@@ -59,7 +59,7 @@ export const PayoutActionModal: React.FC<PayoutActionModalProps> = ({
 
         <div className="p-3 rounded bg-[#141722] border border-[#1E2330] space-y-1.5">
           <div className="flex justify-between">
-            <span className="text-slate-500">Miner Telegram ID:</span>
+            <span className="text-slate-500">Telegram User ID:</span>
             <span className="text-white font-bold">{payout.telegramId}</span>
           </div>
           <div className="flex justify-between">

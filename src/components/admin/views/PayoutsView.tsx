@@ -107,7 +107,7 @@ export const PayoutsView: React.FC<PayoutsViewProps> = ({
             <thead className="bg-[#121520] text-slate-400 uppercase text-[10px] tracking-wider border-b border-[#1E2330]">
               <tr>
                 <th className="py-3 px-4">REQUEST ID / TIME</th>
-                <th className="py-3 px-3">MINER ID</th>
+                <th className="py-3 px-3">TELEGRAM USER / NAME</th>
                 <th className="py-3 px-3">DESTINATION ADDRESS</th>
                 <th className="py-3 px-3">AMOUNT (USD)</th>
                 <th className="py-3 px-3">TX HASH / REASON</th>
@@ -132,7 +132,10 @@ export const PayoutsView: React.FC<PayoutsViewProps> = ({
                     </td>
 
                     <td className="py-3 px-3 whitespace-nowrap">
-                      <span className="font-bold text-slate-300">{p.telegramId}</span>
+                      <div className="font-bold text-white">
+                        {p.username ? `@${p.username}` : (p.fullName || `TG: ${p.telegramId}`)}
+                      </div>
+                      <div className="text-[10px] text-slate-500">ID: {p.telegramId}</div>
                     </td>
 
                     <td className="py-3 px-3 whitespace-nowrap">

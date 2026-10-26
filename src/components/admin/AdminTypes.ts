@@ -75,6 +75,8 @@ export interface AdminUser {
 export interface DepositRecord {
   id: string;
   telegramId: string;
+  username?: string;
+  fullName?: string;
   network: string;
   amountUsd: number;
   powerGained?: number;
@@ -91,6 +93,8 @@ export interface DepositRecord {
 export interface PayoutRecord {
   id: string;
   telegramId: string;
+  username?: string;
+  fullName?: string;
   network: string;
   address: string;
   amountUsd: number;

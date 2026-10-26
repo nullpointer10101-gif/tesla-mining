@@ -119,7 +119,7 @@ export const DepositsView: React.FC<DepositsViewProps> = ({
             <thead className="bg-[#121520] text-slate-400 uppercase text-[10px] tracking-wider border-b border-[#1E2330]">
               <tr>
                 <th className="py-3 px-4">TX ID / TIMESTAMP</th>
-                <th className="py-3 px-3">MINER TELEGRAM ID</th>
+                <th className="py-3 px-3">TELEGRAM USER / NAME</th>
                 <th className="py-3 px-3">NETWORK / PROTOCOL</th>
                 <th className="py-3 px-3">AMOUNT (USD)</th>
                 <th className="py-3 px-3">TRANSACTION HASH</th>
@@ -144,9 +144,12 @@ export const DepositsView: React.FC<DepositsViewProps> = ({
                       </div>
                     </td>
 
-                    {/* Miner ID */}
+                    {/* Telegram User / Name */}
                     <td className="py-3 px-3 whitespace-nowrap">
-                      <span className="font-bold text-slate-300">{d.telegramId}</span>
+                      <div className="font-bold text-white">
+                        {d.username ? `@${d.username}` : (d.fullName || `TG: ${d.telegramId}`)}
+                      </div>
+                      <div className="text-[10px] text-slate-500">ID: {d.telegramId}</div>
                     </td>
 
                     {/* Network */}

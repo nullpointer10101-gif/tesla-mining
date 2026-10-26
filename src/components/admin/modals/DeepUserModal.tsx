@@ -60,7 +60,7 @@ export const DeepUserModal: React.FC<DeepUserModalProps> = ({
             </div>
             <div>
               <div className="font-bold text-white text-sm flex items-center gap-2">
-                <span>{user.fullName || user.username || `Miner ${user.telegramId}`}</span>
+                <span>{user.username ? `@${user.username}` : (user.fullName || `TG: ${user.telegramId}`)}</span>
                 <span className="px-1.5 py-0.5 rounded text-[9px] bg-slate-800 text-slate-300 border border-slate-700">
                   {tag}
                 </span>

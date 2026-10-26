@@ -1189,13 +1189,13 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
     }
     const live = calculateLiveTokens(u);
     totalTokensMined += (u.tokens || 0) + live;
-    totalDeposited += (u.totalDepositedUsd || 0);
     totalWithdrawn += (u.totalWithdrawnUsd || 0);
     totalReinvested += (u.totalReinvestedUsd || 0);
     totalUsdBalance += (u.usdBalance || 0);
   }
 
   const deposits = db.deposits || [];
+  const totalDeposited = deposits.filter(d => d.status === 'CONFIRMED' || !d.status).reduce((sum, d) => sum + (d.amountUsd || 0), 0);
   const payouts = db.payouts || [];
   const pendingPayouts = payouts.filter(p => p.status === 'PROCESSING');
   const pendingPayoutsUsd = pendingPayouts.reduce((sum, p) => sum + (p.amountUsd || 0), 0);

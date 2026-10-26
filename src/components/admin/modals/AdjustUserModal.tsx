@@ -52,7 +52,7 @@ export const AdjustUserModal: React.FC<AdjustUserModalProps> = ({
         <div className="flex items-center justify-between border-b border-[#1E2330] pb-2.5">
           <div>
             <h3 className="font-bold text-white uppercase text-xs">
-              ADJUST MINER: {user.fullName || user.username || user.telegramId}
+              ADJUST USER: {user.username ? `@${user.username}` : (user.fullName || user.telegramId)}
             </h3>
             <p className="text-[10px] text-slate-500">ID: {user.telegramId}</p>
           </div>
