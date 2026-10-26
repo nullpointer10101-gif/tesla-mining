@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
-import { Settings, Headphones } from 'lucide-react';
+import { Settings, Headphones, Gift } from 'lucide-react';
 import { FlagIcon } from './FlagIcon';
 import { useLanguage } from '../i18n/LanguageContext';
 import { triggerHaptic, TelegramService } from '../utils/telegram';
 import { getActiveTelegramId } from '../services/telegram';
 import { sound, playFeedback } from '../services/sound';
+import { useUiStore } from '../store/uiStore';
 
 interface HudTopProps {
   usdBalance: number;
   onOpenDeposit: () => void;
   onRefresh?: () => void;
   onOpenAdmin?: () => void;
+  onOpenCrates?: () => void;
   announcement?: { active: boolean; message: string; type?: string; link?: string };
 }
 
@@ -18,11 +20,23 @@ export const HudTop: React.FC<HudTopProps> = ({
   usdBalance,
   onOpenDeposit,
   onOpenAdmin,
+  onOpenCrates,
   announcement,
 }) => {
   const { language, setIsLanguageModalOpen, t } = useLanguage();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSoundOn, setIsSoundOn] = useState<boolean>(sound.isEnabled());
+  const { setCrateModalOpen } = useUiStore();
+
+  const handleOpenCrates = () => {
+    playFeedback('success');
+    triggerHaptic('light');
+    if (onOpenCrates) {
+      onOpenCrates();
+    } else {
+      setCrateModalOpen(true);
+    }
+  };
 
   const handleOpenDeposit = () => {
     playFeedback('tap');
@@ -56,44 +70,75 @@ export const HudTop: React.FC<HudTopProps> = ({
         className="w-full px-2.5 xs:px-3 sm:px-3.5 pt-2 pb-1 flex items-center justify-between z-30 relative select-none"
         style={{ paddingTop: 'max(0.6rem, env(safe-area-inset-top, 0.6rem))' }}
       >
-        {/* Left: Rounded dark translucent pill with cash icon, BALANCE label, and USD value */}
-        <button
-          type="button"
-          onClick={handleOpenDeposit}
-          className="flex items-center gap-1.5 xs:gap-2 px-2.5 xs:px-3 py-1 xs:py-1.5 rounded-pill hover:bg-[#200812] active:scale-95 transition-all duration-150 shadow-glossy cursor-pointer backdrop-blur-md"
-          style={{
-            backgroundColor: 'rgba(24, 6, 14, 0.88)',
-            borderRadius: '14px',
-            border: '1px solid rgba(239, 68, 68, 0.35)',
-            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
-          }}
-        >
-          {/* Small Cash / Coin Icon */}
-          <div
-            className="w-6 h-6 xs:w-7 xs:h-7 rounded-full flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(239,68,68,0.5)]"
+        {/* Left: Balance pill + Crates Campaign quick button */}
+        <div className="flex items-center gap-1.5 xs:gap-2">
+          <button
+            type="button"
+            onClick={handleOpenDeposit}
+            className="flex items-center gap-1.5 xs:gap-2 px-2 xs:px-2.5 py-1 xs:py-1.5 rounded-pill hover:bg-[#200812] active:scale-95 transition-all duration-150 shadow-glossy cursor-pointer backdrop-blur-md"
             style={{
-              background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-              borderRadius: '9999px',
+              backgroundColor: 'rgba(24, 6, 14, 0.88)',
+              borderRadius: '14px',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
             }}
           >
-            <span className="text-white font-black font-game text-xs xs:text-sm leading-none">$</span>
-          </div>
+            {/* Small Cash / Coin Icon */}
+            <div
+              className="w-5 h-5 xs:w-6 xs:h-6 rounded-full flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(239,68,68,0.5)]"
+              style={{
+                background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+                borderRadius: '9999px',
+              }}
+            >
+              <span className="text-white font-black font-game text-xs leading-none">$</span>
+            </div>
 
-          {/* Amount Display */}
-          <div className="flex flex-col items-start leading-tight">
-            <span className="text-[8px] xs:text-[9px] font-cyber font-black text-slate-400 uppercase tracking-widest">
-              BALANCE
-            </span>
-            <div className="flex items-baseline gap-1 font-cyber">
-              <span className="text-white font-extrabold text-[13px] xs:text-[15px] sm:text-[16px] tracking-tight tabular-nums">
-                {usdBalance.toFixed(4)}
+            {/* Amount Display */}
+            <div className="flex flex-col items-start leading-tight">
+              <span className="text-[7px] xs:text-[8px] font-cyber font-black text-slate-400 uppercase tracking-widest">
+                BALANCE
               </span>
-              <span className="text-red-400 font-cyber font-bold text-[9px] xs:text-[10px] uppercase">
-                {t.usd || 'USD'}
+              <div className="flex items-baseline gap-1 font-cyber">
+                <span className="text-white font-extrabold text-[12px] xs:text-[14px] sm:text-[15px] tracking-tight tabular-nums">
+                  {usdBalance.toFixed(4)}
+                </span>
+                <span className="text-red-400 font-cyber font-bold text-[8px] xs:text-[9px] uppercase">
+                  {t.usd || 'USD'}
+                </span>
+              </div>
+            </div>
+          </button>
+
+          {/* Crate Campaign Quick Button (Always Visible in HUD across all screens) */}
+          <button
+            type="button"
+            onClick={handleOpenCrates}
+            className="flex items-center gap-1 xs:gap-1.5 px-2 xs:px-2.5 py-1 xs:py-1.5 hover:bg-[#250d18] active:scale-95 transition-all duration-150 shadow-glossy cursor-pointer backdrop-blur-md relative group"
+            style={{
+              backgroundColor: 'rgba(28, 8, 20, 0.92)',
+              borderRadius: '14px',
+              border: '1px solid rgba(245, 158, 11, 0.5)',
+              boxShadow: '0 4px 16px rgba(245, 158, 11, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.2)',
+            }}
+            title="Referral Mystery Crates (1k - 5k Power)"
+          >
+            <div className="w-5 h-5 xs:w-6 xs:h-6 rounded-full bg-gradient-to-br from-amber-400 to-rose-600 flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(245,158,11,0.6)]">
+              <Gift className="w-3 h-3 xs:w-3.5 xs:h-3.5 text-white animate-bounce-slow" />
+            </div>
+            <div className="flex flex-col items-start leading-tight">
+              <div className="flex items-center gap-1">
+                <span className="text-[7px] xs:text-[8px] font-cyber font-black text-amber-300 uppercase tracking-wider">
+                  CRATES
+                </span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+              </div>
+              <span className="text-white font-cyber font-black text-[9px] xs:text-[10px] leading-none text-amber-200">
+                1k-5k⚡
               </span>
             </div>
-          </div>
-        </button>
+          </button>
+        </div>
 
         {/* Right: Rounded-square dark translucent buttons (Support care + Language flag + Settings gear) */}
         <div className="flex items-center gap-1 xs:gap-1.5 sm:gap-2">

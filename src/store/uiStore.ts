@@ -5,8 +5,10 @@ export type TabType = 'upgrade' | 'earn' | 'ai' | 'tasks' | 'payout';
 interface UiState {
   currentTab: TabType;
   isSellModalOpen: boolean;
+  isCrateModalOpen: boolean;
   setTab: (tab: TabType) => void;
   setSellModalOpen: (open: boolean) => void;
+  setCrateModalOpen: (open: boolean) => void;
 }
 
 export const useUiStore = create<UiState>((set) => {
@@ -20,7 +22,9 @@ export const useUiStore = create<UiState>((set) => {
   return {
     currentTab: defaultTab,
     isSellModalOpen: false,
+    isCrateModalOpen: false,
     setTab: (tab) => set({ currentTab: tab }),
     setSellModalOpen: (open) => set({ isSellModalOpen: open }),
+    setCrateModalOpen: (open) => set({ isCrateModalOpen: open }),
   };
 });

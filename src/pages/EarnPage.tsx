@@ -6,6 +6,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { triggerHaptic } from '../utils/telegram';
 import { getActiveTelegramId } from '../services/telegram';
 import { playFeedback } from '../services/sound';
+import { DopamineReferralCrates } from '../components/DopamineReferralCrates';
 
 export const EarnPage: React.FC = () => {
   const { t } = useLanguage();
@@ -111,6 +112,9 @@ export const EarnPage: React.FC = () => {
 
       {activeSubTab === 'invite' ? (
         <div className="w-full max-w-sm sm:max-w-md space-y-3.5">
+          {/* Dopamine Referral Crate Campaign Roadmap */}
+          <DopamineReferralCrates referralLink={referralData.referralLink} />
+
           {/* Team Summary Cards */}
           <div className="grid grid-cols-3 gap-2 w-full">
             <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-2xl p-2.5 flex flex-col items-center justify-center shadow-lg text-center">

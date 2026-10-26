@@ -28,7 +28,12 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       id: 'earn' as const,
       label: t.navEarn || 'EARN',
       icon: (active: boolean) => (
-        <TrendingUp className={`w-5 h-5 transition-transform ${active ? 'scale-110 text-cyan-300' : 'text-slate-400'}`} />
+        <div className="relative">
+          <TrendingUp className={`w-5 h-5 transition-transform ${active ? 'scale-110 text-cyan-300' : 'text-slate-400'}`} />
+          <span className="absolute -top-1.5 -right-2 px-1 py-0.2 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-[7px] font-cyber font-black text-white shadow-[0_0_8px_rgba(245,158,11,0.8)] animate-pulse">
+            BOX
+          </span>
+        </div>
       ),
     },
     {

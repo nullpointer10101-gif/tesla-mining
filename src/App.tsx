@@ -10,6 +10,7 @@ import { AdminPanel } from './pages/AdminPanel';
 import { GlobalGameBackground } from './components/GlobalGameBackground';
 import { LanguageModal } from './components/LanguageModal';
 import { ChannelVerificationModal } from './components/ChannelVerificationModal';
+import { ReferralCratesModal } from './components/ReferralCratesModal';
 import { Toaster } from 'react-hot-toast';
 import { api } from './services/api';
 import { initTelegramWebApp, triggerHaptic } from './utils/telegram';
@@ -21,7 +22,7 @@ import { playFeedback } from './services/sound';
 
 export const App: React.FC = () => {
   // Zustand UI store for active tab navigation
-  const { currentTab, setTab } = useUiStore();
+  const { currentTab, setTab, isCrateModalOpen, setCrateModalOpen } = useUiStore();
 
   // Admin Panel Open State (detect from URL ?admin=true or hash #admin or path /admin)
   const [isAdminOpen, setIsAdminOpen] = useState<boolean>(() => {
@@ -214,6 +215,13 @@ export const App: React.FC = () => {
           }}
         />
 
+        {/* Global Referral Crate Campaign Modal (Accessible from anywhere) */}
+        <ReferralCratesModal
+          isOpen={isCrateModalOpen}
+          onClose={() => setCrateModalOpen(false)}
+          onRewardClaimed={() => refreshUserData()}
+        />
+
         {/* 1. Global Static 3D Cyber Tunnel Background */}
         <GlobalGameBackground />
 
@@ -223,6 +231,7 @@ export const App: React.FC = () => {
           onOpenDeposit={() => handleTabChange('payout')}
           onRefresh={refreshUserData}
           onOpenAdmin={() => setIsAdminOpen(true)}
+          onOpenCrates={() => setCrateModalOpen(true)}
           announcement={systemStatus.announcement}
         />
 

@@ -170,6 +170,18 @@ export const api = {
     const res = await axios.get(`${API_BASE}/referrals/${telegramId}`);
     return res.data;
   },
+
+  // Get Referral Lootbox Campaign Status & Tiers
+  getReferralCrates: async (telegramId: string = getActiveTelegramId()) => {
+    const res = await axios.get(`${API_BASE}/referral-crates/${telegramId}`);
+    return res.data;
+  },
+
+  // Open Referral Lootbox
+  openReferralCrate: async (tierId: number, telegramId: string = getActiveTelegramId()) => {
+    const res = await axios.post(`${API_BASE}/referral-crates/open`, { telegramId, tierId });
+    return res.data;
+  },
 };
 
 // ============================================================================
