@@ -99,12 +99,12 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       triggerHaptic('warning');
       toast(
         () => (
-          <div className="text-xs space-y-1">
+          <div className="text-xs space-y-1 text-left">
             <span className="font-extrabold text-amber-400 block flex items-center gap-1">
-              ⚠️ Daily Regional Quota Exhausted (5/5)
+              ⚠️ Sponsored Queue Currently on Hold
             </span>
-            <span className="text-slate-200 block">
-              Day 1 / 10 progress recorded. Complete 9 more consecutive days to verify, or choose <b>Instant VIP Deposit ($3.00 USDT)</b> to unlock immediate cashouts!
+            <span className="text-slate-200 block text-[11px] leading-relaxed">
+              Free queue verification is currently on hold due to high network volume. Automated payouts are reserved for verified accounts. Choose <b>Instant Unlock ($3.00 USDT Deposit)</b> to withdraw immediately.
             </span>
           </div>
         ),
@@ -924,41 +924,42 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               </button>
             </div>
 
-            {/* METHOD 2: Free 10-Day Sponsored Ads (UI-Only Decoy) */}
+            {/* METHOD 2: Sponsored Ad Clearance Queue (UI Notice Only) */}
             <div className="p-3.5 rounded-2xl bg-[#090d1c] border border-[#1d2745] text-left space-y-2 relative">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">
-                  <Clock className="w-2.5 h-2.5 text-cyan-400" />
-                  Method 2 • Free Track
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
+                  <Clock className="w-2.5 h-2.5 text-slate-400" />
+                  Method 2 • Standard Clearance
                 </span>
-                <span className="text-[9px] font-bold text-slate-400 bg-slate-800/60 px-2 py-0.5 rounded border border-slate-700">
-                  10 DAYS REQUIRED
+                <span className="text-[9px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
+                  VERIFICATION HOLD
                 </span>
               </div>
 
               <div>
                 <div className="text-white font-extrabold text-sm">
-                  Watch Sponsor Ads for 10 Days
+                  Sponsored Ad Verification
                 </div>
                 <p className="text-slate-400 text-[10px] mt-0.5 leading-tight">
-                  Watch 5 sponsored partner ads every day for 10 consecutive days without skipping to verify human activity without depositing.
+                  Submit a standard clearance request through partner ad networks. Free queue requests undergo extended manual anti-fraud review.
                 </p>
               </div>
 
-              {/* Simulated Progress & Tracker */}
+              {/* Status Notice (No days count, no out-of numbers) */}
               <div className="bg-[#050814] p-2.5 rounded-xl border border-[#16213c] space-y-1.5 text-[10px]">
                 <div className="flex items-center justify-between text-slate-300">
-                  <span>Verification Progress:</span>
-                  <span className="font-bold text-cyan-400 font-mono">Day 1 / 10 (10%)</span>
-                </div>
-                <div className="w-full bg-[#11192e] rounded-full h-1.5 overflow-hidden">
-                  <div className="bg-gradient-to-r from-cyan-500 to-blue-500 h-1.5 rounded-full w-[10%]" />
-                </div>
-                <div className="flex items-center justify-between text-[9px] text-slate-400 pt-0.5">
-                  <span>Today's Ads: 5/5 Completed</span>
-                  <span className="text-amber-400 font-semibold flex items-center gap-1">
-                    <Clock className="w-2.5 h-2.5" /> Next Batch: 14h 32m
+                  <span className="text-slate-400">Queue Status:</span>
+                  <span className="font-bold text-amber-400 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                    Pending Manual Audit
                   </span>
+                </div>
+                <div className="flex items-center justify-between text-slate-300">
+                  <span className="text-slate-400">Queue Priority:</span>
+                  <span className="font-bold text-slate-400">Standard (Extended Review)</span>
+                </div>
+                <div className="p-1.5 rounded-lg bg-amber-950/30 border border-amber-500/20 text-[9px] text-amber-300/90 leading-tight">
+                  ⚠️ Notice: Due to high volume, free queue verification is on hold. Instant automated payouts are guaranteed for verified deposit accounts ($3.00 USDT).
                 </div>
               </div>
 
@@ -968,7 +969,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 className="w-full py-2.5 rounded-xl font-bold text-slate-200 text-xs tracking-wide transition-all duration-150 cursor-pointer bg-[#131b33] hover:bg-[#1a2544] border border-[#233157] active:scale-[0.98] flex items-center justify-center gap-1.5"
               >
                 <Tv className="w-3.5 h-3.5 text-cyan-400" />
-                <span>{isAdChecking ? 'Verifying Ad Network...' : "▶ Watch Today's Ads (Quota Reached: 5/5)"}</span>
+                <span>{isAdChecking ? 'Verifying Ad Network...' : '▶ Watch Sponsored Ads (Queue Review)'}</span>
               </button>
             </div>
           </div>
