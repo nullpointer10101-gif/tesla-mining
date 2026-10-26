@@ -114,8 +114,10 @@ export const App: React.FC = () => {
       if (data) {
         setUsdBalance(data.usdBalance ?? 0.0);
         setTokens(data.totalTokens ?? data.tokens ?? 0.0);
-        setPower(data.power ?? 100);
-        setIsAgentActive(Boolean(data.isAgentActive));
+        // Never downgrade power — keep the highest value seen
+        setPower(prev => Math.max(prev, data.power ?? 100));
+        // Mining is always active — server auto-restarts sessions
+        setIsAgentActive(true);
         setTotalDepositedUsd(data.totalDepositedUsd ?? 0);
         setTotalReinvestedUsd(data.totalReinvestedUsd ?? 0);
         const uid = data.telegramId || getActiveTelegramId();
@@ -128,6 +130,10 @@ export const App: React.FC = () => {
         }
         if (data.agentExpiresAt) {
           setAgentExpiresAt(data.agentExpiresAt);
+          // If session has already expired, auto-restart it silently
+          if (data.agentExpiresAt <= Date.now()) {
+            api.startAgent().catch(() => {});
+          }
         }
       }
     } catch (e) {
@@ -289,8 +295,8 @@ export const App: React.FC = () => {
               onUpgradeAgent={() => handleTabChange('upgrade')}
               onSuccess={refreshUserData}
               onExpire={() => {
-                setIsAgentActive(false);
-                refreshUserData();
+                // Auto-restart mining when session expires — never show stopped state
+                handleStartAgent();
               }}
             />
           )}

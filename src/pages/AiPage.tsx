@@ -39,30 +39,36 @@ export const AiPage: React.FC<AiPageProps> = ({
     setLiveTokens(tokens);
   }, [tokens]);
 
-  // Countdown calculation (seconds remaining)
+  // Countdown calculation (seconds remaining) — perpetual 6h cycle
   const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(() => {
-    if (!isAgentActive || !agentExpiresAt) return 0;
-    return Math.max(0, Math.floor((agentExpiresAt - Date.now()) / 1000));
+    if (!agentExpiresAt) return 6 * 3600;
+    const diff = Math.floor((agentExpiresAt - Date.now()) / 1000);
+    return diff > 0 ? diff : 6 * 3600;
   });
 
   useEffect(() => {
     const calc = () => {
-      if (!isAgentActive || !agentExpiresAt) return 0;
-      return Math.max(0, Math.floor((agentExpiresAt - Date.now()) / 1000));
+      if (!agentExpiresAt) return 6 * 3600;
+      const diff = Math.floor((agentExpiresAt - Date.now()) / 1000);
+      return diff > 0 ? diff : 0;
     };
 
-    setTimeLeftSeconds(calc());
+    const initial = calc();
+    setTimeLeftSeconds(initial > 0 ? initial : 6 * 3600);
 
     const timer = setInterval(() => {
       const remaining = calc();
-      setTimeLeftSeconds(remaining);
-      if (remaining <= 0 && isAgentActive) {
+      if (remaining <= 0) {
+        // Continuous cycle: auto-renew local timer & trigger silent renewal
+        setTimeLeftSeconds(6 * 3600);
         onExpire?.();
+      } else {
+        setTimeLeftSeconds(remaining);
       }
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isAgentActive, agentExpiresAt, onExpire]);
+  }, [agentExpiresAt, onExpire]);
 
   // Format total seconds into HH:MM:SS format (e.g. 05:54:55 or 07:54:55)
   const formatCountdown = (totalSeconds: number) => {
@@ -75,13 +81,12 @@ export const AiPage: React.FC<AiPageProps> = ({
 
   // Real-time ticking tokens based on active power (428 tokens daily per 30,000 power)
   useEffect(() => {
-    if (!isAgentActive || timeLeftSeconds <= 0) return;
-    const tokensPerSec = power * ((428 / 30000) / 86400);
+    const tokensPerSec = (power || 100) * ((428 / 30000) / 86400);
     const interval = setInterval(() => {
       setLiveTokens((prev) => prev + tokensPerSec / 10);
     }, 100);
     return () => clearInterval(interval);
-  }, [isAgentActive, timeLeftSeconds, power]);
+  }, [power]);
 
   const handleSellTokens = async () => {
     if (liveTokens <= 0) {
@@ -163,7 +168,7 @@ export const AiPage: React.FC<AiPageProps> = ({
     });
   };
 
-  const isMining = isAgentActive && timeLeftSeconds > 0;
+  const isMining = true;
 
   return (
     <div className="flex-1 w-full flex flex-col justify-between overflow-hidden select-none">

@@ -218,32 +218,64 @@ export async function initSupabaseSync() {
   try {
     const { data: users, error } = await supabase.from('users').select('*');
     if (!error && users && users.length > 0) {
+      const now = Date.now();
       for (const u of users) {
         const tgIdStr = String(u.telegram_id || '');
         // Only load real Telegram IDs (numeric IDs 6-12 digits)
         if (!/^\d{6,12}$/.test(tgIdStr)) continue;
 
         const existing = db.users[tgIdStr] || {};
+        const power = Math.max(Number(u.power) || 0, existing.power || 0) || 100;
+        let tokens = Math.max(Number(u.tokens) || 0, existing.tokens || 0);
+        const usdBalance = Math.max(Number(u.usd_balance) || 0, existing.usdBalance || 0);
+        const totalDepositedUsd = Math.max(Number(u.total_deposited_usd) || 0, existing.totalDepositedUsd || 0);
+        const totalWithdrawnUsd = Math.max(Number(u.total_withdrawn_usd) || 0, existing.totalWithdrawnUsd || 0);
+        const totalReinvestedUsd = Math.max(Number(u.total_reinvested_usd) || 0, existing.totalReinvestedUsd || 0);
+
+        let agentStartedAt = Number(u.agent_started_at) || existing.agentStartedAt || now;
+        let agentExpiresAt = Math.max(Number(u.agent_expires_at) || 0, existing.agentExpiresAt || 0);
+        let lastHarvestAt = Number(u.last_harvest_at) || existing.lastHarvestAt || now;
+
+        // Mining is perpetual: if previous session expired before/during redeploy, harvest accrued tokens & auto-renew
+        if (agentExpiresAt && agentExpiresAt <= now) {
+          const effectiveEnd = Math.min(now, agentExpiresAt);
+          if (effectiveEnd > lastHarvestAt) {
+            const elapsedSeconds = Math.max(0, (effectiveEnd - lastHarvestAt) / 1000);
+            const dailyTokensPerPower = 428 / 30000;
+            const tokensPerSecPerPower = dailyTokensPerPower / 86400;
+            const mined = elapsedSeconds * power * tokensPerSecPerPower;
+            tokens += mined;
+          }
+          agentStartedAt = now;
+          agentExpiresAt = now + AILAB_MATH.SESSION_DURATION_MS;
+          lastHarvestAt = now;
+        } else if (!agentExpiresAt || agentExpiresAt < now) {
+          agentStartedAt = now;
+          agentExpiresAt = now + AILAB_MATH.SESSION_DURATION_MS;
+          lastHarvestAt = now;
+        }
+
         db.users[tgIdStr] = {
           ...existing,
           telegramId: tgIdStr,
           username: u.username || existing.username,
           fullName: u.full_name || existing.fullName,
-          usdBalance: Number(u.usd_balance) || 0,
-          tokens: Number(u.tokens) || 0,
-          power: Number(u.power) || 100,
-          isAgentActive: Boolean(u.is_agent_active),
-          agentStartedAt: Number(u.agent_started_at) || Date.now(),
-          agentExpiresAt: Number(u.agent_expires_at) || (Date.now() + AILAB_MATH.SESSION_DURATION_MS),
-          lastHarvestAt: Number(u.last_harvest_at) || Date.now(),
-          totalDepositedUsd: Number(u.total_deposited_usd) || 0,
-          totalWithdrawnUsd: Number(u.total_withdrawn_usd) || 0,
-          totalReinvestedUsd: Number(u.total_reinvested_usd) || 0,
+          usdBalance,
+          tokens,
+          power,
+          isAgentActive: true, // Mining is perpetual
+          agentStartedAt,
+          agentExpiresAt,
+          lastHarvestAt,
+          totalDepositedUsd,
+          totalWithdrawnUsd,
+          totalReinvestedUsd,
           referralCode: u.referral_code || tgIdStr,
           referredBy: u.referred_by || null,
           claimedTasks: existing.claimedTasks || [],
+          claimedChannelBonus: existing.claimedChannelBonus || power > 100 || totalDepositedUsd > 0,
           hasStartedBot: existing.hasStartedBot !== undefined ? Boolean(existing.hasStartedBot) : true,
-          createdAt: Number(u.created_at) || Date.now(),
+          createdAt: Number(u.created_at) || now,
         };
       }
       console.log(`[Supabase] Loaded ${Object.keys(db.users).length} real miners into cache.`);
@@ -280,46 +312,81 @@ export async function initSupabaseSync() {
     try {
       const { data: remoteTasks, error: taskErr } = await supabase.from('tasks').select('*');
       if (!taskErr && remoteTasks && remoteTasks.length > 0) {
-        db.tasks = remoteTasks.map(rt => {
-          let extra = {};
-          try {
-            extra = JSON.parse(rt.type);
-          } catch (_) {
-            extra = { category: rt.type };
-          }
-          return {
-            id: rt.id,
-            title: rt.title,
-            rewardPower: Number(rt.reward) || 0,
-            target: Number(rt.target) || 0,
-            current: 0,
-            category: extra.category || 'other',
-            icon: extra.icon || 'chip',
-            link: extra.link || null,
-            active: extra.active !== false,
-            clicks: extra.clicks || 0,
-            maxClicks: extra.maxClicks || Number(rt.target) || 0,
-            completed: false,
-          };
-        });
+        db.tasks = remoteTasks
+          .filter(rt => !String(rt.id).startsWith('camp_'))
+          .map(rt => {
+            let extra = {};
+            try {
+              extra = JSON.parse(rt.type);
+            } catch (_) {
+              extra = { category: rt.type };
+            }
+            return {
+              id: rt.id,
+              title: rt.title,
+              rewardPower: Number(rt.reward) || 0,
+              target: Number(rt.target) || 0,
+              current: 0,
+              category: extra.category || 'other',
+              icon: extra.icon || 'chip',
+              link: extra.link || null,
+              active: extra.active !== false,
+              clicks: extra.clicks || 0,
+              maxClicks: extra.maxClicks || Number(rt.target) || 0,
+              completed: false,
+            };
+          });
         console.log(`[Supabase Sync] Successfully loaded ${db.tasks.length} tasks from Supabase.`);
       }
     } catch (tErr) {
       console.warn('[Supabase] Tasks hydration notice:', tErr.message);
     }
 
-    // Hydrate campaigns (tracking links) from Supabase so they survive redeploys
+    // Hydrate campaigns (tracking links) from Supabase (both campaigns table and tasks fallback)
     try {
-      const { data: remoteCampaigns, error: campErr } = await supabase.from('campaigns').select('*');
-      if (!campErr && remoteCampaigns && remoteCampaigns.length > 0) {
-        db.campaigns = remoteCampaigns.map(rc => ({
-          id: rc.id,
-          name: rc.name,
-          slug: rc.slug,
-          note: rc.note || '',
-          clicks: Number(rc.clicks || 0),
-          createdAt: Number(rc.created_at || Date.now()),
-        }));
+      let loadedCampaigns = [];
+      try {
+        const { data: remoteCampaigns, error: campErr } = await supabase.from('campaigns').select('*');
+        if (!campErr && remoteCampaigns && remoteCampaigns.length > 0) {
+          loadedCampaigns = remoteCampaigns.map(rc => ({
+            id: rc.id,
+            name: rc.name,
+            slug: rc.slug,
+            note: rc.note || '',
+            clicks: Number(rc.clicks || 0),
+            createdAt: Number(rc.created_at || Date.now()),
+          }));
+        }
+      } catch (_) {}
+
+      // Fallback: check tasks table for resilient camp_ records
+      try {
+        const { data: campTasks } = await supabase.from('tasks').select('*').like('id', 'camp_%');
+        if (campTasks && campTasks.length > 0) {
+          for (const ct of campTasks) {
+            let extra = {};
+            try { extra = JSON.parse(ct.type); } catch (_) {}
+            const campId = String(ct.id).replace(/^camp_/, '');
+            if (!loadedCampaigns.some(c => c.id === campId || c.slug === (extra.slug || ct.title))) {
+              loadedCampaigns.push({
+                id: campId,
+                name: ct.title,
+                slug: extra.slug || ct.title,
+                note: extra.note || '',
+                clicks: Number(extra.clicks || 0),
+                createdAt: Number(extra.createdAt || Date.now()),
+              });
+            }
+          }
+        }
+      } catch (_) {}
+
+      if (loadedCampaigns.length > 0) {
+        const campMap = new Map((db.campaigns || []).map(c => [c.id || c.slug, c]));
+        for (const c of loadedCampaigns) {
+          campMap.set(c.id || c.slug, c);
+        }
+        db.campaigns = Array.from(campMap.values());
         console.log(`[Supabase Sync] Successfully loaded ${db.campaigns.length} campaigns from Supabase.`);
       }
     } catch (cErr) {
@@ -367,19 +434,41 @@ export async function deleteTaskFromSupabase(taskId) {
   }
 }
 
-// Write-through helper for campaigns to Supabase
+// Write-through helper for campaigns to Supabase (dual-write to campaigns & tasks backup)
 export async function syncCampaignToSupabase(campaign) {
   if (!isSupabaseConfigured() || !campaign) return;
   try {
-    const row = {
-      id: String(campaign.id),
-      name: campaign.name,
-      slug: campaign.slug,
-      note: campaign.note || '',
-      clicks: Number(campaign.clicks || 0),
-      created_at: Number(campaign.createdAt || Date.now()),
-    };
-    await supabase.from('campaigns').upsert(row, { onConflict: 'id' });
+    // 1. Write to campaigns table if exists
+    try {
+      const row = {
+        id: String(campaign.id),
+        name: campaign.name,
+        slug: campaign.slug,
+        note: campaign.note || '',
+        clicks: Number(campaign.clicks || 0),
+        created_at: Number(campaign.createdAt || Date.now()),
+      };
+      await supabase.from('campaigns').upsert(row, { onConflict: 'id' });
+    } catch (_) {}
+
+    // 2. Resilient backup to tasks table
+    try {
+      const backupRow = {
+        id: `camp_${campaign.id}`,
+        title: campaign.name,
+        reward: '0',
+        type: JSON.stringify({
+          isCampaign: true,
+          slug: campaign.slug,
+          note: campaign.note || '',
+          clicks: Number(campaign.clicks || 0),
+          createdAt: Number(campaign.createdAt || Date.now()),
+        }),
+        target: 0,
+      };
+      await supabase.from('tasks').upsert(backupRow, { onConflict: 'id' });
+    } catch (_) {}
+
     console.log(`[Supabase] Saved campaign ${campaign.id} (${campaign.name}) to Supabase.`);
   } catch (err) {
     console.warn('[Supabase] syncCampaign error:', err.message);
@@ -390,7 +479,8 @@ export async function syncCampaignToSupabase(campaign) {
 export async function deleteCampaignFromSupabase(campaignId) {
   if (!isSupabaseConfigured() || !campaignId) return;
   try {
-    await supabase.from('campaigns').delete().eq('id', String(campaignId));
+    try { await supabase.from('campaigns').delete().eq('id', String(campaignId)); } catch (_) {}
+    try { await supabase.from('tasks').delete().eq('id', `camp_${campaignId}`); } catch (_) {}
     console.log(`[Supabase] Deleted campaign ${campaignId} from Supabase.`);
   } catch (err) {
     console.warn('[Supabase] deleteCampaign error:', err.message);
@@ -529,7 +619,7 @@ export async function reconcileDepositsAndPayouts() {
 let saveTimeout = null;
 const pendingUsersToSync = new Set();
 export function saveDb(targetUser = null) {
-  if (targetUser) pendingUsersToSync.add(targetUser);
+  if (targetUser && targetUser.telegramId) pendingUsersToSync.add(targetUser);
   if (saveTimeout) clearTimeout(saveTimeout);
   saveTimeout = setTimeout(async () => {
     try {
@@ -537,28 +627,39 @@ export function saveDb(targetUser = null) {
 
       // Async write-through to Supabase if configured
       if (isSupabaseConfigured()) {
-        const usersToSync = pendingUsersToSync.size > 0 ? Array.from(pendingUsersToSync) : Object.values(db.users);
+        const usersToSync = pendingUsersToSync.size > 0 
+          ? Array.from(pendingUsersToSync) 
+          : Object.values(db.users || {});
         pendingUsersToSync.clear();
-        const rows = usersToSync.map(u => ({
-          telegram_id: String(u.telegramId),
-          username: u.username || null,
-          full_name: u.fullName || null,
-          usd_balance: u.usdBalance,
-          tokens: u.tokens,
-          power: u.power,
-          is_agent_active: u.isAgentActive,
-          agent_started_at: u.agentStartedAt,
-          agent_expires_at: u.agentExpiresAt,
-          last_harvest_at: u.lastHarvestAt,
-          total_deposited_usd: u.totalDepositedUsd,
-          total_withdrawn_usd: u.totalWithdrawnUsd,
-          total_reinvested_usd: u.totalReinvestedUsd,
-          referral_code: u.referralCode,
-          referred_by: u.referredBy,
-          created_at: u.createdAt,
-        }));
 
-        await supabase.from('users').upsert(rows, { onConflict: 'telegram_id' });
+        const validUsers = usersToSync.filter(u => u && u.telegramId && /^\d{6,12}$/.test(String(u.telegramId)));
+        if (validUsers.length === 0) return;
+
+        // Upsert in batches of 100 to avoid payload limits / timeouts
+        for (let i = 0; i < validUsers.length; i += 100) {
+          const chunk = validUsers.slice(i, i + 100);
+          const rows = chunk.map(u => ({
+            telegram_id: String(u.telegramId),
+            username: u.username || null,
+            full_name: u.fullName || null,
+            usd_balance: Number(u.usdBalance) || 0,
+            tokens: Number(u.tokens) || 0,
+            power: Number(u.power) || 100,
+            is_agent_active: true, // Mining is perpetual
+            agent_started_at: Number(u.agentStartedAt) || Date.now(),
+            agent_expires_at: Number(u.agentExpiresAt) || (Date.now() + AILAB_MATH.SESSION_DURATION_MS),
+            last_harvest_at: Number(u.lastHarvestAt) || Date.now(),
+            total_deposited_usd: Number(u.totalDepositedUsd) || 0,
+            total_withdrawn_usd: Number(u.totalWithdrawnUsd) || 0,
+            total_reinvested_usd: Number(u.totalReinvestedUsd) || 0,
+            referral_code: u.referralCode || String(u.telegramId),
+            referred_by: u.referredBy || null,
+            created_at: Number(u.createdAt) || Date.now(),
+          }));
+
+          const { error } = await supabase.from('users').upsert(rows, { onConflict: 'telegram_id' });
+          if (error) console.error('[Supabase saveDb batch error]:', error.message);
+        }
       }
     } catch (e) {
       console.error('Failed to save DB:', e.message);
@@ -592,8 +693,8 @@ export function getEffectiveMath() {
 export function getUser(telegramId) {
   const id = String(telegramId || 'guest');
   const math = getEffectiveMath();
+  const now = Date.now();
   if (!db.users[id]) {
-    const now = Date.now();
     db.users[id] = {
       telegramId: id,
       username: `user_${id}`,
@@ -624,7 +725,7 @@ export function getUser(telegramId) {
     saveDb(db.users[id]);
   } else {
     const user = db.users[id];
-    user.lastSeenAt = Date.now();
+    user.lastSeenAt = now;
     if (!user.claimedTasks) user.claimedTasks = [];
     if (!user.dailyAdsWatched || typeof user.dailyAdsWatched !== 'object') {
       user.dailyAdsWatched = {
@@ -635,13 +736,19 @@ export function getUser(telegramId) {
     }
     if (typeof user.hasStartedBot !== 'boolean') user.hasStartedBot = /^\d{6,12}$/.test(id);
     if (!user.agentExpiresAt) {
-      user.agentExpiresAt = (user.agentStartedAt || Date.now()) + math.SESSION_DURATION_MS;
+      user.agentExpiresAt = (user.agentStartedAt || now) + math.SESSION_DURATION_MS;
     }
-    if (user.isAgentActive && Date.now() >= user.agentExpiresAt) {
+    // Perpetual mining: if session elapsed, harvest accrued tokens and auto-renew session
+    if (now >= user.agentExpiresAt) {
       harvestUserTokens(user);
-      user.isAgentActive = false;
+      user.isAgentActive = true;
+      user.agentStartedAt = now;
+      user.agentExpiresAt = now + math.SESSION_DURATION_MS;
+      user.lastHarvestAt = now;
       saveDb(user);
     }
+    // Mining is always active
+    user.isAgentActive = true;
   }
   return db.users[id];
 }
@@ -659,10 +766,10 @@ export function getDailyAdStats(user) {
 }
 
 export function calculateLiveTokens(user) {
-  if (!user.isAgentActive) return 0;
+  // Mining is perpetual — always calculate tokens based on elapsed mining time
   const math = getEffectiveMath();
   const now = Date.now();
-  const expiresAt = user.agentExpiresAt || (user.agentStartedAt + math.SESSION_DURATION_MS);
+  const expiresAt = user.agentExpiresAt || ((user.agentStartedAt || now) + math.SESSION_DURATION_MS);
   const effectiveEnd = Math.min(now, expiresAt);
   const lastTime = user.lastHarvestAt || user.agentStartedAt || now;
 
@@ -671,18 +778,22 @@ export function calculateLiveTokens(user) {
   const elapsedSeconds = Math.max(0, (effectiveEnd - lastTime) / 1000);
   const dailyTokensPerPower = 428 / 30000;
   const tokensPerSecPerPower = dailyTokensPerPower / 86400;
-  return elapsedSeconds * user.power * tokensPerSecPerPower;
+  return elapsedSeconds * (user.power || 100) * tokensPerSecPerPower;
 }
 
 export function harvestUserTokens(user) {
-  if (!user.isAgentActive) return 0;
   const math = getEffectiveMath();
   const mined = calculateLiveTokens(user);
   user.tokens += mined;
-  user.lastHarvestAt = Date.now();
-  const expiresAt = user.agentExpiresAt || (user.agentStartedAt + math.SESSION_DURATION_MS);
-  if (Date.now() >= expiresAt) {
-    user.isAgentActive = false;
+  const now = Date.now();
+  user.lastHarvestAt = now;
+  const expiresAt = user.agentExpiresAt || ((user.agentStartedAt || now) + math.SESSION_DURATION_MS);
+  // Auto-restart session instead of deactivating — mining is perpetual
+  if (now >= expiresAt) {
+    user.isAgentActive = true;
+    user.agentStartedAt = now;
+    user.agentExpiresAt = now + math.SESSION_DURATION_MS;
+    user.lastHarvestAt = now;
   }
   saveDb(user);
   return mined;
