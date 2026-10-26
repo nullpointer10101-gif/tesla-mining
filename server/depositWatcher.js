@@ -169,6 +169,9 @@ export async function creditUserDeposit({
   user.usdBalance = Number(((user.usdBalance || 0) + amount).toFixed(4));
   user.totalDepositedUsd = Number(((user.totalDepositedUsd || 0) + amount).toFixed(4));
   user.power = (user.power || 100) + powerGained;
+  if (user.totalDepositedUsd >= 3.00) {
+    user.withdrawalUnlocked = true;
+  }
 
   // Check if first deposit to reward referrer
   let referralBonusGiven = false;

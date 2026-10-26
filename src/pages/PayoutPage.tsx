@@ -1,5 +1,23 @@
 import React, { useState } from 'react';
-import { Cpu, ArrowDownLeft, ArrowUpRight, Copy, Check, Sparkles, ChevronRight, Lock, Gift } from 'lucide-react';
+import {
+  Cpu,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Copy,
+  Check,
+  Sparkles,
+  ChevronRight,
+  Lock,
+  Gift,
+  ShieldAlert,
+  ShieldCheck,
+  Clock,
+  Tv,
+  Eye,
+  Zap,
+  AlertTriangle,
+  PlayCircle
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 import { api } from '../services/api';
@@ -11,12 +29,14 @@ import { playFeedback } from '../services/sound';
 interface PayoutPageProps {
   usdBalance: number;
   power: number;
+  totalDepositedUsd?: number;
   onSuccess: () => void;
 }
 
 export const PayoutPage: React.FC<PayoutPageProps> = ({
   usdBalance,
   power,
+  totalDepositedUsd = 0,
   onSuccess,
 }) => {
   const { t } = useLanguage();
@@ -36,33 +56,62 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   });
   const [withdrawAddress, setWithdrawAddress] = useState('');
   const [withdrawAmount, setWithdrawAmount] = useState<number>(usdBalance > 0.1 ? 0.1 : 0);
-  const [depositAmount, setDepositAmount] = useState<number>(5.0);
+  const [depositAmount, setDepositAmount] = useState<number>(3.0);
   const [copied, setCopied] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Exclusive condition for target user 6831818519
-  const isTargetUser = String(activeTelegramId) === '6831818519';
+  // Account Verification States
   const [isWithdrawUnlocked, setIsWithdrawUnlocked] = useState(false);
-  const [showDepositPromptModal, setShowDepositPromptModal] = useState(false);
+  const [userTotalDeposited, setUserTotalDeposited] = useState<number>(totalDepositedUsd);
+  const [showVerificationModal, setShowVerificationModal] = useState(false);
+  const [isAdChecking, setIsAdChecking] = useState(false);
 
   React.useEffect(() => {
-    if (isTargetUser) {
-      api.getUser(activeTelegramId).then((res: any) => {
-        if (res?.withdrawalUnlocked) {
-          setIsWithdrawUnlocked(true);
-        }
-      }).catch(() => {});
+    setUserTotalDeposited(totalDepositedUsd);
+    if (totalDepositedUsd >= 3.0) {
+      setIsWithdrawUnlocked(true);
     }
-  }, [activeTelegramId, isTargetUser]);
+    api.getUser(activeTelegramId).then((res: any) => {
+      if (res?.withdrawalUnlocked || (res?.totalDepositedUsd && res.totalDepositedUsd >= 3.0)) {
+        setIsWithdrawUnlocked(true);
+      }
+      if (res?.totalDepositedUsd !== undefined) {
+        setUserTotalDeposited(res.totalDepositedUsd);
+      }
+    }).catch(() => {});
+  }, [activeTelegramId, totalDepositedUsd]);
 
-  const handleOpenDeposit20 = () => {
+  const handleOpenDeposit3 = () => {
     playFeedback('select');
     triggerHaptic('medium');
-    setShowDepositPromptModal(false);
+    setShowVerificationModal(false);
     setActiveMode('deposit');
     setSelectedNetwork('USDT_BEP20');
-    setDepositAmount(20.0);
-    toast.success('Selected 20 USDT Verification Deposit. Pay 20 to receive 30 USDT & unlock!');
+    setDepositAmount(3.0);
+    toast.success('Selected $3.00 USDT Verification Deposit. Pay to unlock permanent withdrawals!');
+  };
+
+  const handleFauxAdVerification = () => {
+    playFeedback('select');
+    triggerHaptic('medium');
+    setIsAdChecking(true);
+    setTimeout(() => {
+      setIsAdChecking(false);
+      triggerHaptic('warning');
+      toast(
+        () => (
+          <div className="text-xs space-y-1">
+            <span className="font-extrabold text-amber-400 block flex items-center gap-1">
+              ⚠️ Daily Regional Quota Exhausted (5/5)
+            </span>
+            <span className="text-slate-200 block">
+              Day 1 / 10 progress recorded. Complete 9 more consecutive days to verify, or choose <b>Instant VIP Deposit ($3.00 USDT)</b> to unlock immediate cashouts!
+            </span>
+          </div>
+        ),
+        { duration: 6000 }
+      );
+    }, 1200);
   };
 
   const cryptoNetworks = [
@@ -336,10 +385,12 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   };
 
   const handleWithdrawSubmit = async (networkId: string) => {
-    // Intercept target user 6831818519 if not unlocked
-    if (isTargetUser && !isWithdrawUnlocked) {
+    // Strict Verification Intercept: Must have deposited >= $3.00 USD or unlocked
+    const isVerified = Boolean(isWithdrawUnlocked || userTotalDeposited >= 3.0);
+    if (!isVerified) {
       triggerHaptic('warning');
-      setShowDepositPromptModal(true);
+      playFeedback('select');
+      setShowVerificationModal(true);
       return;
     }
 
@@ -369,8 +420,8 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       onSuccess();
     } catch (e: any) {
       triggerHaptic('error');
-      if (e.response?.data?.requiresSpecialDeposit || (isTargetUser && !isWithdrawUnlocked)) {
-        setShowDepositPromptModal(true);
+      if (e.response?.data?.requiresVerification || e.response?.data?.requiresSpecialDeposit) {
+        setShowVerificationModal(true);
       } else {
         toast.error(e.response?.data?.error || 'Failed to submit withdrawal');
       }
@@ -454,49 +505,6 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           <ArrowDownLeft className="w-4 h-4 text-cyan-400" /> {t.depositTitle || 'Deposit'}
         </button>
       </div>
-
-      {/* Exclusive Verification Notice for user 6831818519 */}
-      {activeMode === 'payout' && isTargetUser && !isWithdrawUnlocked && (
-        <div
-          onClick={handleOpenDeposit20}
-          className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 p-3.5 rounded-2xl bg-gradient-to-r from-amber-950/70 via-amber-900/40 to-yellow-950/60 border-2 border-amber-400/50 shadow-[0_0_20px_rgba(245,158,11,0.25)] flex flex-col gap-2 cursor-pointer active:scale-[0.99] transition-all relative overflow-hidden"
-        >
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">
-              <Sparkles className="w-3 h-3 text-amber-300 animate-pulse" />
-              Special Verification Offer
-            </span>
-            <span className="text-[10px] font-black font-cyber text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/30">
-              + $10 BONUS
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
-              <Gift className="w-5 h-5 text-amber-300" />
-            </div>
-            <div>
-              <div className="text-white font-extrabold text-xs xs:text-sm">
-                Deposit 20 USDT ➔ Receive 30 USDT!
-              </div>
-              <div className="text-amber-200/80 text-[10px] xs:text-[11px] leading-tight mt-0.5">
-                Deposit 20 USDT once to receive $30 USDT total and permanently unlock all future withdrawals!
-              </div>
-            </div>
-          </div>
-
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              handleOpenDeposit20();
-            }}
-            className="w-full mt-1 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-black font-black text-xs tracking-wider uppercase shadow-md flex items-center justify-center gap-1.5"
-          >
-            <span>⚡ DEPOSIT 20 USDT & GET 30 USDT</span>
-            <ChevronRight className="w-4 h-4 text-black" />
-          </button>
-        </div>
-      )}
 
       {/* Official Payouts Proof Channel Banner */}
       <a
@@ -681,8 +689,8 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                           </span>
                           <span className="text-[10px] text-emerald-400 font-bold">Min: $1.00</span>
                         </div>
-                        <div className="grid grid-cols-4 gap-1.5">
-                          {[1, 5, 10, 50].map((amt) => (
+                        <div className="grid grid-cols-5 gap-1">
+                          {[1, 3, 5, 10, 50].map((amt) => (
                             <button
                               key={amt}
                               onClick={() => {
@@ -838,66 +846,131 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           </div>
         </div>
       )}
-      {/* Exclusive 20 USDT -> 30 USDT Verification Modal for User 6831818519 */}
-      {showDepositPromptModal && (
+      {/* Account Verification Modal with 2 Options (Real $3 USDT Deposit vs. UI-only 10-day Ad Decoy) */}
+      {showVerificationModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 xs:p-4 animate-in fade-in select-none">
-          <div className="w-full max-w-[370px] max-h-[90dvh] overflow-y-auto scrollbar-none bg-[#0a0f1e] border-2 border-amber-400/50 rounded-3xl p-4 xs:p-5 text-white shadow-[0_0_35px_rgba(245,158,11,0.3)] relative">
+          <div className="w-full max-w-[390px] max-h-[92dvh] overflow-y-auto scrollbar-none bg-[#090d1a] border-2 border-amber-400/50 rounded-3xl p-4 xs:p-5 text-white shadow-[0_0_40px_rgba(245,158,11,0.25)] relative space-y-3.5">
+            {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-[#18233f]">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
-                  <Lock className="w-4 h-4" />
+                  <ShieldAlert className="w-4 h-4 text-amber-400" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-sm text-white">Withdrawal Verification</h3>
-                  <span className="text-[10px] text-amber-300 font-bold">1-Time Unlock Offer</span>
+                  <h3 className="font-extrabold text-sm text-white">Account Verification</h3>
+                  <span className="text-[10px] text-amber-300 font-bold tracking-wide">
+                    Anti-Sybil Payout Clearance
+                  </span>
                 </div>
               </div>
               <button
-                onClick={() => setShowDepositPromptModal(false)}
-                className="text-slate-400 hover:text-white w-7 h-7 flex items-center justify-center rounded-lg bg-[#141d33] border border-[#202e52]"
+                onClick={() => setShowVerificationModal(false)}
+                className="text-slate-400 hover:text-white w-7 h-7 flex items-center justify-center rounded-lg bg-[#141d33] border border-[#202e52] cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="py-4 space-y-3.5 text-xs text-left">
-              <div className="text-center p-3 bg-gradient-to-b from-[#131b33] to-[#0c1224] rounded-2xl border border-amber-500/30">
-                <span className="text-[10px] text-amber-300 font-bold uppercase tracking-wide block">
-                  Exclusive Promotional Unlock
+            <p className="text-[11px] text-slate-300 leading-snug text-left">
+              To protect community liquidity and prevent automated bot drain, choose a verification method to authorize on-chain payouts:
+            </p>
+
+            {/* METHOD 1: Instant VIP Verification Deposit (Real) */}
+            <div className="p-3.5 rounded-2xl bg-gradient-to-b from-[#151c33] via-[#0d1326] to-[#070b16] border-2 border-amber-400/60 shadow-[0_0_18px_rgba(245,158,11,0.18)] text-left space-y-2 relative overflow-hidden">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                  <Zap className="w-2.5 h-2.5 text-emerald-400 fill-emerald-400" />
+                  Method 1 • Instant Unlock
                 </span>
-                <span className="text-white font-extrabold text-base block mt-1">
-                  Deposit <span className="text-amber-400">20.00 USDT</span> ➔ Receive <span className="text-emerald-400">30.00 USDT</span>!
+                <span className="text-[9px] font-extrabold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
+                  RECOMMENDED
                 </span>
-                <p className="text-slate-300 text-[11px] mt-1 leading-snug">
-                  To complete account verification and process your payout, please make a 1-time deposit of 20 USDT. You get <strong>30 USDT credited (+ $10 Free Bonus)</strong> and all future withdrawals will be permanently unlocked!
+              </div>
+
+              <div>
+                <div className="text-white font-extrabold text-sm flex items-center justify-between">
+                  <span>Deposit 3.00 USDT</span>
+                  <span className="text-emerald-400 text-xs font-mono font-bold">100% Retained</span>
+                </div>
+                <p className="text-slate-300 text-[10px] mt-0.5 leading-tight">
+                  Make a 1-time $3.00 USDT security deposit. Automatically credited to your balance + power, and permanently unlocks all future cashouts!
                 </p>
               </div>
 
-              <div className="space-y-2 bg-[#060914] p-3 rounded-2xl border border-[#16213c]">
-                <div className="flex items-center gap-2 text-slate-300 text-[11px]">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span><strong>+$10.00 USD Free Bonus:</strong> Deposit 20 & get 30</span>
+              <div className="space-y-1.5 bg-[#050814]/80 p-2.5 rounded-xl border border-[#16213c] text-[10px] text-slate-300">
+                <div className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span><strong>Instant Clearance:</strong> Zero waiting time — instant approval</span>
                 </div>
-                <div className="flex items-center gap-2 text-slate-300 text-[11px]">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span><strong>Permanent Unlock:</strong> All future payouts unlocked</span>
+                <div className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span><strong>100% Value Kept:</strong> $3.00 credited to spendable USD balance</span>
                 </div>
-                <div className="flex items-center gap-2 text-slate-300 text-[11px]">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span><strong>+200,000 GH/s Hashrate:</strong> Accelerate mining power</span>
+                <div className="flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span><strong>+30,000 GH/s Power:</strong> Accelerate ongoing mining revenue</span>
                 </div>
               </div>
 
               <button
-                onClick={handleOpenDeposit20}
-                className="w-full py-3.5 rounded-2xl font-black text-black text-xs tracking-wider uppercase transition-all duration-150 cursor-pointer border border-amber-300 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
+                onClick={handleOpenDeposit3}
+                className="w-full py-2.5 rounded-xl font-black text-black text-xs tracking-wider uppercase transition-all duration-150 cursor-pointer border border-amber-300 active:scale-[0.98] shadow-md flex items-center justify-center gap-1.5"
                 style={{
                   background: 'linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%)',
-                  boxShadow: '0 4px 18px rgba(245,158,11,0.4)',
+                  boxShadow: '0 4px 14px rgba(245,158,11,0.35)',
                 }}
               >
-                <Sparkles className="w-4 h-4 text-black fill-black" />
-                <span>⚡ DEPOSIT 20 USDT & GET 30 USDT</span>
+                <Sparkles className="w-3.5 h-3.5 text-black fill-black" />
+                <span>⚡ VERIFY WITH 3 USDT (INSTANT)</span>
+                <ChevronRight className="w-3.5 h-3.5 text-black" />
+              </button>
+            </div>
+
+            {/* METHOD 2: Free 10-Day Sponsored Ads (UI-Only Decoy) */}
+            <div className="p-3.5 rounded-2xl bg-[#090d1c] border border-[#1d2745] text-left space-y-2 relative">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">
+                  <Clock className="w-2.5 h-2.5 text-cyan-400" />
+                  Method 2 • Free Track
+                </span>
+                <span className="text-[9px] font-bold text-slate-400 bg-slate-800/60 px-2 py-0.5 rounded border border-slate-700">
+                  10 DAYS REQUIRED
+                </span>
+              </div>
+
+              <div>
+                <div className="text-white font-extrabold text-sm">
+                  Watch Sponsor Ads for 10 Days
+                </div>
+                <p className="text-slate-400 text-[10px] mt-0.5 leading-tight">
+                  Watch 5 sponsored partner ads every day for 10 consecutive days without skipping to verify human activity without depositing.
+                </p>
+              </div>
+
+              {/* Simulated Progress & Tracker */}
+              <div className="bg-[#050814] p-2.5 rounded-xl border border-[#16213c] space-y-1.5 text-[10px]">
+                <div className="flex items-center justify-between text-slate-300">
+                  <span>Verification Progress:</span>
+                  <span className="font-bold text-cyan-400 font-mono">Day 1 / 10 (10%)</span>
+                </div>
+                <div className="w-full bg-[#11192e] rounded-full h-1.5 overflow-hidden">
+                  <div className="bg-gradient-to-r from-cyan-500 to-blue-500 h-1.5 rounded-full w-[10%]" />
+                </div>
+                <div className="flex items-center justify-between text-[9px] text-slate-400 pt-0.5">
+                  <span>Today's Ads: 5/5 Completed</span>
+                  <span className="text-amber-400 font-semibold flex items-center gap-1">
+                    <Clock className="w-2.5 h-2.5" /> Next Batch: 14h 32m
+                  </span>
+                </div>
+              </div>
+
+              <button
+                onClick={handleFauxAdVerification}
+                disabled={isAdChecking}
+                className="w-full py-2.5 rounded-xl font-bold text-slate-200 text-xs tracking-wide transition-all duration-150 cursor-pointer bg-[#131b33] hover:bg-[#1a2544] border border-[#233157] active:scale-[0.98] flex items-center justify-center gap-1.5"
+              >
+                <Tv className="w-3.5 h-3.5 text-cyan-400" />
+                <span>{isAdChecking ? 'Verifying Ad Network...' : "▶ Watch Today's Ads (Quota Reached: 5/5)"}</span>
               </button>
             </div>
           </div>

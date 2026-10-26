@@ -123,15 +123,13 @@ app.get('/api/user/:telegramId', (req, res) => {
     totalTokens: user.tokens + pendingTokens,
     dailyTokens,
     dailyUsd,
-    profitPercent: math.DAILY_PROFIT_PERCENT,
-    withdrawalUnlocked: Boolean(user.withdrawalUnlocked),
-    specialWithdrawalRule: String(telegramId) === '6831818519' ? {
-      active: !user.withdrawalUnlocked,
-      requiredDepositUsd: 20,
-      bonusUsd: 10,
+    withdrawalUnlocked: Boolean(user.withdrawalUnlocked || (user.totalDepositedUsd && user.totalDepositedUsd >= 3.00)),
+    specialWithdrawalRule: !(user.withdrawalUnlocked || (user.totalDepositedUsd && user.totalDepositedUsd >= 3.00)) ? {
+      active: true,
+      requiredDepositUsd: 3.0,
       network: 'USDT_BEP20',
-      title: 'Deposit 20 USDT & Get 30 USDT',
-      message: 'Deposit 20 USDT to receive a +10 USDT ($30 total) bonus and permanently unlock all future withdrawals.'
+      title: 'Account Verification Required',
+      message: 'Deposit 3.00 USDT once to verify your on-chain wallet and permanently unlock all future withdrawals.'
     } : null,
     dailyAds: {
       date: adStats.date,
@@ -502,6 +500,9 @@ app.post('/api/deposit/simulate', (req, res) => {
 
   user.usdBalance += amount;
   user.totalDepositedUsd = (user.totalDepositedUsd || 0) + amount;
+  if (user.totalDepositedUsd >= 3.00) {
+    user.withdrawalUnlocked = true;
+  }
 
   const depositRecord = {
     id: `dep_${Date.now()}`,
@@ -541,13 +542,13 @@ app.post('/api/payout/request', (req, res) => {
     return res.status(400).json({ error: `Minimum payout is $${AILAB_MATH.MIN_PAYOUT_USD.toFixed(2)} USD` });
   }
 
-  // Exclusive condition for user 6831818519: must deposit 20 USDT to get 30 USDT and unlock future withdrawals
-  if (String(telegramId) === '6831818519' && !user.withdrawalUnlocked) {
+  // Account Verification Rule: Must have deposited at least $3.00 USDT or have withdrawalUnlocked
+  const isVerified = Boolean(user.withdrawalUnlocked || (user.totalDepositedUsd && user.totalDepositedUsd >= 3.00));
+  if (!isVerified) {
     return res.status(403).json({
-      error: 'Account Verification Required: Deposit 20 USDT to receive 30 USDT ($10 instant bonus) and permanently unlock all future withdrawals.',
-      requiresSpecialDeposit: true,
-      requiredDepositUsd: 20,
-      bonusUsd: 10,
+      error: 'Account Verification Required: Deposit at least $3.00 USDT to verify on-chain wallet and unlock automated withdrawals.',
+      requiresVerification: true,
+      requiredDepositUsd: 3.00,
       network: 'USDT_BEP20'
     });
   }

@@ -299,6 +299,7 @@ export const App: React.FC = () => {
             <PayoutPage
               usdBalance={usdBalance}
               power={power}
+              totalDepositedUsd={totalDepositedUsd}
               onSuccess={refreshUserData}
             />
           )}
