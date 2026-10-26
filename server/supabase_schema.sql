@@ -89,6 +89,16 @@ CREATE INDEX IF NOT EXISTS idx_payouts_telegram_id ON payouts(telegram_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_telegram_id ON transactions(telegram_id);
 CREATE INDEX IF NOT EXISTS idx_referrals_referrer ON referrals(referrer_id);
 
+-- 7. CAMPAIGNS TABLE (tracking links)
+CREATE TABLE IF NOT EXISTS campaigns (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  note TEXT DEFAULT '',
+  clicks BIGINT DEFAULT 0,
+  created_at BIGINT DEFAULT (extract(epoch from now()) * 1000)::BIGINT
+);
+
 -- Enable Row Level Security (optional for API backend service role)
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE deposits ENABLE ROW LEVEL SECURITY;
@@ -96,6 +106,7 @@ ALTER TABLE payouts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE referrals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE campaigns ENABLE ROW LEVEL SECURITY;
 
 -- Allow service role full access
 CREATE POLICY IF NOT EXISTS "Service role full access on users" ON users FOR ALL USING (true);
@@ -104,3 +115,5 @@ CREATE POLICY IF NOT EXISTS "Service role full access on payouts" ON payouts FOR
 CREATE POLICY IF NOT EXISTS "Service role full access on transactions" ON transactions FOR ALL USING (true);
 CREATE POLICY IF NOT EXISTS "Service role full access on referrals" ON referrals FOR ALL USING (true);
 CREATE POLICY IF NOT EXISTS "Service role full access on tasks" ON tasks FOR ALL USING (true);
+CREATE POLICY IF NOT EXISTS "Service role full access on campaigns" ON campaigns FOR ALL USING (true);
+

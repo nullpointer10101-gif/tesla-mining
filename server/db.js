@@ -31,6 +31,9 @@ const defaultDb = {
       target: 5.0,
       current: 0.0,
       completed: false,
+      active: true,
+      clicks: 0,
+      maxClicks: 0,
     },
     {
       id: 'task_reinvest_5',
@@ -41,15 +44,45 @@ const defaultDb = {
       target: 5.0,
       current: 0.0,
       completed: false,
+      active: true,
+      clicks: 0,
+      maxClicks: 0,
     },
     {
       id: 'task_join_tg',
       category: 'follow',
-      title: 'Join official Telegram',
-      rewardPower: 1000,
+      title: 'Join Tesla Mining Payouts Channel',
+      rewardPower: 2000,
       icon: 'telegram',
       link: 'https://t.me/TeslaMiningPayouts',
       completed: false,
+      active: true,
+      clicks: 0,
+      maxClicks: 0,
+    },
+    {
+      id: 'task_join_chat',
+      category: 'social',
+      title: 'Join Tesla Mining Community Chat',
+      rewardPower: 1500,
+      icon: 'telegram',
+      link: 'https://t.me/TeslaMiningChat',
+      completed: false,
+      active: true,
+      clicks: 0,
+      maxClicks: 0,
+    },
+    {
+      id: 'task_follow_twitter',
+      category: 'social',
+      title: 'Follow Tesla Mining on X (Twitter)',
+      rewardPower: 1000,
+      icon: 'twitter',
+      link: 'https://x.com/TeslaMiningFarm',
+      completed: false,
+      active: true,
+      clicks: 0,
+      maxClicks: 0,
     },
     {
       id: 'task_invite_3',
@@ -58,8 +91,11 @@ const defaultDb = {
       rewardPower: 15000,
       icon: 'friends',
       target: 3,
-      current: 2,
+      current: 0,
       completed: false,
+      active: true,
+      clicks: 0,
+      maxClicks: 0,
     },
     {
       id: 'task_invite_10',
@@ -68,8 +104,24 @@ const defaultDb = {
       rewardPower: 50000,
       icon: 'friends',
       target: 10,
-      current: 2,
+      current: 0,
       completed: false,
+      active: true,
+      clicks: 0,
+      maxClicks: 0,
+    },
+    {
+      id: 'task_invite_25',
+      category: 'referral',
+      title: 'Invite 25 Friends',
+      rewardPower: 150000,
+      icon: 'friends',
+      target: 25,
+      current: 0,
+      completed: false,
+      active: true,
+      clicks: 0,
+      maxClicks: 0,
     },
   ],
   settings: {
@@ -255,6 +307,24 @@ export async function initSupabaseSync() {
     } catch (tErr) {
       console.warn('[Supabase] Tasks hydration notice:', tErr.message);
     }
+
+    // Hydrate campaigns (tracking links) from Supabase so they survive redeploys
+    try {
+      const { data: remoteCampaigns, error: campErr } = await supabase.from('campaigns').select('*');
+      if (!campErr && remoteCampaigns && remoteCampaigns.length > 0) {
+        db.campaigns = remoteCampaigns.map(rc => ({
+          id: rc.id,
+          name: rc.name,
+          slug: rc.slug,
+          note: rc.note || '',
+          clicks: Number(rc.clicks || 0),
+          createdAt: Number(rc.created_at || Date.now()),
+        }));
+        console.log(`[Supabase Sync] Successfully loaded ${db.campaigns.length} campaigns from Supabase.`);
+      }
+    } catch (cErr) {
+      console.warn('[Supabase] Campaigns hydration notice:', cErr.message);
+    }
   } catch (err) {
     console.warn('[Supabase] Initial sync notice:', err.message);
   }
@@ -294,6 +364,36 @@ export async function deleteTaskFromSupabase(taskId) {
     console.log(`[Supabase] Deleted task ${taskId} from Supabase.`);
   } catch (err) {
     console.warn('[Supabase] deleteTask error:', err.message);
+  }
+}
+
+// Write-through helper for campaigns to Supabase
+export async function syncCampaignToSupabase(campaign) {
+  if (!isSupabaseConfigured() || !campaign) return;
+  try {
+    const row = {
+      id: String(campaign.id),
+      name: campaign.name,
+      slug: campaign.slug,
+      note: campaign.note || '',
+      clicks: Number(campaign.clicks || 0),
+      created_at: Number(campaign.createdAt || Date.now()),
+    };
+    await supabase.from('campaigns').upsert(row, { onConflict: 'id' });
+    console.log(`[Supabase] Saved campaign ${campaign.id} (${campaign.name}) to Supabase.`);
+  } catch (err) {
+    console.warn('[Supabase] syncCampaign error:', err.message);
+  }
+}
+
+// Helper to remove campaign from Supabase
+export async function deleteCampaignFromSupabase(campaignId) {
+  if (!isSupabaseConfigured() || !campaignId) return;
+  try {
+    await supabase.from('campaigns').delete().eq('id', String(campaignId));
+    console.log(`[Supabase] Deleted campaign ${campaignId} from Supabase.`);
+  } catch (err) {
+    console.warn('[Supabase] deleteCampaign error:', err.message);
   }
 }
 

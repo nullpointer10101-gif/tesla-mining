@@ -26,6 +26,8 @@ import {
   reconcileDepositsAndPayouts,
   syncTaskToSupabase,
   deleteTaskFromSupabase,
+  syncCampaignToSupabase,
+  deleteCampaignFromSupabase,
 } from './db.js';
 import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate } from './bot.js';
 import {
@@ -3027,6 +3029,7 @@ app.post('/api/admin/campaigns', requireAdminAuth, (req, res) => {
 
   db.campaigns.push(newCampaign);
   saveDb();
+  syncCampaignToSupabase(newCampaign);
   addAuditLog('CAMPAIGN_CREATE', `Created campaign tracking link "${newCampaign.name}" (slug: c_${newCampaign.slug})`, 'SuperAdmin');
 
   res.json({
@@ -3053,6 +3056,7 @@ app.delete('/api/admin/campaigns/:id', requireAdminAuth, (req, res) => {
   }
   const [deleted] = db.campaigns.splice(idx, 1);
   saveDb();
+  deleteCampaignFromSupabase(deleted.id);
   addAuditLog('CAMPAIGN_DELETE', `Deleted campaign tracking link "${deleted.name}" (${deleted.slug})`, 'SuperAdmin');
   res.json({ success: true, message: `Campaign "${deleted.name}" deleted` });
 });
