@@ -75,18 +75,42 @@ export async function sendChannelPost(targetChannel, text, buttons = []) {
   }
 }
 
+function escapeHtml(text) {
+  if (!text) return '';
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 export async function sendReferralJoinNotification(referrerTelegramId, joinerName) {
   if (!referrerTelegramId || !/^\d{6,12}$/.test(String(referrerTelegramId))) return;
-  const name = joinerName || 'A new partner';
+  const rawName = joinerName || 'A new partner';
+  const safeName = escapeHtml(rawName);
+  const inviteUrl = `https://t.me/teslaFarmbot?start=${referrerTelegramId}`;
+  const shareText = encodeURIComponent('⚡ Join Tesla Mining! Start mining free tokens and turn them into withdrawable cash! +5,000 Power free:');
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(inviteUrl)}&text=${shareText}`;
+
   const refAlertText = 
-`🎉 <b>New Partner Verified!</b>
+`⚡️ <b>TESLA MINING | SYNDICATE NETWORK</b> ⚡️
+━━━━━━━━━━━━━━━━━━━━
+🎉 <b>NEW PARTNER ACTIVATED &amp; VERIFIED!</b>
 
-👤 <b>${name}</b> joined Tesla Mining and completed channel verification!
+👤 <b>Partner Node:</b> <b>${safeName}</b> ✅
+⚡️ <b>Hashrate Credited:</b> <b>+${AILAB_MATH.REFERRAL_JOIN_POWER} TH/s Power</b> 🔥
+📈 <b>Production Rate:</b> Accelerated Automatically 🚀
+🌐 <b>Syndicate Status:</b> Level 1 Connected
 
-⚡ <b>Reward:</b> You earned <b>+${AILAB_MATH.REFERRAL_JOIN_POWER} TH/s</b> Hash Power bonus!
-Mining speed has increased automatically. 🚀
+━━━━━━━━━━━━━━━━━━━━
+💎 <b>Your Syndicate Privileges:</b>
+• 💵 <b>15% Instant Cash:</b> Earn real USD on every deposit they make
+• 🎁 <b>+3,000 TH/s Power Surge:</b> Unlocked on their 1st deposit
+• 👥 <b>3-Tier Passive Income:</b> 15% (L1) • 7% (L2) • 2% (L3)
 
-Your invite link: https://t.me/teslaFarmbot?start=${referrerTelegramId}`;
+━━━━━━━━━━━━━━━━━━━━
+🔗 <b>Your Exclusive Invite Link (Tap to Copy):</b>
+<code>${inviteUrl}</code>`;
 
   return await tgRequest('sendMessage', {
     chat_id: String(referrerTelegramId),
@@ -97,6 +121,10 @@ Your invite link: https://t.me/teslaFarmbot?start=${referrerTelegramId}`;
       inline_keyboard: [
         [
           { text: '⚡ Open Tesla Mining', web_app: { url: `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${referrerTelegramId}` } }
+        ],
+        [
+          { text: '👥 Invite More Friends (+250 TH/s)', url: shareUrl },
+          { text: '💸 Payout Proofs', url: BOT_CONFIG.payoutChannelUrl }
         ]
       ]
     }
