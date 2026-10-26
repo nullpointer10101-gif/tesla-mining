@@ -25,7 +25,7 @@ export const AILAB_MATH = {
   SESSION_DURATION_MS: 6 * 3600 * 1000,
 
   // Minimums:
-  MIN_DEPOSIT_USD: 1.0,      // Min deposit: $1.00 USD
+  MIN_DEPOSIT_USD: 0.10,     // Min deposit: $0.10 USD (allows 0.1+ TON micro-deposits)
   MIN_PAYOUT_USD: 0.10,     // Min payout: $0.10 USD
   MIN_REINVEST_USD: 1.0,    // Min reinvest: 1 USDT ($1.00 USD)
   MIN_SWAP_TOKENS: 0.0001,  // Allows exchanging any earned tokens instantly

@@ -431,11 +431,6 @@ async function scanTonTransactions() {
         comment = inMsg.decoded_body.text.trim();
       }
 
-      // CRITICAL: Ignore channel promotions and task payments (e.g. PROMOTE_123456, TASK_xxx)
-      if (comment.toUpperCase().startsWith('PROMOTE_') || comment.toUpperCase().startsWith('TASK_')) {
-        continue;
-      }
-
       // Match telegramId in comment or active deposit intent
       let matchedUserId = null;
       if (comment) {
@@ -450,9 +445,9 @@ async function scanTonTransactions() {
       const usdRate = await getLiveTonPrice();
       const amountUsd = Number((tonAmount * usdRate).toFixed(2));
 
-      // If user provided no memo/comment, auto-match from active deposit session!
+      // If user provided no memo/comment or used a promote/task memo, check active deposit session
       if (!matchedUserId && amountUsd >= AILAB_MATH.MIN_DEPOSIT_USD) {
-        matchedUserId = findMatchingIntent('GRAM', amountUsd);
+        matchedUserId = findMatchingIntent('GRAM', amountUsd) || findMatchingIntent('TON', amountUsd);
       }
 
       if (matchedUserId) {
@@ -464,9 +459,26 @@ async function scanTonTransactions() {
             txHash: txHash,
             senderAddress: inMsg.source,
             isAuto: true,
-            note: `Auto TON deposit: ${tonAmount.toFixed(4)} TON`,
+            note: `Auto TON deposit: ${tonAmount.toFixed(4)} TON${comment ? ' (Memo: ' + comment + ')' : ''}`,
           });
           creditedCount++;
+        }
+      } else {
+        // Track in unclaimed deposits so admin can review and credit with 1 click
+        if (!db.unclaimedDeposits) db.unclaimedDeposits = [];
+        const isAlreadyLogged = db.unclaimedDeposits.some(u => u.txHash === txHash);
+        if (!isAlreadyLogged) {
+          db.unclaimedDeposits.unshift({
+            txHash,
+            network: 'TON',
+            tonAmount,
+            amountUsd,
+            senderAddress: inMsg.source,
+            comment,
+            timestamp: Date.now(),
+          });
+          saveDb();
+          logWatcher(`⚠️ Unclaimed incoming TON deposit detected: ${tonAmount} TON ($${amountUsd} USD) from ${inMsg.source} [Memo: ${comment || 'none'}]`);
         }
       }
     }
@@ -711,9 +723,7 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
       logWatcher(`TRON check notice: ${check.reason}`);
     }
   } else if (networkId === 'GRAM' || networkId === 'TON') {
-    if (cleanTx.toUpperCase().startsWith('PROMOTE_') || cleanTx.toUpperCase().startsWith('TASK_')) {
-      throw new Error('This transaction is for a channel promotion task, not a mining deposit.');
-    }
+    // Allow TON deposits regardless of memo format (including PROMOTE_ memos)
   }
 
   return await creditUserDeposit({
@@ -764,10 +774,6 @@ export async function verifyDepositOnDemand({ telegramId, networkId, amountUsd, 
               let comment = '';
               if (inMsg.message) comment = inMsg.message.trim();
               else if (inMsg.decoded_body?.text) comment = inMsg.decoded_body.text.trim();
-
-              if (comment.toUpperCase().startsWith('PROMOTE_') || comment.toUpperCase().startsWith('TASK_')) {
-                continue;
-              }
 
               const alreadyCredited = db.deposits.some(d => d.txHash && d.txHash.toLowerCase() === hash.toLowerCase());
               if (alreadyCredited) continue;

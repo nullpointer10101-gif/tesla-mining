@@ -24,6 +24,8 @@ import {
   syncDepositToSupabase,
   syncPayoutToSupabase,
   reconcileDepositsAndPayouts,
+  syncTaskToSupabase,
+  deleteTaskFromSupabase,
 } from './db.js';
 import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate } from './bot.js';
 import {
@@ -943,6 +945,7 @@ app.post('/api/tasks/promote', async (req, res) => {
     if (!db.tasks) db.tasks = [];
     db.tasks.unshift(newTask);
     saveDb();
+    syncTaskToSupabase(newTask);
     addAuditLog('TASK_PROMOTE', `User ${telegramId} promoted task: ${newTask.title} for ${targetMembers} members (${requiredGram} GRAM) [TX: ${confirmedTx}]`, String(telegramId || 'User'));
     
     res.json({ success: true, task: newTask, message: 'Payment confirmed on TON blockchain! Your task is now live.' });
@@ -1121,12 +1124,12 @@ app.get('/api/referrals/:telegramId', (req, res) => {
 const BASE_CRATE_TIERS = [
   {
     tierId: 1,
-    tierName: 'Starter Core Crate',
+    tierName: 'Starter Core',
     requiredReferrals: 1,
     badge: '1 NEW INVITE',
     icon: '📦',
     guaranteedDrop: '1k - 5k Power',
-    teaserDrop: '🔥 Early Hook Reward!',
+    teaserDrop: '🔥 1k-5k Power Hook!',
     rarityLabel: 'STARTER',
     accentColor: '#06b6d4',
     borderColor: 'border-cyan-400',
@@ -1134,12 +1137,12 @@ const BASE_CRATE_TIERS = [
   },
   {
     tierId: 2,
-    tierName: 'Cyber Matrix Crate',
+    tierName: 'Cyber Matrix',
     requiredReferrals: 6,
     badge: '6 NEW INVITES',
     icon: '⚡',
     guaranteedDrop: '500 - 1,000 Power',
-    teaserDrop: 'Chance of 0.01 USDT',
+    teaserDrop: '⚡ High Mining Power',
     rarityLabel: 'CYBER',
     accentColor: '#8b5cf6',
     borderColor: 'border-purple-400',
@@ -1147,12 +1150,12 @@ const BASE_CRATE_TIERS = [
   },
   {
     tierId: 3,
-    tierName: 'Golden Reactor Crate',
+    tierName: 'Golden Reactor',
     requiredReferrals: 15,
     badge: '15 NEW INVITES',
     icon: '🥇',
     guaranteedDrop: '250 - 500 Power',
-    teaserDrop: 'Chance of 1.00 USDT',
+    teaserDrop: '⚡ Rare Hashrate Boost',
     rarityLabel: 'RARE',
     accentColor: '#f59e0b',
     borderColor: 'border-amber-400',
@@ -1160,12 +1163,12 @@ const BASE_CRATE_TIERS = [
   },
   {
     tierId: 4,
-    tierName: 'Titan Overclock Crate',
+    tierName: 'Titan Overclock',
     requiredReferrals: 35,
     badge: '35 NEW INVITES',
     icon: '💎',
     guaranteedDrop: '100 - 250 Power',
-    teaserDrop: 'Diminishing reward loop',
+    teaserDrop: '⚡ Hashrate Booster',
     rarityLabel: 'EPIC',
     accentColor: '#3b82f6',
     borderColor: 'border-blue-400',
@@ -1173,12 +1176,12 @@ const BASE_CRATE_TIERS = [
   },
   {
     tierId: 5,
-    tierName: 'Sovereign Vault Crate',
+    tierName: 'Sovereign Vault',
     requiredReferrals: 75,
     badge: '75 NEW INVITES',
     icon: '👑',
     guaranteedDrop: '100 - 250 Power',
-    teaserDrop: '1% chance of 5 USDT',
+    teaserDrop: '⚡ Vault Hashrate',
     rarityLabel: 'LEGENDARY',
     accentColor: '#ec4899',
     borderColor: 'border-pink-400',
@@ -1186,12 +1189,12 @@ const BASE_CRATE_TIERS = [
   },
   {
     tierId: 6,
-    tierName: '150 Apex God Crate',
+    tierName: 'Apex God Crate',
     requiredReferrals: 150,
     badge: '150 NEW INVITES',
     icon: '🔥',
-    guaranteedDrop: '500 - 1,000 Power',
-    teaserDrop: '👑 Apex Milestone',
+    guaranteedDrop: 'Up to 15k Power',
+    teaserDrop: '👑 15,000 Power Apex',
     rarityLabel: 'APEX GOD',
     accentColor: '#ef4444',
     borderColor: 'border-rose-400',
@@ -1276,14 +1279,16 @@ app.get('/api/referral-crates/:telegramId', (req, res) => {
   const infiniteLoopCount = Math.floor(Math.max(0, freshReferrals - 150) / 50);
   const infiniteNextTarget = 150 + ((infiniteLoopCount + 1) * 50);
 
-  // Live Recent Ticker Drops for instant social proof & dopamine
+  // Live Recent Ticker Drops: Single awards, mostly Power!
   const recentGlobalWins = [
-    { username: '@ton_miner', tierName: 'Box 1: Starter Core', reward: '+500 Power & 0.001 GRAM', timeAgo: 'Just now' },
-    { username: '@alex_crypto', tierName: 'Box 2: Cyber Matrix', reward: '+1,000 Power & 0.01 USDT', timeAgo: '2m ago' },
-    { username: '@whale_88', tierName: 'Box 6: 15K APEX GOD', reward: '🔥 +15,000 POWER & 5.00 USDT!', timeAgo: '5m ago' },
-    { username: '@smm_king', tierName: 'Box 3: Golden Reactor', reward: '+2,500 Power & 0.01 USDT', timeAgo: '9m ago' },
-    { username: '@tesla_fan', tierName: 'Box 1: Starter Core', reward: '+500 Power & 0.001 GRAM', timeAgo: '12m ago' },
-    { username: '@decentral_ai', tierName: 'Box 4: Titan Overclock', reward: '+5,000 Power & 1.00 USDT', timeAgo: '15m ago' },
+    { username: '@ton_miner', tierName: 'Starter Core', reward: '+1,000 Power', timeAgo: 'Just now' },
+    { username: '@alex_crypto', tierName: 'Cyber Matrix', reward: '+500 Power', timeAgo: '2m ago' },
+    { username: '@whale_88', tierName: 'Apex God Crate', reward: '🔥 +15,000 Power!', timeAgo: '5m ago' },
+    { username: '@smm_king', tierName: 'Starter Core', reward: '+5,000 Power', timeAgo: '8m ago' },
+    { username: '@tesla_fan', tierName: 'Golden Reactor', reward: '+500 Power', timeAgo: '11m ago' },
+    { username: '@decentral_ai', tierName: 'Starter Core', reward: '💎 0.001 GRAM', timeAgo: '14m ago' },
+    { username: '@super_miner', tierName: 'Cyber Matrix', reward: '+1,000 Power', timeAgo: '17m ago' },
+    { username: '@hash_beast', tierName: 'Titan Overclock', reward: '+250 Power', timeAgo: '21m ago' },
   ];
 
   res.json({
@@ -1346,18 +1351,18 @@ app.post('/api/referral-crates/open', (req, res) => {
   };
 
   switch (Number(tierId)) {
-    case 1: // 1 Ref: EARLY HOOK! Big Power or Crypto (ONE PRIZE)
-      if (r < 15.0) {
-        reward.rarityLabel = '🔥 HUGE HOOK';
-        reward.rarityColor = '#ef4444';
-        reward.rewardPower = 5000;
-        reward.summaryText = '⚡ 5,000 Power Hook Prize!';
-      } else if (r < 90.0) {
+    case 1: // 1 Ref: EARLY HOOK! 1k - 5k Power (MOSTLY POWER)
+      if (r < 80.0) {
         reward.rarityLabel = 'GREAT HOOK';
         reward.rarityColor = '#06b6d4';
         reward.rewardPower = 1000;
         reward.summaryText = '⚡ 1,000 Power Drop!';
-      } else if (r < 98.0) {
+      } else if (r < 96.0) {
+        reward.rarityLabel = '🔥 HUGE HOOK';
+        reward.rarityColor = '#ef4444';
+        reward.rewardPower = 5000;
+        reward.summaryText = '⚡ 5,000 Power Hook Prize!';
+      } else if (r < 99.0) {
         reward.rarityLabel = 'CRYPTO DROP';
         reward.rarityColor = '#8b5cf6';
         reward.rewardGram = 0.001;
@@ -1370,22 +1375,22 @@ app.post('/api/referral-crates/open', (req, res) => {
       }
       break;
 
-    case 2: // 6 Refs: 1,000 Power, 500 Power, or 0.01 USDT
-      if (r < 60.0) {
+    case 2: // 6 Refs: 500 - 1,000 Power (MOSTLY POWER)
+      if (r < 65.0) {
         reward.rarityLabel = 'CYBER POWER';
         reward.rarityColor = '#8b5cf6';
         reward.rewardPower = 1000;
         reward.summaryText = '⚡ 1,000 Power';
-      } else if (r < 90.0) {
+      } else if (r < 95.0) {
         reward.rarityLabel = 'BOOST POWER';
         reward.rarityColor = '#3b82f6';
         reward.rewardPower = 500;
         reward.summaryText = '⚡ 500 Power';
-      } else if (r < 98.0) {
+      } else if (r < 99.0) {
         reward.rarityLabel = 'CRYPTO';
         reward.rarityColor = '#f59e0b';
-        reward.rewardGram = 0.01;
-        reward.summaryText = '💎 0.01 GRAM';
+        reward.rewardGram = 0.001;
+        reward.summaryText = '💎 0.001 GRAM';
       } else {
         reward.rarityLabel = 'CASH';
         reward.rarityColor = '#10b981';
@@ -1394,22 +1399,22 @@ app.post('/api/referral-crates/open', (req, res) => {
       }
       break;
 
-    case 3: // 15 Refs: 500 Power, 250 Power, or 1.00 USDT
-      if (r < 70.0) {
+    case 3: // 15 Refs: 250 - 500 Power, or 1.00 USDT
+      if (r < 75.0) {
         reward.rarityLabel = 'REACTOR POWER';
         reward.rarityColor = '#f59e0b';
         reward.rewardPower = 500;
         reward.summaryText = '⚡ 500 Power';
-      } else if (r < 90.0) {
+      } else if (r < 95.0) {
         reward.rarityLabel = 'BASE POWER';
         reward.rarityColor = '#06b6d4';
         reward.rewardPower = 250;
         reward.summaryText = '⚡ 250 Power';
-      } else if (r < 98.0) {
+      } else if (r < 99.0) {
         reward.rarityLabel = 'CRYPTO';
         reward.rarityColor = '#8b5cf6';
-        reward.rewardGram = 0.01;
-        reward.summaryText = '💎 0.01 GRAM';
+        reward.rewardGram = 0.001;
+        reward.summaryText = '💎 0.001 GRAM';
       } else {
         reward.rarityLabel = '🔥 JACKPOT CASH';
         reward.rarityColor = '#10b981';
@@ -1418,31 +1423,31 @@ app.post('/api/referral-crates/open', (req, res) => {
       }
       break;
 
-    case 4: // 35 Refs: Diminishing returns (250 Power, 100 Power, 0.01 USDT)
-      if (r < 75.0) {
+    case 4: // 35 Refs: Diminishing returns (100 - 250 Power, 0.01 USDT)
+      if (r < 80.0) {
         reward.rarityLabel = 'POWER';
         reward.rarityColor = '#3b82f6';
         reward.rewardPower = 250;
         reward.summaryText = '⚡ 250 Power';
-      } else if (r < 95.0) {
+      } else if (r < 96.0) {
         reward.rarityLabel = 'POWER';
         reward.rarityColor = '#94a3b8';
         reward.rewardPower = 100;
         reward.summaryText = '⚡ 100 Power';
       } else if (r < 99.0) {
+        reward.rarityLabel = 'CRYPTO';
+        reward.rarityColor = '#8b5cf6';
+        reward.rewardGram = 0.001;
+        reward.summaryText = '💎 0.001 GRAM';
+      } else {
         reward.rarityLabel = 'CASH';
         reward.rarityColor = '#10b981';
         reward.rewardUsdt = 0.01;
         reward.summaryText = '💵 0.01 USDT';
-      } else {
-        reward.rarityLabel = 'JACKPOT';
-        reward.rarityColor = '#ec4899';
-        reward.rewardUsdt = 1.00;
-        reward.summaryText = '💰 1.00 USDT';
       }
       break;
 
-    case 5: // 75 Refs: 250 Power, 100 Power, 0.01 GRAM, or 5.00 USDT
+    case 5: // 75 Refs: 100 - 250 Power, or 5.00 USDT
       if (r < 80.0) {
         reward.rarityLabel = 'POWER';
         reward.rarityColor = '#ec4899';
@@ -1453,11 +1458,11 @@ app.post('/api/referral-crates/open', (req, res) => {
         reward.rarityColor = '#94a3b8';
         reward.rewardPower = 100;
         reward.summaryText = '⚡ 100 Power';
-      } else if (r < 99.0) {
+      } else if (r < 98.0) {
         reward.rarityLabel = 'CRYPTO';
         reward.rarityColor = '#f59e0b';
-        reward.rewardGram = 0.01;
-        reward.summaryText = '💎 0.01 GRAM';
+        reward.rewardGram = 0.001;
+        reward.summaryText = '💎 0.001 GRAM';
       } else {
         reward.rarityLabel = '👑 ROYAL JACKPOT';
         reward.rarityColor = '#ef4444';
@@ -1466,22 +1471,27 @@ app.post('/api/referral-crates/open', (req, res) => {
       }
       break;
 
-    case 6: // 150 Refs: Apex Milestone
-      if (r < 70.0) {
+    case 6: // 150 Refs: Apex Milestone (Up to 15,000 Power!)
+      if (r < 65.0) {
         reward.rarityLabel = 'APEX POWER';
         reward.rarityColor = '#ef4444';
         reward.rewardPower = 1000;
         reward.summaryText = '⚡ 1,000 Power';
-      } else if (r < 95.0) {
+      } else if (r < 85.0) {
         reward.rarityLabel = 'POWER';
         reward.rarityColor = '#f59e0b';
         reward.rewardPower = 500;
         reward.summaryText = '⚡ 500 Power';
+      } else if (r < 95.0) {
+        reward.rarityLabel = '👑 APEX GOD POWER';
+        reward.rarityColor = '#ef4444';
+        reward.rewardPower = 15000;
+        reward.summaryText = '🔥 15,000 POWER APEX JACKPOT!';
       } else {
         reward.rarityLabel = '🔥 APEX CASH';
         reward.rarityColor = '#10b981';
         reward.rewardUsdt = 5.00;
-        reward.summaryText = '🔥 5.00 USDT Apex Drop!';
+        reward.summaryText = '💰 5.00 USDT Apex Drop!';
       }
       break;
   }
@@ -2346,14 +2356,17 @@ app.post('/api/admin/tasks', requireAdminAuth, (req, res) => {
   task.maxClicks = !isNaN(parseInt(task.maxClicks)) ? parseInt(task.maxClicks) : 0;
   task.clicks = !isNaN(parseInt(task.clicks)) ? parseInt(task.clicks) : 0;
   task.active = task.active !== false;
+  let savedTask = task;
   const idx = (db.tasks || []).findIndex(t => t.id === task.id);
   if (idx >= 0) {
     db.tasks[idx] = { ...db.tasks[idx], ...task };
+    savedTask = db.tasks[idx];
   } else {
     if (!db.tasks) db.tasks = [];
     db.tasks.push(task);
   }
   saveDb();
+  syncTaskToSupabase(savedTask);
   addAuditLog('TASK_UPDATE', `Saved task ${task.id} (${task.title}, maxClicks: ${task.maxClicks})`, 'SuperAdmin');
   res.json({ success: true, tasks: db.tasks });
 });
@@ -2365,6 +2378,7 @@ app.post('/api/admin/tasks/:taskId/reset-clicks', requireAdminAuth, (req, res) =
   if (!task) return res.status(404).json({ error: 'Task not found' });
   task.clicks = 0;
   saveDb();
+  syncTaskToSupabase(task);
   addAuditLog('TASK_RESET_CLICKS', `Reset clicks to 0 for task ${taskId}`, 'SuperAdmin');
   res.json({ success: true, message: 'Task clicks reset to 0', task, tasks: db.tasks });
 });
@@ -2376,6 +2390,7 @@ app.post('/api/admin/tasks/:taskId/toggle-active', requireAdminAuth, (req, res) 
   if (!task) return res.status(404).json({ error: 'Task not found' });
   task.active = task.active === false ? true : false;
   saveDb();
+  syncTaskToSupabase(task);
   addAuditLog('TASK_TOGGLE_ACTIVE', `Toggled task ${taskId} active: ${task.active}`, 'SuperAdmin');
   res.json({ success: true, message: `Task ${task.active ? 'resumed' : 'paused'}`, task, tasks: db.tasks });
 });
@@ -2384,6 +2399,7 @@ app.delete('/api/admin/tasks/:taskId', requireAdminAuth, (req, res) => {
   const { taskId } = req.params;
   db.tasks = (db.tasks || []).filter(t => t.id !== taskId);
   saveDb();
+  deleteTaskFromSupabase(taskId);
   addAuditLog('TASK_DELETE', `Deleted task ${taskId}`, 'SuperAdmin');
   res.json({ success: true, tasks: db.tasks });
 });

@@ -223,8 +223,77 @@ export async function initSupabaseSync() {
 
     // Automatically reconcile blockchain deposits & payouts from Supabase and user totals
     await reconcileDepositsAndPayouts();
+
+    // Hydrate & persist tasks from Supabase so admin tasks never reset on redeploy
+    try {
+      const { data: remoteTasks, error: taskErr } = await supabase.from('tasks').select('*');
+      if (!taskErr && remoteTasks && remoteTasks.length > 0) {
+        db.tasks = remoteTasks.map(rt => {
+          let extra = {};
+          try {
+            extra = JSON.parse(rt.type);
+          } catch (_) {
+            extra = { category: rt.type };
+          }
+          return {
+            id: rt.id,
+            title: rt.title,
+            rewardPower: Number(rt.reward) || 0,
+            target: Number(rt.target) || 0,
+            current: 0,
+            category: extra.category || 'other',
+            icon: extra.icon || 'chip',
+            link: extra.link || null,
+            active: extra.active !== false,
+            clicks: extra.clicks || 0,
+            maxClicks: extra.maxClicks || Number(rt.target) || 0,
+            completed: false,
+          };
+        });
+        console.log(`[Supabase Sync] Successfully loaded ${db.tasks.length} tasks from Supabase.`);
+      }
+    } catch (tErr) {
+      console.warn('[Supabase] Tasks hydration notice:', tErr.message);
+    }
   } catch (err) {
     console.warn('[Supabase] Initial sync notice:', err.message);
+  }
+}
+
+// Write-through helper for tasks to Supabase
+export async function syncTaskToSupabase(task) {
+  if (!isSupabaseConfigured() || !task) return;
+  try {
+    const extra = {
+      category: task.category || 'other',
+      icon: task.icon || 'chip',
+      link: task.link || null,
+      active: task.active !== false,
+      clicks: task.clicks || 0,
+      maxClicks: task.maxClicks || 0,
+    };
+    const row = {
+      id: String(task.id),
+      title: task.title,
+      reward: String(task.rewardPower || task.reward || 0),
+      type: JSON.stringify(extra),
+      target: Number(task.target || task.maxClicks || 0),
+    };
+    await supabase.from('tasks').upsert(row, { onConflict: 'id' });
+    console.log(`[Supabase] Saved task ${task.id} (${task.title}) to Supabase.`);
+  } catch (err) {
+    console.warn('[Supabase] syncTask error:', err.message);
+  }
+}
+
+// Helper to remove task from Supabase
+export async function deleteTaskFromSupabase(taskId) {
+  if (!isSupabaseConfigured() || !taskId) return;
+  try {
+    await supabase.from('tasks').delete().eq('id', String(taskId));
+    console.log(`[Supabase] Deleted task ${taskId} from Supabase.`);
+  } catch (err) {
+    console.warn('[Supabase] deleteTask error:', err.message);
   }
 }
 

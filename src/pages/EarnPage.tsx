@@ -112,8 +112,8 @@ export const EarnPage: React.FC = () => {
 
       {activeSubTab === 'invite' ? (
         <div className="w-full max-w-sm sm:max-w-md space-y-3.5">
-          {/* Dopamine Referral Crate Campaign Roadmap */}
-          <DopamineReferralCrates referralLink={referralData.referralLink} />
+          {/* Dopamine Referral Crate Campaign Roadmap (Compact Hub) */}
+          <DopamineReferralCrates referralLink={referralData.referralLink} compact={true} />
 
           {/* Team Summary Cards */}
           <div className="grid grid-cols-3 gap-2 w-full">
