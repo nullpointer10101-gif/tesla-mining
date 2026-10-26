@@ -110,33 +110,26 @@ export const HudTop: React.FC<HudTopProps> = ({
             </div>
           </button>
 
-          {/* Crate Campaign Quick Button (Always Visible in HUD across all screens) */}
+          {/* Compact Crate Campaign Quick Pill (Always Visible across all screens) */}
           <button
             type="button"
             onClick={handleOpenCrates}
-            className="flex items-center gap-1 xs:gap-1.5 px-2 xs:px-2.5 py-1 xs:py-1.5 hover:bg-[#250d18] active:scale-95 transition-all duration-150 shadow-glossy cursor-pointer backdrop-blur-md relative group"
+            className="flex items-center gap-1 px-1.5 xs:px-2 py-1 xs:py-1.5 hover:bg-[#250d18] active:scale-95 transition-all duration-150 shadow-glossy cursor-pointer backdrop-blur-md relative group shrink-0"
             style={{
               backgroundColor: 'rgba(28, 8, 20, 0.92)',
-              borderRadius: '14px',
+              borderRadius: '12px',
               border: '1px solid rgba(245, 158, 11, 0.5)',
-              boxShadow: '0 4px 16px rgba(245, 158, 11, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.2)',
+              boxShadow: '0 2px 10px rgba(245, 158, 11, 0.25)',
             }}
             title="Referral Mystery Crates (1k - 5k Power)"
           >
-            <div className="w-5 h-5 xs:w-6 xs:h-6 rounded-full bg-gradient-to-br from-amber-400 to-rose-600 flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(245,158,11,0.6)]">
-              <Gift className="w-3 h-3 xs:w-3.5 xs:h-3.5 text-white animate-bounce-slow" />
+            <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-rose-600 flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(245,158,11,0.6)]">
+              <Gift className="w-3 h-3 text-white animate-bounce-slow" />
             </div>
-            <div className="flex flex-col items-start leading-tight">
-              <div className="flex items-center gap-1">
-                <span className="text-[7px] xs:text-[8px] font-cyber font-black text-amber-300 uppercase tracking-wider">
-                  CRATES
-                </span>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-              </div>
-              <span className="text-white font-cyber font-black text-[9px] xs:text-[10px] leading-none text-amber-200">
-                1k-5k⚡
-              </span>
-            </div>
+            <span className="text-white font-cyber font-black text-[9px] xs:text-[10px] leading-none text-amber-200">
+              1k-5k⚡
+            </span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
           </button>
         </div>
 

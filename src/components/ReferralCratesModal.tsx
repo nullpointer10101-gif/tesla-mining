@@ -43,8 +43,11 @@ export const ReferralCratesModal: React.FC<ReferralCratesModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-2 sm:p-4 animate-in fade-in select-none">
-      <div className="w-full max-w-sm sm:max-w-md h-[92dvh] max-h-[780px] bg-[#080d1a] border border-cyan-500/40 rounded-3xl flex flex-col overflow-hidden shadow-[0_0_60px_rgba(6,182,212,0.25)] relative">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md p-0 sm:p-4 animate-in fade-in select-none">
+      <div className="w-full max-w-sm sm:max-w-md h-[90dvh] max-h-[740px] bg-[#080d1a] border-t sm:border border-cyan-500/40 rounded-t-[30px] sm:rounded-3xl flex flex-col overflow-hidden shadow-[0_0_60px_rgba(6,182,212,0.25)] relative">
+        {/* Mobile Drag Indicator */}
+        <div className="w-10 h-1 bg-white/25 rounded-full mx-auto mt-2 -mb-1 sm:hidden shrink-0" />
+
         {/* Modal Top Header */}
         <div className="w-full px-4 py-3 bg-[#0d162a]/95 border-b border-[#1b2b4e] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
