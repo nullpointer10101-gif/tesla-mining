@@ -94,7 +94,25 @@ app.get('/api/user/:telegramId', (req, res) => {
       if (actualReferrerId !== String(telegramId)) {
         user.referredBy = actualReferrerId;
         saveDb(user);
-        console.log(`[Referral Linked] User ${telegramId} linked to referrer ${actualReferrerId} (Reward & count pending channel verification)`);
+
+        if (!db.referrals) db.referrals = [];
+        const existingRef = db.referrals.find(
+          r => String(r.referrerId) === actualReferrerId && String(r.referredId) === String(telegramId)
+        );
+        if (!existingRef) {
+          db.referrals.push({
+            id: `ref_${telegramId}`,
+            referrerId: actualReferrerId,
+            referredId: String(telegramId),
+            name: user.fullName || user.username || `Miner #${String(telegramId).slice(-4)}`,
+            level: 1,
+            commissionEarnedTokens: 0,
+            commissionEarnedUsd: 0.0,
+            verified: Boolean(user.claimedChannelBonus || (user.power && user.power > 100) || (user.totalDepositedUsd && user.totalDepositedUsd > 0) || user.hasStartedBot),
+            joinedAt: user.createdAt || Date.now(),
+          });
+        }
+        console.log(`[Referral Linked] User ${telegramId} linked to referrer ${actualReferrerId}`);
       }
     }
   }
@@ -620,10 +638,11 @@ app.get('/api/tasks/:telegramId', (req, res) => {
         };
       }
       if (t.category === 'referral' || t.id.startsWith('task_invite_')) {
+        const myId = String(telegramId).trim();
         const verifiedCount = (db.referrals || []).filter(r => {
-          if (String(r.referrerId) !== String(telegramId)) return false;
+          if (String(r.referrerId) !== myId) return false;
           const u = db.users[String(r.referredId)];
-          return r.verified || (u && u.claimedChannelBonus);
+          return r.verified || (u && (u.claimedChannelBonus || u.power > 100 || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot));
         }).length;
         const current = Math.min(t.target || 1, verifiedCount);
         return {

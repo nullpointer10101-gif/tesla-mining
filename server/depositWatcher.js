@@ -173,17 +173,142 @@ export async function creditUserDeposit({
     user.withdrawalUnlocked = true;
   }
 
-  // Check if first deposit to reward referrer
+  // Multi-tier referral commissions on EVERY deposit (15% L1, 7% L2, 2% L3)
   let referralBonusGiven = false;
-  if (user.referredBy && user.totalDepositedUsd === amount) {
-    const referrer = db.users[user.referredBy];
-    if (referrer) {
-      referrer.power = (referrer.power || 100) + (math.REFERRAL_FIRST_DEPOSIT_POWER || 3000);
-      const tier1Percent = math.REFERRAL_TIERS?.[0]?.percent || 15;
-      const refComm = Number((amount * (tier1Percent / 100)).toFixed(4));
-      referrer.usdBalance = Number(((referrer.usdBalance || 0) + refComm).toFixed(4));
+  if (user.referredBy) {
+    if (!db.referrals) db.referrals = [];
+    const isFirstDeposit = Number(user.totalDepositedUsd) === Number(amount);
+
+    // Level 1 Referrer (15%)
+    const ref1Id = String(user.referredBy).trim();
+    let ref1User = db.users[ref1Id];
+    if (!ref1User) {
+      ref1User = Object.values(db.users || {}).find(
+        u => u.referralCode === ref1Id || String(u.telegramId) === ref1Id
+      );
+    }
+
+    if (ref1User && String(ref1User.telegramId) !== String(user.telegramId)) {
+      const actualRef1Id = String(ref1User.telegramId);
+      const l1Percent = math.REFERRAL_TIERS?.[0]?.percent || 15;
+      const l1Comm = Number((amount * (l1Percent / 100)).toFixed(4));
+      
+      ref1User.usdBalance = Number(((ref1User.usdBalance || 0) + l1Comm).toFixed(4));
+      
+      if (isFirstDeposit) {
+        ref1User.power = (ref1User.power || 100) + (math.REFERRAL_FIRST_DEPOSIT_POWER || 3000);
+      }
+      
+      // Update db.referrals record
+      let ref1Record = db.referrals.find(
+        r => String(r.referrerId) === actualRef1Id && String(r.referredId) === String(user.telegramId)
+      );
+      if (!ref1Record) {
+        ref1Record = {
+          id: `ref_${user.telegramId}`,
+          referrerId: actualRef1Id,
+          referredId: String(user.telegramId),
+          name: user.fullName || user.username || `Miner #${String(user.telegramId).slice(-4)}`,
+          level: 1,
+          commissionEarnedTokens: 0,
+          commissionEarnedUsd: 0.0,
+          verified: true,
+          joinedAt: user.createdAt || Date.now(),
+        };
+        db.referrals.push(ref1Record);
+      }
+      ref1Record.commissionEarnedUsd = Number(((ref1Record.commissionEarnedUsd || 0) + l1Comm).toFixed(4));
+      ref1Record.commissionEarnedTokens = Math.floor(ref1Record.commissionEarnedUsd * 10000);
+      ref1Record.verified = true;
+      ref1Record.isPaid = true;
+
+      saveDb(ref1User);
       referralBonusGiven = true;
-      logWatcher(`Referrer ${user.referredBy} awarded first-deposit bonus +${math.REFERRAL_FIRST_DEPOSIT_POWER} GH/s and $${refComm} USD`);
+      logWatcher(`Level 1 Referrer ${actualRef1Id} awarded 15% commission ($${l1Comm} USD)${isFirstDeposit ? ` and first-deposit bonus +${math.REFERRAL_FIRST_DEPOSIT_POWER || 3000} GH/s` : ''}`);
+
+      // Level 2 Referrer (7%)
+      if (ref1User.referredBy) {
+        const ref2Id = String(ref1User.referredBy).trim();
+        let ref2User = db.users[ref2Id];
+        if (!ref2User) {
+          ref2User = Object.values(db.users || {}).find(
+            u => u.referralCode === ref2Id || String(u.telegramId) === ref2Id
+          );
+        }
+        if (ref2User && String(ref2User.telegramId) !== String(user.telegramId)) {
+          const actualRef2Id = String(ref2User.telegramId);
+          const l2Percent = math.REFERRAL_TIERS?.[1]?.percent || 7;
+          const l2Comm = Number((amount * (l2Percent / 100)).toFixed(4));
+          ref2User.usdBalance = Number(((ref2User.usdBalance || 0) + l2Comm).toFixed(4));
+
+          let ref2Record = db.referrals.find(
+            r => String(r.referrerId) === actualRef2Id && String(r.referredId) === String(user.telegramId)
+          );
+          if (!ref2Record) {
+            ref2Record = {
+              id: `ref_l2_${user.telegramId}`,
+              referrerId: actualRef2Id,
+              referredId: String(user.telegramId),
+              name: user.fullName || user.username || `Miner #${String(user.telegramId).slice(-4)}`,
+              level: 2,
+              commissionEarnedTokens: 0,
+              commissionEarnedUsd: 0.0,
+              verified: true,
+              joinedAt: user.createdAt || Date.now(),
+            };
+            db.referrals.push(ref2Record);
+          }
+          ref2Record.commissionEarnedUsd = Number(((ref2Record.commissionEarnedUsd || 0) + l2Comm).toFixed(4));
+          ref2Record.commissionEarnedTokens = Math.floor(ref2Record.commissionEarnedUsd * 10000);
+          ref2Record.verified = true;
+          ref2Record.isPaid = true;
+
+          saveDb(ref2User);
+          logWatcher(`Level 2 Referrer ${actualRef2Id} awarded 7% commission ($${l2Comm} USD)`);
+
+          // Level 3 Referrer (2%)
+          if (ref2User.referredBy) {
+            const ref3Id = String(ref2User.referredBy).trim();
+            let ref3User = db.users[ref3Id];
+            if (!ref3User) {
+              ref3User = Object.values(db.users || {}).find(
+                u => u.referralCode === ref3Id || String(u.telegramId) === ref3Id
+              );
+            }
+            if (ref3User && String(ref3User.telegramId) !== String(user.telegramId)) {
+              const actualRef3Id = String(ref3User.telegramId);
+              const l3Percent = math.REFERRAL_TIERS?.[2]?.percent || 2;
+              const l3Comm = Number((amount * (l3Percent / 100)).toFixed(4));
+              ref3User.usdBalance = Number(((ref3User.usdBalance || 0) + l3Comm).toFixed(4));
+
+              let ref3Record = db.referrals.find(
+                r => String(r.referrerId) === actualRef3Id && String(r.referredId) === String(user.telegramId)
+              );
+              if (!ref3Record) {
+                ref3Record = {
+                  id: `ref_l3_${user.telegramId}`,
+                  referrerId: actualRef3Id,
+                  referredId: String(user.telegramId),
+                  name: user.fullName || user.username || `Miner #${String(user.telegramId).slice(-4)}`,
+                  level: 3,
+                  commissionEarnedTokens: 0,
+                  commissionEarnedUsd: 0.0,
+                  verified: true,
+                  joinedAt: user.createdAt || Date.now(),
+                };
+                db.referrals.push(ref3Record);
+              }
+              ref3Record.commissionEarnedUsd = Number(((ref3Record.commissionEarnedUsd || 0) + l3Comm).toFixed(4));
+              ref3Record.commissionEarnedTokens = Math.floor(ref3Record.commissionEarnedUsd * 10000);
+              ref3Record.verified = true;
+              ref3Record.isPaid = true;
+
+              saveDb(ref3User);
+              logWatcher(`Level 3 Referrer ${actualRef3Id} awarded 2% commission ($${l3Comm} USD)`);
+            }
+          }
+        }
+      }
     }
   }
 
