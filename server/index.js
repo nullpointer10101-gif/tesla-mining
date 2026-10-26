@@ -851,61 +851,149 @@ app.get('/api/referrals/:telegramId', (req, res) => {
   const user = getUser(telegramId);
   if (!db.referrals) db.referrals = [];
 
-  // Dynamic self-healing: ensure any user in db.users referred by this user who is VERIFIED is in db.referrals
+  const myId = String(telegramId).trim();
+  const myRefCode = String(user.referralCode || '').trim();
+
+  // Self-healing: ensure any user in db.users referred by this user is in db.referrals
   for (const u of Object.values(db.users || {})) {
     const refBy = String(u.referredBy || '').trim();
     const uId = String(u.telegramId || '').trim();
     if (
       refBy &&
-      (refBy === String(telegramId) || (user.referralCode && refBy === String(user.referralCode))) &&
-      uId !== String(telegramId)
+      (refBy === myId || (myRefCode && refBy === myRefCode)) &&
+      uId !== myId
     ) {
-      // ONLY include users who completed channel verification (dismissing bots)
-      if (!u.claimedChannelBonus) continue;
+      const isVerified = Boolean(u.claimedChannelBonus || (u.power && u.power > 100) || (u.totalDepositedUsd && u.totalDepositedUsd > 0) || u.hasStartedBot);
+      const existingRef = db.referrals.find(
+        r => String(r.referrerId) === myId && String(r.referredId) === uId
+      );
 
-      const alreadyInRefs = db.referrals.some(r => String(r.referredId) === uId);
-      if (!alreadyInRefs) {
+      if (!existingRef) {
         db.referrals.push({
           id: `ref_${uId}`,
-          referrerId: String(telegramId),
+          referrerId: myId,
           referredId: uId,
           name: u.fullName || u.username || `Miner #${uId.slice(-4)}`,
           level: 1,
           commissionEarnedTokens: 0,
           commissionEarnedUsd: 0.0,
-          verified: true,
+          verified: isVerified,
+          joinedAt: u.createdAt || Date.now(),
+        });
+      } else {
+        if (!existingRef.verified && isVerified) {
+          existingRef.verified = true;
+        }
+        if (!existingRef.name || existingRef.name.startsWith('Miner #')) {
+          existingRef.name = u.fullName || u.username || existingRef.name;
+        }
+      }
+    }
+  }
+
+  // Level 1: direct referrals
+  const l1ReferredIds = new Set();
+  const level1 = [];
+
+  for (const r of (db.referrals || [])) {
+    if (String(r.referrerId) === myId && String(r.referredId) !== myId) {
+      l1ReferredIds.add(String(r.referredId));
+      const u = db.users[String(r.referredId)];
+      const isVerified = Boolean(r.verified || (u && (u.claimedChannelBonus || u.power > 100 || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot)));
+      const isPaid = Boolean(u && (u.totalDepositedUsd || 0) > 0);
+      const depositUsd = u ? (u.totalDepositedUsd || 0) : 0;
+      
+      level1.push({
+        ...r,
+        level: 1,
+        name: (u && (u.fullName || u.username)) || r.name || `Miner #${String(r.referredId).slice(-4)}`,
+        verified: isVerified,
+        isPaid,
+        depositUsd,
+        power: u ? (u.power || 100) : 100,
+        commissionEarnedTokens: r.commissionEarnedTokens ?? Math.floor((r.commissionEarnedUsd || 0) * 10000),
+      });
+    }
+  }
+
+  // Level 2: Users referred by Level 1 partners
+  const l2ReferredIds = new Set();
+  const level2 = [];
+  for (const l1Id of l1ReferredIds) {
+    for (const r of (db.referrals || [])) {
+      if (String(r.referrerId) === l1Id && !l1ReferredIds.has(String(r.referredId)) && String(r.referredId) !== myId) {
+        l2ReferredIds.add(String(r.referredId));
+        const u = db.users[String(r.referredId)];
+        const isVerified = Boolean(r.verified || (u && (u.claimedChannelBonus || u.power > 100 || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot)));
+        const isPaid = Boolean(u && (u.totalDepositedUsd || 0) > 0);
+        level2.push({
+          ...r,
+          level: 2,
+          name: (u && (u.fullName || u.username)) || r.name || `Miner #${String(r.referredId).slice(-4)}`,
+          verified: isVerified,
+          isPaid,
+          depositUsd: u ? (u.totalDepositedUsd || 0) : 0,
+          power: u ? (u.power || 100) : 100,
+          commissionEarnedTokens: r.commissionEarnedTokens ?? Math.floor((r.commissionEarnedUsd || 0) * 10000),
+        });
+      }
+    }
+    // Also check direct links in db.users
+    for (const u of Object.values(db.users || {})) {
+      const uRef = String(u.referredBy || '');
+      const uId = String(u.telegramId || '');
+      if (uRef === l1Id && !l1ReferredIds.has(uId) && uId !== myId && !l2ReferredIds.has(uId)) {
+        l2ReferredIds.add(uId);
+        const isVerified = Boolean(u.claimedChannelBonus || (u.power && u.power > 100) || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot);
+        level2.push({
+          id: `ref_l2_${uId}`,
+          referrerId: l1Id,
+          referredId: uId,
+          name: u.fullName || u.username || `Miner #${uId.slice(-4)}`,
+          level: 2,
+          verified: isVerified,
+          isPaid: (u.totalDepositedUsd || 0) > 0,
+          depositUsd: u.totalDepositedUsd || 0,
+          power: u.power || 100,
+          commissionEarnedTokens: 0,
           joinedAt: u.createdAt || Date.now(),
         });
       }
     }
   }
 
-  // Filter to only verified referrals (dismissing bots that never completed channel verification)
-  const refs = db.referrals.filter(r => {
-    if (String(r.referrerId) !== String(telegramId)) return false;
-    const referredUser = db.users[String(r.referredId)];
-    return r.verified || (referredUser && referredUser.claimedChannelBonus);
-  });
+  // Level 3: Users referred by Level 2 partners
+  const level3 = [];
+  for (const l2Id of l2ReferredIds) {
+    for (const r of (db.referrals || [])) {
+      if (String(r.referrerId) === l2Id && !l1ReferredIds.has(String(r.referredId)) && !l2ReferredIds.has(String(r.referredId)) && String(r.referredId) !== myId) {
+        const u = db.users[String(r.referredId)];
+        const isVerified = Boolean(r.verified || (u && (u.claimedChannelBonus || u.power > 100 || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot)));
+        level3.push({
+          ...r,
+          level: 3,
+          name: (u && (u.fullName || u.username)) || r.name || `Miner #${String(r.referredId).slice(-4)}`,
+          verified: isVerified,
+          isPaid: Boolean(u && (u.totalDepositedUsd || 0) > 0),
+          depositUsd: u ? (u.totalDepositedUsd || 0) : 0,
+          power: u ? (u.power || 100) : 100,
+          commissionEarnedTokens: r.commissionEarnedTokens ?? Math.floor((r.commissionEarnedUsd || 0) * 10000),
+        });
+      }
+    }
+  }
 
-  const mapRef = (r) => ({
-    ...r,
-    commissionEarnedTokens: r.commissionEarnedTokens ?? Math.floor((r.commissionEarnedUsd || 0) * 10000),
-  });
-
-  const level1 = refs.filter(r => r.level === 1).map(mapRef);
-  const level2 = refs.filter(r => r.level === 2).map(mapRef);
-  const level3 = refs.filter(r => r.level === 3).map(mapRef);
-
-  const totalCommissionTokens = refs.reduce(
-    (acc, r) => acc + (r.commissionEarnedTokens ?? Math.floor((r.commissionEarnedUsd || 0) * 10000)),
-    0
-  );
+  const allRefs = [...level1, ...level2, ...level3];
+  const totalCommissionTokens = allRefs.reduce((acc, r) => acc + (r.commissionEarnedTokens || 0), 0);
   const totalCommissionUsd = totalCommissionTokens * AILAB_MATH.USD_PER_TOKEN;
 
   const cleanId = String(user.telegramId || telegramId || '').replace(/^ref_/, '');
   res.json({
     referralLink: `https://t.me/teslaFarmbot?start=${cleanId}`,
-    totalReferrals: refs.length,
+    totalReferrals: allRefs.length,
+    directReferrals: level1.length,
+    verifiedReferrals: allRefs.filter(r => r.verified).length,
+    paidReferrals: allRefs.filter(r => r.isPaid).length,
     totalCommissionTokens,
     totalCommissionUsd,
     levels: {

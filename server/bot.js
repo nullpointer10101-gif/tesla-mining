@@ -173,7 +173,23 @@ async function sendWelcome(chatId, fromUser, refCode) {
       if (actualReferrerId !== String(fromId)) {
         user.referredBy = actualReferrerId;
         saveDb(user);
-        console.log(`[Referral Linked] User ${fromId} linked to referrer ${actualReferrerId} (Reward & count pending channel verification)`);
+
+        if (!db.referrals) db.referrals = [];
+        const existingRef = db.referrals.find(r => String(r.referrerId) === actualReferrerId && String(r.referredId) === String(fromId));
+        if (!existingRef) {
+          db.referrals.push({
+            id: `ref_${fromId}`,
+            referrerId: actualReferrerId,
+            referredId: String(fromId),
+            name: user.fullName || user.username || `Miner #${String(fromId).slice(-4)}`,
+            level: 1,
+            commissionEarnedTokens: 0,
+            commissionEarnedUsd: 0.0,
+            verified: Boolean(user.claimedChannelBonus || user.hasStartedBot),
+            joinedAt: Date.now(),
+          });
+        }
+        console.log(`[Referral Linked] User ${fromId} linked to referrer ${actualReferrerId}`);
       }
     }
   }

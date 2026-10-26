@@ -39,6 +39,7 @@
       "referralCode": "8823265955",
       "referredBy": "6446145632",
       "hasStartedBot": true,
+      "claimedChannelBonus": true,
       "createdAt": 1792577521446,
       "claimedTasks": [],
       "botBlocked": false
@@ -97,6 +98,7 @@
       "level": 1,
       "commissionEarnedTokens": 0,
       "commissionEarnedUsd": 0,
+      "verified": true,
       "joinedAt": 1792097492606
     },
     {

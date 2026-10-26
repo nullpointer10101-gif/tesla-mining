@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link2, Users, Gift, Copy, Check, ChevronRight } from 'lucide-react';
+import { Link2, Users, Gift, Copy, Check, ChevronRight, Zap, DollarSign, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -15,12 +15,18 @@ export const EarnPage: React.FC = () => {
   const [referralData, setReferralData] = useState<{
     referralLink: string;
     totalReferrals: number;
+    directReferrals?: number;
+    verifiedReferrals?: number;
+    paidReferrals?: number;
     totalCommissionTokens: number;
     totalCommissionUsd: number;
     levels: { 1: any[]; 2: any[]; 3: any[] };
   }>({
     referralLink: `https://t.me/teslaFarmbot?start=${getActiveTelegramId()}`,
     totalReferrals: 0,
+    directReferrals: 0,
+    verifiedReferrals: 0,
+    paidReferrals: 0,
     totalCommissionTokens: 0,
     totalCommissionUsd: 0,
     levels: {
@@ -105,6 +111,44 @@ export const EarnPage: React.FC = () => {
 
       {activeSubTab === 'invite' ? (
         <div className="w-full max-w-sm sm:max-w-md space-y-3.5">
+          {/* Team Summary Cards */}
+          <div className="grid grid-cols-3 gap-2 w-full">
+            <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-2xl p-2.5 flex flex-col items-center justify-center shadow-lg text-center">
+              <div className="flex items-center gap-1 text-slate-400 text-[10px] font-bold uppercase mb-0.5">
+                <Users className="w-3 h-3 text-cyan-400" />
+                <span>Team Count</span>
+              </div>
+              <span className="text-base font-black text-white font-cyber">
+                {referralData.totalReferrals || 0}
+              </span>
+              <span className="text-[9px] text-emerald-400 font-bold">
+                {referralData.verifiedReferrals || referralData.totalReferrals || 0} Verified
+              </span>
+            </div>
+
+            <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-2xl p-2.5 flex flex-col items-center justify-center shadow-lg text-center">
+              <div className="flex items-center gap-1 text-slate-400 text-[10px] font-bold uppercase mb-0.5">
+                <Zap className="w-3 h-3 text-amber-400" />
+                <span>Power Bonus</span>
+              </div>
+              <span className="text-base font-black text-amber-400 font-cyber">
+                +{((referralData.totalReferrals || 0) * 250).toLocaleString()}
+              </span>
+              <span className="text-[9px] text-slate-400 font-medium">TH/s Speed</span>
+            </div>
+
+            <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-2xl p-2.5 flex flex-col items-center justify-center shadow-lg text-center">
+              <div className="flex items-center gap-1 text-slate-400 text-[10px] font-bold uppercase mb-0.5">
+                <DollarSign className="w-3 h-3 text-emerald-400" />
+                <span>Earned</span>
+              </div>
+              <span className="text-base font-black text-emerald-400 font-cyber">
+                ${(referralData.totalCommissionUsd || 0).toFixed(2)}
+              </span>
+              <span className="text-[9px] text-slate-400 font-medium">USD Cash</span>
+            </div>
+          </div>
+
           {/* Card: Personal Referral Link */}
           <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-3xl p-4 shadow-2xl">
             <label className="block text-slate-300 font-extrabold text-xs mb-2">
@@ -143,29 +187,37 @@ export const EarnPage: React.FC = () => {
               Your referrals by level
             </h3>
 
-            {/* Level Selector Pills (15%, 7%, 2% from target bot screenshot) */}
+            {/* Level Selector Pills with partner count */}
             <div className="flex items-center gap-1 xs:gap-1.5 bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c]">
-              {([1, 2, 3] as const).map((lvl) => (
-                <button
-                  key={lvl}
-                  onClick={() => handleSwitchLevel(lvl)}
-                  className={`flex-1 py-1.5 px-0.5 xs:px-1 rounded-xl text-[10px] xs:text-xs font-black transition-all cursor-pointer truncate ${
-                    activeLevel === lvl
-                      ? 'bg-[#141d33] text-white shadow-sm border border-[#232f52]'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {lvl} Level {lvl === 1 ? '(15%)' : lvl === 2 ? '(7%)' : '(2%)'}
-                </button>
-              ))}
+              {([1, 2, 3] as const).map((lvl) => {
+                const count = (referralData.levels[lvl] || []).length;
+                return (
+                  <button
+                    key={lvl}
+                    onClick={() => handleSwitchLevel(lvl)}
+                    className={`flex-1 py-1.5 px-0.5 xs:px-1 rounded-xl text-[10px] xs:text-xs font-black transition-all cursor-pointer truncate flex items-center justify-center gap-1 ${
+                      activeLevel === lvl
+                        ? 'bg-[#141d33] text-white shadow-sm border border-[#232f52]'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <span>{lvl} Level {lvl === 1 ? '(15%)' : lvl === 2 ? '(7%)' : '(2%)'}</span>
+                    {count > 0 && (
+                      <span className="px-1.5 py-0.2 bg-cyan-500/20 text-cyan-400 rounded-full text-[9px] font-bold">
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
             {/* Referrals Table */}
             <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-2xl overflow-hidden shadow-xl">
               {/* Header */}
               <div className="flex items-center justify-between px-3.5 py-2 bg-[#0d1428] border-b border-[#16213c] text-[11px] font-extrabold text-slate-400">
-                <span>Name</span>
-                <span>Commission (Tokens)</span>
+                <span>Partner Node</span>
+                <span>Commission</span>
               </div>
 
               {/* Rows */}
@@ -175,20 +227,52 @@ export const EarnPage: React.FC = () => {
                     const tokensReward =
                       ref.commissionEarnedTokens ??
                       Math.floor((ref.commissionEarnedUsd || 0) * 10000);
+                    const isPaid = Boolean(ref.isPaid || (ref.depositUsd && ref.depositUsd > 0));
                     return (
-                      <div key={idx} className="flex items-center justify-between px-3.5 py-2.5 text-xs">
-                        <span className="font-extrabold text-white uppercase tracking-wider">
-                          {ref.name}
-                        </span>
-                        <span className="font-cyber font-black text-cyan-400">
-                          +{tokensReward.toLocaleString()} Tokens
-                        </span>
+                      <div key={idx} className="flex items-center justify-between px-3.5 py-2.5 text-xs hover:bg-[#0c1224]/50 transition-colors">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-xl bg-[#141d33] border border-[#232f52] flex items-center justify-center text-cyan-400 font-bold text-xs shrink-0">
+                            {ref.name ? ref.name.charAt(0).toUpperCase() : 'M'}
+                          </div>
+                          <div className="flex flex-col text-left">
+                            <span className="font-extrabold text-white uppercase tracking-wider text-[11px]">
+                              {ref.name}
+                            </span>
+                            <div className="flex items-center gap-1.5 text-[9px]">
+                              {isPaid ? (
+                                <span className="text-amber-400 font-bold flex items-center gap-0.5">
+                                  💎 Paid Miner
+                                </span>
+                              ) : ref.verified ? (
+                                <span className="text-emerald-400 font-bold flex items-center gap-0.5">
+                                  <Check className="w-2.5 h-2.5" /> Verified
+                                </span>
+                              ) : (
+                                <span className="text-cyan-400 font-medium">Active Node</span>
+                              )}
+                              {ref.power ? (
+                                <span className="text-slate-500 font-mono">• {ref.power} Power</span>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <span className="font-cyber font-black text-cyan-400 block text-xs">
+                            +{tokensReward.toLocaleString()} Tokens
+                          </span>
+                          <span className="text-[9px] text-slate-400">
+                            ${((tokensReward / 10000) || (ref.commissionEarnedUsd || 0)).toFixed(2)} USD
+                          </span>
+                        </div>
                       </div>
                     );
                   })
                 ) : (
-                  <div className="p-5 text-center text-slate-500 text-xs">
-                    No referrals yet in Level {activeLevel}. Invite friends to earn token rewards!
+                  <div className="p-6 text-center text-slate-500 text-xs flex flex-col items-center gap-1.5">
+                    <Users className="w-6 h-6 text-slate-600 mb-0.5" />
+                    <span className="font-semibold text-slate-400">No partners in Level {activeLevel} yet</span>
+                    <span className="text-[11px] text-slate-500">Share your invite link above to start earning cash & power rewards!</span>
                   </div>
                 )}
               </div>
