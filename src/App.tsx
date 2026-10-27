@@ -43,8 +43,8 @@ export const App: React.FC = () => {
     announcement?: { active: boolean; message: string; type?: string; link?: string };
   }>({
     maintenance: {
-      active: true,
-      message: '⚡ Tesla Mining Supercluster is currently undergoing server migration and infrastructure upgrades. All user balances, hashrates, and referral data are securely preserved. We will be back online shortly!',
+      active: false,
+      message: '',
     },
   });
 

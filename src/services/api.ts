@@ -8,7 +8,7 @@ const getApiBaseUrl = () => {
       return 'http://localhost:3001/api';
     }
   }
-  return 'https://tesla-mining.onrender.com/api';
+  return 'https://tesla-mining2.onrender.com/api';
 };
 
 export const API_BASE = getApiBaseUrl();
@@ -31,13 +31,7 @@ export const api = {
       const res = await axios.get(`${API_BASE}/system/status`, { timeout: 4000 });
       return res.data;
     } catch {
-      return {
-        maintenance: {
-          active: true,
-          message: '⚡ Tesla Mining Supercluster is currently undergoing server migration and infrastructure upgrades. All mining balances and hashrates are securely preserved. We will be back online shortly!',
-        },
-        announcement: { active: false },
-      };
+      return { maintenance: { active: false }, announcement: { active: false } };
     }
   },
   // Get Master Config & Live Deposit Networks from Backend
