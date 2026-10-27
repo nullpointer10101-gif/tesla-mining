@@ -281,23 +281,15 @@ export const App: React.FC = () => {
                 <span>⚡ Mining Sessions: Continuing in Background</span>
               </div>
 
-              {/* News Channel Button */}
+              {/* Official Payout Channel Button */}
               <a
-                href="https://t.me/tesla_news"
+                href="https://t.me/TeslaMiningPayouts"
                 target="_blank"
                 rel="noreferrer"
-                className="mt-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-cyber font-bold text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="mt-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-cyber font-bold text-xs shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer border border-emerald-400/30"
               >
-                <span>📢 Follow Migration Updates (@tesla_news)</span>
+                <span>💸 Official Payouts Channel (@TeslaMiningPayouts)</span>
               </a>
-
-              {/* Administrator Bypass */}
-              <button
-                onClick={() => setIsAdminOpen(true)}
-                className="mt-1 py-2 px-3 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-500 hover:text-slate-300 font-mono text-[11px] transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-slate-800"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" /> Administrator Bypass
-              </button>
             </div>
           </div>
         )}
