@@ -1191,7 +1191,7 @@ const BASE_CRATE_TIERS = [
   },
   {
     tierId: 6,
-    tierName: 'Apex God Crate',
+    tierName: 'Apex God',
     requiredReferrals: 150,
     badge: '150 NEW INVITES',
     icon: '🔥',

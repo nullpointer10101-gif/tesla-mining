@@ -57,14 +57,14 @@ export const ReferralCratesModal: React.FC<ReferralCratesModalProps> = ({
             <div>
               <div className="flex items-center gap-1.5">
                 <h3 className="font-cyber font-black text-xs sm:text-sm text-white tracking-wider uppercase">
-                  Dopamine Crate Campaign
+                  Mystery Crate Roadmap
                 </h3>
-                <span className="px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 text-[9px] font-mono font-bold border border-amber-400/30">
+                <span className="px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 text-[9px] font-cyber font-bold border border-amber-400/30">
                   LIVE
                 </span>
               </div>
               <p className="text-[10px] text-slate-400 font-sans">
-                1 Invite = 1 Crate (1k-5k Power Hook)
+                1 Invite = 1 Crate • Up to 15k Power
               </p>
             </div>
           </div>
