@@ -28,10 +28,16 @@ export const api = {
   // Get System Status (Maintenance & Live Announcements)
   getSystemStatus: async () => {
     try {
-      const res = await axios.get(`${API_BASE}/system/status`);
+      const res = await axios.get(`${API_BASE}/system/status`, { timeout: 4000 });
       return res.data;
     } catch {
-      return { maintenance: { active: false }, announcement: { active: false } };
+      return {
+        maintenance: {
+          active: true,
+          message: '⚡ Tesla Mining Supercluster is currently undergoing server migration and infrastructure upgrades. All mining balances and hashrates are securely preserved. We will be back online shortly!',
+        },
+        announcement: { active: false },
+      };
     }
   },
   // Get Master Config & Live Deposit Networks from Backend

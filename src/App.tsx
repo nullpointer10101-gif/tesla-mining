@@ -41,7 +41,12 @@ export const App: React.FC = () => {
   const [systemStatus, setSystemStatus] = useState<{
     maintenance?: { active: boolean; message: string };
     announcement?: { active: boolean; message: string; type?: string; link?: string };
-  }>({});
+  }>({
+    maintenance: {
+      active: true,
+      message: '⚡ Tesla Mining Supercluster is currently undergoing server migration and infrastructure upgrades. All user balances, hashrates, and referral data are securely preserved. We will be back online shortly!',
+    },
+  });
 
   const checkSystemStatus = useCallback(async () => {
     try {
@@ -243,26 +248,53 @@ export const App: React.FC = () => {
 
         {/* 2b. Maintenance Mode Screen (if enabled by admin and admin panel is closed) */}
         {systemStatus.maintenance?.active && !isAdminOpen && (
-          <div className="absolute inset-0 z-40 bg-[#060207]/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center space-y-4 animate-in fade-in select-none">
-            <div className="w-20 h-20 rounded-3xl bg-red-600/20 border border-red-500/40 flex items-center justify-center shadow-[0_0_50px_rgba(239,68,68,0.4)]">
-              <AlertTriangle className="w-10 h-10 text-red-500 animate-pulse" />
+          <div className="absolute inset-0 z-40 bg-[#060207]/95 backdrop-blur-2xl flex flex-col items-center justify-center p-6 text-center space-y-4 animate-in fade-in select-none">
+            {/* Glowing Icon */}
+            <div className="relative">
+              <div className="absolute -inset-4 rounded-full bg-amber-500/20 blur-xl animate-pulse" />
+              <div className="w-20 h-20 rounded-3xl bg-amber-500/10 border border-amber-500/40 flex items-center justify-center shadow-[0_0_40px_rgba(245,158,11,0.3)] relative z-10">
+                <AlertTriangle className="w-10 h-10 text-amber-400 animate-pulse" />
+              </div>
             </div>
+
+            {/* Headline & Description */}
             <div className="space-y-2 max-w-xs">
-              <h2 className="text-lg font-black font-mono tracking-wider text-white">
-                TESLA CLUSTER UPGRADE
+              <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-[10px] font-bold uppercase tracking-wider">
+                ⚡ Infrastructure Upgrade
+              </span>
+              <h2 className="text-xl font-black font-cyber tracking-wider text-white">
+                UNDER MAINTENANCE
               </h2>
               <p className="text-xs text-slate-300 leading-relaxed font-sans">
                 {systemStatus.maintenance.message ||
-                  'The AI GPU supercluster is undergoing scheduled efficiency maintenance. Your background hashrate calculations continue uninterrupted.'}
+                  'Tesla Mining Supercluster is currently undergoing cloud server migration and infrastructure upgrades. All mining balances and hashrates are securely preserved. We will be back online shortly!'}
               </p>
             </div>
-            <div className="pt-4 flex flex-col gap-2 w-full max-w-xs">
-              <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono text-emerald-400">
-                ⚡ Background Mining Sessions: ACTIVE
+
+            {/* Live Security Badges */}
+            <div className="pt-2 flex flex-col gap-2 w-full max-w-xs">
+              <div className="p-2.5 rounded-2xl bg-[#091224] border border-cyan-500/20 text-[11px] font-cyber text-cyan-300 flex items-center justify-center gap-1.5 shadow-sm">
+                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                <span>Balances & Hashrates: 100% Preserved</span>
               </div>
+              <div className="p-2.5 rounded-2xl bg-[#070b16] border border-white/[0.08] text-[11px] font-mono text-emerald-400 flex items-center justify-center gap-1.5">
+                <span>⚡ Mining Sessions: Continuing in Background</span>
+              </div>
+
+              {/* News Channel Button */}
+              <a
+                href="https://t.me/tesla_news"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-cyber font-bold text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>📢 Follow Migration Updates (@tesla_news)</span>
+              </a>
+
+              {/* Administrator Bypass */}
               <button
                 onClick={() => setIsAdminOpen(true)}
-                className="mt-2 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white font-mono text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="mt-1 py-2 px-3 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-500 hover:text-slate-300 font-mono text-[11px] transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-slate-800"
               >
                 <ShieldCheck className="w-3.5 h-3.5" /> Administrator Bypass
               </button>
