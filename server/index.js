@@ -30,7 +30,7 @@ import {
   syncCampaignToSupabase,
   deleteCampaignFromSupabase,
 } from './db.js';
-import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate, tgRequest } from './bot.js';
+import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate, tgRequest } from './bot.js';
 import {
   startDepositWatcher,
   getDepositWatcherStatus,
@@ -2467,15 +2467,8 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
     return res.status(400).json({ error: 'Message cannot be empty' });
   }
 
-  let tgResult = { sent: 0, total: 0, failed: 0 };
-  if (sendToTelegram) {
-    tgResult = await broadcastTelegramMessage({
-      messageText: message,
-      photoUrl,
-      buttons,
-      targetAudience,
-    });
-  }
+  const targetIds = getBroadcastTargetIds(targetAudience);
+  const totalAudience = targetIds.length;
 
   if (setAsBanner) {
     db.announcement = {
@@ -2485,6 +2478,7 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
       link: buttons?.[0]?.url || '',
       updatedAt: Date.now(),
     };
+    saveDb();
   }
 
   const historyEntry = recordBroadcastHistory({
@@ -2493,20 +2487,51 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
     photoUrl,
     buttons,
     targetAudience,
-    sentCount: tgResult.sent || 0,
-    totalCount: tgResult.total || 0,
-    failedCount: tgResult.failed || 0,
+    sentCount: 0,
+    totalCount: totalAudience,
+    failedCount: 0,
+    status: sendToTelegram ? 'DISPATCHING' : 'COMPLETED',
     adminUser: 'SuperAdmin',
   });
 
-  addAuditLog('BROADCAST_SENT', `Broadcast "${(title || message).slice(0, 40)}" dispatched (${tgResult.sent}/${tgResult.total} sent, audience: ${targetAudience})`, 'SuperAdmin');
+  addAuditLog('BROADCAST_SENT', `Broadcast "${(title || message).slice(0, 40)}" dispatched (${targetAudience}, ${totalAudience} miners)`, 'SuperAdmin');
 
+  // Immediately respond to client to guarantee ZERO timeouts or network errors
   res.json({
     success: true,
-    message: `Broadcast processed! Delivered to ${tgResult.sent} of ${tgResult.total} Telegram users.`,
-    tgResult,
+    message: `Broadcast initiated! Transmitting to ${totalAudience} miners in background.`,
+    tgResult: { sent: 0, total: totalAudience, failed: 0 },
     historyEntry,
+    status: 'DISPATCHING',
   });
+
+  // Execute transmission asynchronously in background
+  if (sendToTelegram && totalAudience > 0) {
+    (async () => {
+      try {
+        const tgResult = await broadcastTelegramMessage({
+          messageText: message,
+          photoUrl,
+          buttons,
+          targetAudience,
+          onProgress: (sent, failed, total) => {
+            historyEntry.sentCount = sent;
+            historyEntry.failedCount = failed;
+            historyEntry.totalCount = total;
+          },
+        });
+        historyEntry.sentCount = tgResult.sent || 0;
+        historyEntry.failedCount = tgResult.failed || 0;
+        historyEntry.totalCount = tgResult.total || totalAudience;
+        historyEntry.status = 'COMPLETED';
+        saveDb();
+      } catch (err) {
+        console.error('[Broadcast] Background dispatch failed:', err);
+        historyEntry.status = 'FAILED';
+        saveDb();
+      }
+    })();
+  }
 });
 
 // 15.15.1 Send Test Broadcast to Specific Admin Telegram ID

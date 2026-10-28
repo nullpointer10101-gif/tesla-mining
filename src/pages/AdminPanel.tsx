@@ -823,7 +823,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       return;
     }
     setIsSendingHype(true);
-    const tId = toast.loading('Transmitting broadcast to miners via Telegram bot...');
+    const tId = toast.loading('Initiating broadcast transmission to miners...');
     try {
       const buttons = [];
       if (hypeButtonText && hypeButtonUrl) {
@@ -838,15 +838,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         sendToTelegram: true,
       });
 
-      const tg = res?.tgResult || res?.data?.tgResult || {};
-      const sent = Number(tg.sent ?? res?.sentCount ?? 0);
-      const failed = Number(tg.failed ?? res?.failedCount ?? 0);
-      const total = Number(tg.total ?? res?.totalCount ?? (sent + failed));
+      const entry = res?.historyEntry || {};
+      const tg = res?.tgResult || {};
+      const total = Number(tg.total ?? entry.totalCount ?? totalUsersCount);
 
       const stats: BroadcastStats = {
-        sent,
-        failed,
-        total,
+        sent: Number(tg.sent ?? entry.sentCount ?? 0),
+        failed: Number(tg.failed ?? entry.failedCount ?? 0),
+        total: total,
         targetAudience: hypeAudience,
         timestamp: Date.now(),
         messagePreview: hypeContent.slice(0, 100),
@@ -858,14 +857,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       } catch {}
 
       toast.success(
-        `🚀 Broadcast Dispatched!\n✅ Done: ${sent.toLocaleString()} | ❌ Failed: ${failed.toLocaleString()} | Total: ${total.toLocaleString()}`,
-        { id: tId, duration: 6000 }
+        `🚀 Broadcast Launched!\nDelivering to ${total.toLocaleString()} miners in background...`,
+        { id: tId, duration: 5000 }
       );
 
-      loadBroadcastHistory();
+      // Refresh broadcast history immediately
+      await loadBroadcastHistory();
+
+      // Live poll every 2.5s for 30s to update delivery numbers in real-time
+      let pollCount = 0;
+      const pollTimer = setInterval(async () => {
+        pollCount++;
+        await loadBroadcastHistory();
+        if (pollCount >= 12) {
+          clearInterval(pollTimer);
+        }
+      }, 2500);
     } catch (err: any) {
       console.error('Failed to send broadcast:', err);
-      toast.error(err?.response?.data?.error || 'Failed to send broadcast', { id: tId });
+      toast.error(err?.response?.data?.error || err?.message || 'Failed to send broadcast', { id: tId });
     } finally {
       setIsSendingHype(false);
     }

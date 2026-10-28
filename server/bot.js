@@ -563,36 +563,36 @@ export async function broadcastTelegramMessage(payload) {
     }
   }
 
-  // Filter recipient chat IDs
-  let targetIds = [];
+// Helper to resolve broadcast target Telegram IDs
+export function getBroadcastTargetIds(targetAudience = 'ALL', testChatId = null) {
   if (targetAudience === 'TEST_SINGLE' && testChatId) {
-    targetIds = [String(testChatId)];
-  } else {
-    const allUsers = Object.values(db.users || {});
-    targetIds = allUsers.filter(u => {
-      const chatId = String(u.telegramId);
-      // Valid numeric Telegram IDs only (6 to 12 digits)
-      if (!/^\d{6,12}$/.test(chatId)) return false;
-
-      // Skip users who blocked the bot or have non-existent chats
-      if (u.botBlocked) return false;
-
-      if (targetAudience === 'ACTIVE_MINERS') {
-        return Boolean(u.isAgentActive);
-      }
-      if (targetAudience === 'PAID_DEPOSITORS' || targetAudience === 'DEPOSITORS') {
-        return (u.totalDepositedUsd || 0) > 0;
-      }
-      if (targetAudience === 'NON_DEPOSITORS') {
-        return (u.totalDepositedUsd || 0) === 0;
-      }
-      if (targetAudience === 'INACTIVE_MINERS') {
-        const lastActive = u.lastHarvestAt || u.agentStartedAt || u.createdAt || 0;
-        return !u.isAgentActive || (Date.now() - lastActive > 24 * 3600 * 1000);
-      }
-      return true; // 'ALL'
-    }).map(u => String(u.telegramId));
+    return [String(testChatId)];
   }
+  const allUsers = Object.values(db.users || {});
+  return allUsers.filter(u => {
+    const chatId = String(u.telegramId);
+    if (!/^\d{6,12}$/.test(chatId)) return false;
+    if (u.botBlocked) return false;
+
+    if (targetAudience === 'ACTIVE_MINERS') {
+      return Boolean(u.isAgentActive);
+    }
+    if (targetAudience === 'PAID_DEPOSITORS' || targetAudience === 'DEPOSITORS') {
+      return (u.totalDepositedUsd || 0) > 0;
+    }
+    if (targetAudience === 'NON_DEPOSITORS') {
+      return (u.totalDepositedUsd || 0) === 0;
+    }
+    if (targetAudience === 'INACTIVE_MINERS') {
+      const lastActive = u.lastHarvestAt || u.agentStartedAt || u.createdAt || 0;
+      return !u.isAgentActive || (Date.now() - lastActive > 24 * 3600 * 1000);
+    }
+    return true; // 'ALL'
+  }).map(u => String(u.telegramId));
+}
+
+  // Filter recipient chat IDs
+  const targetIds = getBroadcastTargetIds(targetAudience, testChatId);
 
   let sent = 0;
   let failed = 0;
@@ -606,63 +606,71 @@ export async function broadcastTelegramMessage(payload) {
   activeBroadcastAbortController = new AbortController();
   const signal = activeBroadcastAbortController.signal;
 
-  for (const chatId of targetIds) {
+  const BATCH_SIZE = 8;
+  for (let i = 0; i < targetIds.length; i += BATCH_SIZE) {
     if (signal.aborted) {
       console.warn('[Broadcast] Aborted by emergency stop signal.');
       break;
     }
-    try {
-      let res;
-      if (photoUrl && photoUrl.trim().startsWith('http')) {
-        res = await tgRequest('sendPhoto', {
-          chat_id: chatId,
-          photo: photoUrl.trim(),
-          caption: formattedMessage,
-          parse_mode: 'HTML',
-          reply_markup: replyMarkup,
-        });
-      } else {
-        res = await tgRequest('sendMessage', {
-          chat_id: chatId,
-          text: formattedMessage,
-          parse_mode: 'HTML',
-          reply_markup: replyMarkup,
-        });
-      }
 
-      if (res && res.ok) {
-        sent++;
-        const u = db.users[chatId];
-        if (u) {
-          u.hasStartedBot = true;
-          u.botBlocked = false;
-          saveDb(u);
+    const batch = targetIds.slice(i, i + BATCH_SIZE);
+    await Promise.allSettled(batch.map(async (chatId) => {
+      try {
+        let res;
+        if (photoUrl && photoUrl.trim().startsWith('http')) {
+          res = await tgRequest('sendPhoto', {
+            chat_id: chatId,
+            photo: photoUrl.trim(),
+            caption: formattedMessage,
+            parse_mode: 'HTML',
+            reply_markup: replyMarkup,
+          });
+        } else {
+          res = await tgRequest('sendMessage', {
+            chat_id: chatId,
+            text: formattedMessage,
+            parse_mode: 'HTML',
+            reply_markup: replyMarkup,
+          });
         }
-      } else {
-        failed++;
-        const desc = res?.description || res?.error || 'Failed';
-        if (errors.length < 5) errors.push(`Chat ${chatId}: ${desc}`);
-        const u = db.users[chatId];
-        if (u) {
-          if (res?.error_code === 403 || desc.toLowerCase().includes('forbidden') || desc.toLowerCase().includes('blocked')) {
-            u.hasStartedBot = false;
-            u.botBlocked = true;
-            saveDb(u);
-          } else if (res?.error_code === 400 && desc.toLowerCase().includes('chat not found')) {
-            u.botBlocked = true;
-            saveDb(u);
+
+        if (res && res.ok) {
+          sent++;
+          const u = db.users[chatId];
+          if (u) {
+            u.hasStartedBot = true;
+            u.botBlocked = false;
+          }
+        } else {
+          failed++;
+          const desc = res?.description || res?.error || 'Failed';
+          if (errors.length < 5) errors.push(`Chat ${chatId}: ${desc}`);
+          const u = db.users[chatId];
+          if (u) {
+            if (res?.error_code === 403 || desc.toLowerCase().includes('forbidden') || desc.toLowerCase().includes('blocked')) {
+              u.hasStartedBot = false;
+              u.botBlocked = true;
+            } else if (res?.error_code === 400 && desc.toLowerCase().includes('chat not found')) {
+              u.botBlocked = true;
+            }
           }
         }
+      } catch (e) {
+        failed++;
+        if (errors.length < 5) errors.push(`Chat ${chatId}: ${e.message}`);
       }
-    } catch (e) {
-      failed++;
-      if (errors.length < 5) errors.push(`Chat ${chatId}: ${e.message}`);
+    }));
+
+    if (typeof payload?.onProgress === 'function') {
+      try {
+        payload.onProgress(sent, failed, targetIds.length);
+      } catch {}
     }
 
-    // Micro delay to respect Telegram limits
-    if (targetIds.length > 5) {
+    // Micro delay between concurrent batches to respect Telegram limits
+    if (targetIds.length > BATCH_SIZE) {
       if (signal.aborted) break;
-      await new Promise(r => setTimeout(r, 35));
+      await new Promise(r => setTimeout(r, 40));
     }
   }
 
