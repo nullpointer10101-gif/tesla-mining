@@ -431,6 +431,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const [hypeButtonUrl, setHypeButtonUrl] = useState(PREBUILT_TEMPLATES[0].buttonUrl);
   const [hypeAudience, setHypeAudience] = useState('ALL');
   const [isSendingHype, setIsSendingHype] = useState(false);
+  const [testTelegramId, setTestTelegramId] = useState('');
+  const [isSendingTest, setIsSendingTest] = useState(false);
+
+  interface BroadcastStats {
+    sent: number;
+    failed: number;
+    total: number;
+    targetAudience: string;
+    timestamp: number;
+    messagePreview?: string;
+  }
+
+  const [lastBroadcastResult, setLastBroadcastResult] = useState<BroadcastStats | null>(() => {
+    try {
+      const saved = localStorage.getItem('tesla_last_broadcast_stats');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [broadcastHistory, setBroadcastHistory] = useState<any[]>([]);
+  const [isLoadingBroadcastHistory, setIsLoadingBroadcastHistory] = useState(false);
 
   // Modals
   const [inspectUser, setInspectUser] = useState<AdminUser | null>(null);
@@ -698,6 +720,41 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     }
   };
 
+  const loadBroadcastHistory = useCallback(async () => {
+    try {
+      setIsLoadingBroadcastHistory(true);
+      const res = await adminApi.getBroadcastHistory();
+      const list = res?.history || res?.data?.history || (Array.isArray(res) ? res : []);
+      setBroadcastHistory(list);
+      if (list.length > 0) {
+        setLastBroadcastResult((prev) => {
+          const latest = list[0];
+          const latestTime = latest.timestamp || latest.sentAt || 0;
+          if (prev && prev.timestamp >= latestTime) return prev;
+          const sent = Number(latest.sentCount ?? latest.sent ?? 0);
+          const failed = Number(latest.failedCount ?? latest.failed ?? 0);
+          const total = Number(latest.totalCount ?? latest.total ?? (sent + failed));
+          const updated: BroadcastStats = {
+            sent,
+            failed,
+            total,
+            targetAudience: latest.targetAudience || 'ALL',
+            timestamp: latestTime || Date.now(),
+            messagePreview: latest.message ? String(latest.message).slice(0, 100) : undefined,
+          };
+          try {
+            localStorage.setItem('tesla_last_broadcast_stats', JSON.stringify(updated));
+          } catch {}
+          return updated;
+        });
+      }
+    } catch (e) {
+      console.error('Failed to load broadcast history:', e);
+    } finally {
+      setIsLoadingBroadcastHistory(false);
+    }
+  }, []);
+
   const loadAllData = useCallback(async () => {
     setIsLoading(true);
     await Promise.allSettled([
@@ -708,9 +765,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       loadSettings(),
       loadAdminTasks(),
       loadCampaigns(),
+      loadBroadcastHistory(),
     ]);
     setIsLoading(false);
-  }, [loadOverview, loadUsers, loadDeposits, loadPayouts, loadSettings, loadAdminTasks, loadCampaigns]);
+  }, [loadOverview, loadUsers, loadDeposits, loadPayouts, loadSettings, loadAdminTasks, loadCampaigns, loadBroadcastHistory]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -726,18 +784,52 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     if (isAuthenticated && currentTab === 'withdrawals') loadPayouts();
     if (isAuthenticated && currentTab === 'tasks') loadAdminTasks();
     if (isAuthenticated && currentTab === 'campaigns') loadCampaigns();
-  }, [isAuthenticated, currentTab, loadUsers, loadDeposits, loadPayouts, loadAdminTasks, loadCampaigns]);
+    if (isAuthenticated && currentTab === 'broadcast') loadBroadcastHistory();
+  }, [isAuthenticated, currentTab, loadUsers, loadDeposits, loadPayouts, loadAdminTasks, loadCampaigns, loadBroadcastHistory]);
 
   // Operational Actions
-  const handleSendHypeBroadcast = async () => {
-    setIsSendingHype(true);
-    const tId = toast.loading('Transmitting broadcast to all active miners via Telegram bot...');
+  const handleSendTestBroadcast = async () => {
+    if (!testTelegramId.trim()) {
+      toast.error('Enter your Telegram numeric ID first');
+      return;
+    }
+    if (!hypeContent.trim()) {
+      toast.error('Message content cannot be empty');
+      return;
+    }
+    setIsSendingTest(true);
+    const tId = toast.loading(`Sending test notification to Telegram ID ${testTelegramId}...`);
     try {
       const buttons = [];
       if (hypeButtonText && hypeButtonUrl) {
         buttons.push({ text: hypeButtonText, url: hypeButtonUrl, isWebApp: true });
       }
-      await adminApi.broadcast({
+      const res: any = await adminApi.sendTestBroadcast({
+        message: hypeContent,
+        buttons,
+        testChatId: testTelegramId.trim(),
+      });
+      toast.success(res?.message || `Test broadcast sent to ${testTelegramId}!`, { id: tId });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Test send failed. Verify your Telegram ID', { id: tId });
+    } finally {
+      setIsSendingTest(false);
+    }
+  };
+
+  const handleSendHypeBroadcast = async () => {
+    if (!hypeContent.trim()) {
+      toast.error('Message content cannot be empty');
+      return;
+    }
+    setIsSendingHype(true);
+    const tId = toast.loading('Transmitting broadcast to miners via Telegram bot...');
+    try {
+      const buttons = [];
+      if (hypeButtonText && hypeButtonUrl) {
+        buttons.push({ text: hypeButtonText, url: hypeButtonUrl, isWebApp: true });
+      }
+      const res: any = await adminApi.broadcast({
         title: 'Telegram Announcement',
         message: hypeContent,
         photoUrl: '',
@@ -745,9 +837,35 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         targetAudience: hypeAudience,
         sendToTelegram: true,
       });
-      toast.success('Broadcast successfully sent to Telegram users!', { id: tId });
-    } catch {
-      toast.error('Failed to send broadcast', { id: tId });
+
+      const tg = res?.tgResult || res?.data?.tgResult || {};
+      const sent = Number(tg.sent ?? res?.sentCount ?? 0);
+      const failed = Number(tg.failed ?? res?.failedCount ?? 0);
+      const total = Number(tg.total ?? res?.totalCount ?? (sent + failed));
+
+      const stats: BroadcastStats = {
+        sent,
+        failed,
+        total,
+        targetAudience: hypeAudience,
+        timestamp: Date.now(),
+        messagePreview: hypeContent.slice(0, 100),
+      };
+
+      setLastBroadcastResult(stats);
+      try {
+        localStorage.setItem('tesla_last_broadcast_stats', JSON.stringify(stats));
+      } catch {}
+
+      toast.success(
+        `🚀 Broadcast Dispatched!\n✅ Done: ${sent.toLocaleString()} | ❌ Failed: ${failed.toLocaleString()} | Total: ${total.toLocaleString()}`,
+        { id: tId, duration: 6000 }
+      );
+
+      loadBroadcastHistory();
+    } catch (err: any) {
+      console.error('Failed to send broadcast:', err);
+      toast.error(err?.response?.data?.error || 'Failed to send broadcast', { id: tId });
     } finally {
       setIsSendingHype(false);
     }
@@ -2451,17 +2569,153 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
            ========================================================================= */}
         {currentTab === 'broadcast' && (
           <div className="space-y-6">
-            <div>
-              <h3 className="font-extrabold text-white text-base sm:text-lg">
-                📢 Telegram Bot Broadcast Hub
-              </h3>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Send rich notification announcements directly to all registered miners via the Telegram bot
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-extrabold text-white text-base sm:text-lg flex items-center gap-2">
+                  <span>📢</span> Telegram Bot Broadcast Hub
+                </h3>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Send rich notification announcements directly to all registered miners via the Telegram bot
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={loadBroadcastHistory}
+                disabled={isLoadingBroadcastHistory}
+                className="px-3.5 py-1.5 rounded-lg bg-[#141722] hover:bg-[#1E2330] border border-zinc-700 text-xs font-mono text-zinc-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isLoadingBroadcastHistory ? 'animate-spin text-amber-400' : ''}`} />
+                Refresh Transmission Stats
+              </button>
             </div>
 
             {/* Payouts Channel Auto-Mirror Widget (Live Telegram Proofs) */}
             <AutoMirrorWidget />
+
+            {/* =========================================================================
+                BROADCAST TRANSMISSION METRICS & DELIVERY STATUS
+               ========================================================================= */}
+            <div className="bg-[#12141A] border border-zinc-800/80 rounded-xl p-5 space-y-4 shadow-xl">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-3">
+                <div className="flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-amber-400" />
+                  <h4 className="font-bold text-white text-xs sm:text-sm uppercase tracking-wide">
+                    Broadcast Transmission Statistics & Delivery Metrics
+                  </h4>
+                </div>
+                {lastBroadcastResult ? (
+                  <span className="text-[11px] font-mono text-zinc-400 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-zinc-500" />
+                    Last Transmission: {new Date(lastBroadcastResult.timestamp).toLocaleString()} ({lastBroadcastResult.targetAudience})
+                  </span>
+                ) : (
+                  <span className="text-[11px] font-mono text-zinc-500">
+                    Awaiting initial broadcast in current session
+                  </span>
+                )}
+              </div>
+
+              {/* 4-Stat Metric Grid */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {/* 1. DELIVERED / DONE */}
+                <div className="bg-emerald-950/20 border border-emerald-500/30 rounded-xl p-3.5 relative overflow-hidden">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-extrabold text-emerald-400 uppercase tracking-wider">
+                      Done / Delivered
+                    </span>
+                    <CheckCircle className="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <div className="text-2xl font-black font-mono text-white mt-1">
+                    {lastBroadcastResult ? lastBroadcastResult.sent.toLocaleString() : '0'}
+                  </div>
+                  <div className="text-[10px] text-emerald-300/80 font-mono mt-1 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse" />
+                    Delivered successfully
+                  </div>
+                </div>
+
+                {/* 2. FAILED / BLOCKED */}
+                <div className="bg-rose-950/20 border border-rose-500/30 rounded-xl p-3.5 relative overflow-hidden">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-extrabold text-rose-400 uppercase tracking-wider">
+                      Failed / Blocked
+                    </span>
+                    <AlertTriangle className="w-4 h-4 text-rose-400" />
+                  </div>
+                  <div className="text-2xl font-black font-mono text-white mt-1">
+                    {lastBroadcastResult ? lastBroadcastResult.failed.toLocaleString() : '0'}
+                  </div>
+                  <div className="text-[10px] text-rose-300/80 font-mono mt-1">
+                    {lastBroadcastResult && lastBroadcastResult.failed > 0
+                      ? 'Bot blocked or chat deleted'
+                      : '0 transmission errors'}
+                  </div>
+                </div>
+
+                {/* 3. TOTAL TARGETED */}
+                <div className="bg-cyan-950/20 border border-cyan-500/30 rounded-xl p-3.5 relative overflow-hidden">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-extrabold text-cyan-400 uppercase tracking-wider">
+                      Total Audience
+                    </span>
+                    <UsersIcon className="w-4 h-4 text-cyan-400" />
+                  </div>
+                  <div className="text-2xl font-black font-mono text-white mt-1">
+                    {lastBroadcastResult
+                      ? lastBroadcastResult.total.toLocaleString()
+                      : totalUsersCount.toLocaleString()}
+                  </div>
+                  <div className="text-[10px] text-cyan-300/80 font-mono mt-1 truncate">
+                    Scope: {lastBroadcastResult ? lastBroadcastResult.targetAudience : hypeAudience}
+                  </div>
+                </div>
+
+                {/* 4. SUCCESS RATE */}
+                <div className="bg-amber-950/20 border border-amber-500/30 rounded-xl p-3.5 relative overflow-hidden">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-extrabold text-amber-400 uppercase tracking-wider">
+                      Delivery Rate
+                    </span>
+                    <Zap className="w-4 h-4 text-amber-400" />
+                  </div>
+                  <div className="text-2xl font-black font-mono text-white mt-1">
+                    {lastBroadcastResult && lastBroadcastResult.total > 0
+                      ? `${((lastBroadcastResult.sent / lastBroadcastResult.total) * 100).toFixed(1)}%`
+                      : '100%'}
+                  </div>
+                  <div className="w-full bg-zinc-800 rounded-full h-1.5 mt-2 overflow-hidden">
+                    <div
+                      className="bg-amber-400 h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: lastBroadcastResult && lastBroadcastResult.total > 0
+                          ? `${Math.min(100, (lastBroadcastResult.sent / lastBroadcastResult.total) * 100)}%`
+                          : '100%',
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {lastBroadcastResult && (
+                <div className="bg-[#181B22] border border-zinc-800 rounded-lg p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-zinc-300 flex items-center gap-2">
+                    <span className="text-emerald-400 font-bold">● Completed Transmission:</span>
+                    <span>
+                      Dispatched <span className="text-white font-mono font-bold">{lastBroadcastResult.sent.toLocaleString()}</span> of{' '}
+                      <span className="text-white font-mono font-bold">{lastBroadcastResult.total.toLocaleString()}</span> miners successfully.
+                    </span>
+                  </div>
+                  <div className="text-zinc-400 text-[11px] font-mono">
+                    Failure rate:{' '}
+                    <span className={lastBroadcastResult.failed > 0 ? 'text-rose-400 font-bold' : 'text-zinc-400'}>
+                      {lastBroadcastResult.total > 0
+                        ? `${((lastBroadcastResult.failed / lastBroadcastResult.total) * 100).toFixed(1)}%`
+                        : '0%'}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Message Composer */}
@@ -2541,6 +2795,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   </select>
                 </div>
 
+                {/* Optional Test Dispatch Input */}
+                <div className="pt-2 border-t border-zinc-800/80">
+                  <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
+                    TEST DISPATCH BEFORE BROADCAST (OPTIONAL)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Enter your Telegram ID (e.g. 583920192)"
+                      value={testTelegramId}
+                      onChange={(e) => setTestTelegramId(e.target.value)}
+                      className="flex-1 bg-[#181B22] border border-zinc-700 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-amber-400"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSendTestBroadcast}
+                      disabled={isSendingTest || !testTelegramId.trim()}
+                      className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white font-bold text-xs uppercase cursor-pointer disabled:opacity-40 transition-colors"
+                    >
+                      {isSendingTest ? 'Sending...' : 'Send Test'}
+                    </button>
+                  </div>
+                </div>
+
                 <button
                   onClick={handleSendHypeBroadcast}
                   disabled={isSendingHype}
@@ -2577,6 +2855,111 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   )}
                 </div>
               </div>
+            </div>
+
+            {/* =========================================================================
+                BROADCAST TRANSMISSION HISTORY & AUDIT LOGS
+               ========================================================================= */}
+            <div className="bg-[#12141A] border border-zinc-800/80 rounded-xl p-5 space-y-4 shadow-xl font-mono text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-3">
+                <div className="flex items-center gap-2">
+                  <span>📜</span>
+                  <h4 className="font-bold text-white text-sm uppercase tracking-wide">
+                    Broadcast Transmission History & Delivery Logs
+                  </h4>
+                </div>
+                <span className="text-[11px] text-zinc-400">
+                  {broadcastHistory.length} Recorded Transmissions
+                </span>
+              </div>
+
+              {broadcastHistory.length === 0 ? (
+                <div className="py-10 text-center text-zinc-500 font-mono text-xs">
+                  No broadcast transmissions recorded yet. Dispatched announcements will record delivery counts (Done / Failed) automatically.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs font-mono">
+                    <thead>
+                      <tr className="border-b border-zinc-800 text-zinc-400 text-[10px] uppercase">
+                        <th className="py-2.5 px-3">Date & Time</th>
+                        <th className="py-2.5 px-3">Audience</th>
+                        <th className="py-2.5 px-3 text-center">Done (Sent)</th>
+                        <th className="py-2.5 px-3 text-center">Failed</th>
+                        <th className="py-2.5 px-3 text-center">Total</th>
+                        <th className="py-2.5 px-3 text-center">Delivery Rate</th>
+                        <th className="py-2.5 px-3 text-left">Message Title / Excerpt</th>
+                        <th className="py-2.5 px-3 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
+                      {broadcastHistory.map((item, idx) => {
+                        const sent = Number(item.sentCount ?? item.sent ?? 0);
+                        const failed = Number(item.failedCount ?? item.failed ?? 0);
+                        const total = Number(item.totalCount ?? item.total ?? (sent + failed));
+                        const rate = total > 0 ? ((sent / total) * 100).toFixed(1) : '100';
+                        return (
+                          <tr key={item.id || idx} className="hover:bg-zinc-800/30 transition-colors">
+                            <td className="py-3 px-3 text-zinc-400 whitespace-nowrap">
+                              {new Date(item.timestamp || item.sentAt || Date.now()).toLocaleString()}
+                            </td>
+                            <td className="py-3 px-3">
+                              <span className="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-300 text-[10px] font-bold">
+                                {item.targetAudience || 'ALL'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold">
+                                +{sent.toLocaleString()} Done
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              {failed > 0 ? (
+                                <span className="px-2 py-0.5 rounded bg-rose-500/10 border border-rose-500/20 text-rose-400 font-bold">
+                                  {failed.toLocaleString()} Failed
+                                </span>
+                              ) : (
+                                <span className="text-zinc-500 text-[11px]">0</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-center text-white font-bold">
+                              {total.toLocaleString()}
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              <span className="text-amber-400 font-bold">{rate}%</span>
+                            </td>
+                            <td className="py-3 px-3 text-left">
+                              <span
+                                className="text-zinc-400 text-[11px] truncate max-w-[200px] inline-block"
+                                title={item.message || item.title}
+                              >
+                                {item.title || (item.message ? item.message.slice(0, 35) + '...' : 'Announcement')}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 text-right">
+                              {item.message && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHypeContent(item.message);
+                                    if (item.buttons?.[0]?.text) setHypeButtonText(item.buttons[0].text);
+                                    if (item.buttons?.[0]?.url) setHypeButtonUrl(item.buttons[0].url);
+                                    if (item.targetAudience) setHypeAudience(item.targetAudience);
+                                    toast.success('Loaded broadcast into composer');
+                                  }}
+                                  className="px-2 py-1 rounded bg-[#181D2A] hover:bg-zinc-700 text-zinc-300 hover:text-white text-[10px] font-mono transition-colors cursor-pointer"
+                                >
+                                  Reuse
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}

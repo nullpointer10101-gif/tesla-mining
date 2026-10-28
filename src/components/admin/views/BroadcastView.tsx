@@ -508,19 +508,35 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
             </div>
           ) : (
             <div className="divide-y divide-[#1E2330]">
-              {broadcastHistory.map((h, i) => (
-                <div key={i} className="py-3 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="font-bold text-white">{h.title || 'Broadcast Event'}</div>
-                    <div className="text-[10px] text-slate-500">
-                      Sent at {new Date(h.sentAt || Date.now()).toLocaleString()} • Target: {h.targetAudience}
+              {broadcastHistory.map((h, i) => {
+                const sent = Number(h.sentCount ?? h.sent ?? 0);
+                const failed = Number(h.failedCount ?? h.failed ?? 0);
+                const total = Number(h.totalCount ?? h.total ?? (sent + failed));
+                const rate = total > 0 ? ((sent / total) * 100).toFixed(1) : '100';
+                return (
+                  <div key={i} className="py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-white">{h.title || 'Broadcast Event'}</div>
+                      <div className="text-[10px] text-slate-500">
+                        Sent at {new Date(h.sentAt || h.timestamp || Date.now()).toLocaleString()} • Target: {h.targetAudience}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
+                        +{sent.toLocaleString()} Done
+                      </span>
+                      {failed > 0 && (
+                        <span className="px-2 py-0.5 rounded text-[10px] bg-rose-500/10 text-rose-400 border border-rose-500/20 font-bold">
+                          {failed.toLocaleString()} Failed
+                        </span>
+                      )}
+                      <span className="px-2 py-0.5 rounded text-[10px] bg-zinc-800 text-zinc-300 border border-zinc-700">
+                        {total.toLocaleString()} Total ({rate}%)
+                      </span>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                    DISPATCHED
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
