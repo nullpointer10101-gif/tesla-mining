@@ -45280,6 +45280,19 @@
       "createdAt": 1793169140871,
       "verifiedDepositNow": 0,
       "withdrawalUnlocked": false
+    },
+    "6449549034": {
+      "telegramId": "6449549034",
+      "username": "Diego9264",
+      "fullName": "Diegoemismara",
+      "power": 58675,
+      "usdBalance": 0,
+      "tokens": 0.000301,
+      "isAgentActive": true,
+      "agentExpiresAt": 1793238420225,
+      "totalDepositedUsd": 0,
+      "totalWithdrawnUsd": 0,
+      "createdAt": 1793216820225
     }
   },
   "deposits": [
@@ -45368,7 +45381,7 @@
       "network": "USDT (TON)",
       "address": "Verified Miner Destination",
       "amountUsd": 0.1,
-      "status": "COMPLETED",
+      "status": "REJECTED",
       "timestamp": 1792673735759,
       "processedAt": 1793018212090
     },
@@ -45378,7 +45391,7 @@
       "network": "USDT (TON)",
       "address": "Verified Miner Destination",
       "amountUsd": 0.1,
-      "status": "COMPLETED",
+      "status": "REJECTED",
       "timestamp": 1792090183850,
       "processedAt": 1793018211502
     },
@@ -45388,7 +45401,7 @@
       "network": "USDT (TON)",
       "address": "Verified Miner Destination",
       "amountUsd": 0.3221,
-      "status": "COMPLETED",
+      "status": "REJECTED",
       "timestamp": 1792097492606,
       "processedAt": 1793018210870
     },
@@ -45398,7 +45411,7 @@
       "network": "USDT (TON)",
       "address": "Verified Miner Destination",
       "amountUsd": 0.5895,
-      "status": "COMPLETED",
+      "status": "REJECTED",
       "timestamp": 1792791314275,
       "processedAt": 1793018210383
     }
@@ -66612,7 +66625,7 @@
     }
   ],
   "settings": {
-    "dailyProfitPercent": 10.0,
+    "dailyProfitPercent": 10,
     "powerPerUsd": 10000,
     "tokensPerUsd": 10000,
     "usdPerToken": 0.0001,

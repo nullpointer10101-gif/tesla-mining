@@ -30,7 +30,7 @@ import {
   syncCampaignToSupabase,
   deleteCampaignFromSupabase,
 } from './db.js';
-import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate } from './bot.js';
+import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate, tgRequest } from './bot.js';
 import {
   startDepositWatcher,
   getDepositWatcherStatus,
@@ -2281,7 +2281,7 @@ app.get('/api/admin/payouts', requireAdminAuth, (req, res) => {
 });
 
 app.post('/api/admin/payouts/action', requireAdminAuth, async (req, res) => {
-  const { payoutId, action, txHash, rejectReason } = req.body;
+  const { payoutId, action, txHash, rejectReason, silent } = req.body;
   const payout = (db.payouts || []).find(p => p.id === payoutId);
   if (!payout) return res.status(404).json({ error: 'Payout request not found' });
 
@@ -2293,10 +2293,18 @@ app.post('/api/admin/payouts/action', requireAdminAuth, async (req, res) => {
     syncPayoutToSupabase(payout);
     addAuditLog('PAYOUT_APPROVE', `Approved payout ${payoutId} of $${payout.amountUsd} to user ${payout.telegramId}`, 'SuperAdmin');
     
-    // Send live user notification via Telegram Bot
-    try {
-      await broadcastTelegramMessage(`💸 <b>Withdrawal Settlement Confirmed!</b>\n\nYour payout request of <b>$${Number(payout.amountUsd).toFixed(2)} USD</b> has been approved and sent to your wallet.\n\n🌐 Network: ${payout.network}\n💼 Destination: <code>${payout.address}</code>\n🔗 TX Hash: <code>${payout.txHash}</code>\n\nThank you for mining with Tesla Mining Farm!`, [payout.telegramId]);
-    } catch (e) {}
+    // Send live user notification strictly to that specific user ONLY (never broadcast!)
+    if (payout.telegramId && !silent) {
+      try {
+        await tgRequest('sendMessage', {
+          chat_id: String(payout.telegramId),
+          text: `💸 <b>Withdrawal Settlement Confirmed!</b>\n\nYour payout request of <b>$${Number(payout.amountUsd).toFixed(2)} USD</b> has been approved and sent to your wallet.\n\n🌐 Network: ${payout.network}\n💼 Destination: <code>${payout.address}</code>\n🔗 TX Hash: <code>${payout.txHash}</code>\n\nThank you for mining with Tesla Mining Farm!`,
+          parse_mode: 'HTML',
+        });
+      } catch (e) {
+        console.warn('Error sending payout confirmation to user:', e.message);
+      }
+    }
 
     return res.json({ success: true, message: `Payout of $${payout.amountUsd} approved!`, payout });
   } else if (action === 'REJECT') {
@@ -2311,10 +2319,18 @@ app.post('/api/admin/payouts/action', requireAdminAuth, async (req, res) => {
     syncPayoutToSupabase(payout);
     addAuditLog('PAYOUT_REJECT', `Rejected payout ${payoutId} ($${payout.amountUsd}) and refunded user ${payout.telegramId}: ${payout.rejectReason}`, 'SuperAdmin');
     
-    // Send notification to user
-    try {
-      await broadcastTelegramMessage(`⚠️ <b>Withdrawal Request Declined</b>\n\nYour payout request of <b>$${Number(payout.amountUsd).toFixed(2)} USD</b> was declined.\nReason: <i>${payout.rejectReason}</i>\n\nFunds have been fully refunded to your available balance.`, [payout.telegramId]);
-    } catch (e) {}
+    // Only send notification if NOT silent (never broadcast!)
+    if (payout.telegramId && !silent && req.body.silent !== true) {
+      try {
+        await tgRequest('sendMessage', {
+          chat_id: String(payout.telegramId),
+          text: `⚠️ <b>Withdrawal Request Declined</b>\n\nYour payout request of <b>$${Number(payout.amountUsd).toFixed(2)} USD</b> was declined.\nReason: <i>${payout.rejectReason}</i>\n\nFunds have been fully refunded to your available balance.`,
+          parse_mode: 'HTML',
+        });
+      } catch (e) {
+        console.warn('Error sending payout rejection to user:', e.message);
+      }
+    }
 
     return res.json({ success: true, message: `Payout rejected and $${payout.amountUsd} refunded to user`, payout, user });
   }
