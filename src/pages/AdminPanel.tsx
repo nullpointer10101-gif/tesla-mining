@@ -1716,7 +1716,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   <option value="newest">⏰ Newest First</option>
                   <option value="oldest">📅 Oldest First</option>
                   <option value="power_desc">⚡ Highest GHS Power</option>
-                  <option value="balance_desc">🍯 Highest Balance</option>
+                  <option value="balance_desc">⚡ Highest Balance</option>
                   <option value="referrals_desc">👥 Most Referrals</option>
                 </select>
 
@@ -1780,7 +1780,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 { id: 'all', label: '🟡 All Users', isMatch: userFilter === 'all' && userSortBy === 'newest', onClick: () => { setUserFilter('all'); setUserSortBy('newest'); setUserPage(1); } },
                 { id: 'power', label: '⚡ Top Mining Power (GHS)', isMatch: userSortBy === 'power_desc', onClick: () => { setUserSortBy('power_desc'); setUserPage(1); } },
                 { id: 'referrals', label: '👥 Top Promoters / Referrers', isMatch: userSortBy === 'referrals_desc', onClick: () => { setUserSortBy('referrals_desc'); setUserPage(1); } },
-                { id: 'balance', label: '🍯 Top Honey Holders', isMatch: userSortBy === 'balance_desc', onClick: () => { setUserSortBy('balance_desc'); setUserPage(1); } },
+                { id: 'balance', label: '⚡ Top Token Holders', isMatch: userSortBy === 'balance_desc', onClick: () => { setUserSortBy('balance_desc'); setUserPage(1); } },
                 { id: 'active', label: '🟢 Active Miners', isMatch: userFilter === 'active', onClick: () => { setUserFilter('active'); setUserPage(1); } },
                 { id: 'banned', label: '🚫 Banned Accounts', isMatch: userFilter === 'banned', onClick: () => { setUserFilter('banned'); setUserPage(1); } },
               ].map((pill) => (
@@ -1888,7 +1888,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                             {/* 5. MINED BALANCE */}
                             <td className="py-3.5 px-3 whitespace-nowrap">
                               <span className="font-black text-amber-400 text-xs font-mono flex items-center gap-1">
-                                {(u.tokens || 0).toFixed(4)} 🍯
+                                {(u.tokens || 0).toFixed(4)} ⚡
                               </span>
                             </td>
 
@@ -2254,9 +2254,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
               </div>
             </div>
 
-            {/* Payouts Channel Auto-Mirror (Live Telegram Proofs) */}
-            <AutoMirrorWidget />
-
             {/* Withdrawals Table */}
             <div className="bg-[#0B0E14] border border-zinc-800/80 rounded-2xl overflow-hidden shadow-2xl">
               <div className="overflow-x-auto">
@@ -2266,7 +2263,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                       <th className="py-3.5 px-4">USER (CLICK TO INSPECT)</th>
                       <th className="py-3.5 px-3">DESTINATION ADDRESS</th>
                       <th className="py-3.5 px-3">AMOUNT & ASSET</th>
-                      <th className="py-3.5 px-3">HONEY MINED</th>
+                      <th className="py-3.5 px-3">TOKENS MINED</th>
                       <th className="py-3.5 px-3">STATUS</th>
                       <th className="py-3.5 px-3">REQUESTED AT</th>
                       <th className="py-3.5 px-4 text-right">ACTIONS</th>
@@ -2359,15 +2356,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
                             {/* AMOUNT & ASSET */}
                             <td className="py-3.5 px-3">
-                              <span className="font-black text-sm text-[#00E5FF] tracking-tight">
-                                {displayAmount} {assetSymbol}
-                              </span>
+                              <div>
+                                <span className="font-black text-sm text-[#00E5FF] tracking-tight block">
+                                  ${displayAmount} USD
+                                </span>
+                                <span className="text-[10px] text-zinc-400 font-mono block">
+                                  via {assetSymbol}
+                                </span>
+                              </div>
                             </td>
 
-                            {/* HONEY MINED */}
+                            {/* TOKENS MINED */}
                             <td className="py-3.5 px-3">
                               <span className="font-black text-sm text-amber-400 flex items-center gap-1">
-                                {displayTokens} 🍯
+                                {p.amountTokens ? Number(p.amountTokens).toLocaleString() : Math.round(Number(displayAmount) * 10000).toLocaleString()} ⚡
                               </span>
                             </td>
 

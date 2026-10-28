@@ -166,10 +166,21 @@ export async function creditUserDeposit({
     logWatcher(`🎉 User 6831818519 deposited >= $20 USDT! Credited +$10 bonus ($30 total), +100,000 GH/s extra power (300,000 GH/s total) and unlocked future withdrawals.`);
   }
 
-  // Credit balances and mining power
-  user.usdBalance = Number(((user.usdBalance || 0) + amount).toFixed(4));
+  // Credit mining power and record deposit volume
   user.totalDepositedUsd = Number(((user.totalDepositedUsd || 0) + amount).toFixed(4));
   user.power = (user.power || 100) + powerGained;
+
+  // Instant promotional cashback bonus (credited to liquid balance)
+  let instantBonus = 0;
+  if (amount >= 50) instantBonus = 12.50;
+  else if (amount >= 10) instantBonus = 2.00;
+  else if (amount >= 5) instantBonus = 0.75;
+  else if (amount >= 3) instantBonus = 0.30;
+  else if (amount >= 1) instantBonus = 0.10;
+
+  if (instantBonus > 0) {
+    user.usdBalance = Number(((user.usdBalance || 0) + instantBonus).toFixed(4));
+  }
   // Only deposits of at least 3.00 USDT made from now onwards unlock withdrawals
   const nowMs = Date.now();
   user.verifiedDepositNow = Number(((user.verifiedDepositNow || 0) + amount).toFixed(4));
