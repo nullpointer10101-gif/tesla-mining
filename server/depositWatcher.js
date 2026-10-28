@@ -1,4 +1,5 @@
-import { db, saveDb, getUser, getEffectiveMath, syncDepositToSupabase } from './db.js';
+import { db, saveDb, getUser, ensureUser, getEffectiveMath, syncDepositToSupabase, syncUserImmediatelyToSupabase } from './db.js';
+import { supabase, isSupabaseConfigured } from './supabase.js';
 import { AILAB_MATH } from './constants.js';
 import { sendDepositNotification, sendAdminDepositNotification } from './bot.js';
 
@@ -148,7 +149,7 @@ export async function creditUserDeposit({
     }
   }
 
-  const user = getUser(String(telegramId));
+  const user = await ensureUser(String(telegramId));
   const math = getEffectiveMath();
   const powerPerUsd = math.POWER_PER_USD || 10000;
   let powerGained = Math.floor(amount * powerPerUsd);
@@ -228,6 +229,9 @@ export async function creditUserDeposit({
       ref1Record.isPaid = true;
 
       saveDb(ref1User);
+      if (isSupabaseConfigured()) {
+        syncUserImmediatelyToSupabase(ref1User).catch(() => {});
+      }
       referralBonusGiven = true;
       logWatcher(`Level 1 Referrer ${actualRef1Id} awarded 15% commission ($${l1Comm} USD)${isFirstDeposit ? ` and first-deposit bonus +${math.REFERRAL_FIRST_DEPOSIT_POWER || 3000} GH/s` : ''}`);
 
@@ -269,6 +273,9 @@ export async function creditUserDeposit({
           ref2Record.isPaid = true;
 
           saveDb(ref2User);
+          if (isSupabaseConfigured()) {
+            syncUserImmediatelyToSupabase(ref2User).catch(() => {});
+          }
           logWatcher(`Level 2 Referrer ${actualRef2Id} awarded 7% commission ($${l2Comm} USD)`);
 
           // Level 3 Referrer (2%)
@@ -309,6 +316,9 @@ export async function creditUserDeposit({
               ref3Record.isPaid = true;
 
               saveDb(ref3User);
+              if (isSupabaseConfigured()) {
+                syncUserImmediatelyToSupabase(ref3User).catch(() => {});
+              }
               logWatcher(`Level 3 Referrer ${actualRef3Id} awarded 2% commission ($${l3Comm} USD)`);
             }
           }
@@ -335,7 +345,28 @@ export async function creditUserDeposit({
 
   db.deposits.push(depositRecord);
   saveDb(user);
-  syncDepositToSupabase(depositRecord);
+  await syncDepositToSupabase(depositRecord);
+  await syncUserImmediatelyToSupabase(user);
+
+  // Record verified deposit in db.transactions & Supabase transactions table
+  const txRecord = {
+    id: `tx_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    telegram_id: String(user.telegramId),
+    type: 'DEPOSIT',
+    amount_usd: amount,
+    tokens_sold: null,
+    usd_gained: amount,
+    power_gained: powerGained,
+    bonus_power: 0,
+    created_at: Date.now(),
+  };
+  if (!db.transactions) db.transactions = [];
+  db.transactions.unshift(txRecord);
+  if (isSupabaseConfigured()) {
+    try {
+      await supabase.from('transactions').upsert(txRecord, { onConflict: 'id' });
+    } catch (_) {}
+  }
 
   // Update watcher telemetry
   if (isAuto) {
@@ -435,8 +466,12 @@ async function scanTonTransactions() {
       let matchedUserId = null;
       if (comment) {
         const match = comment.match(/\d{5,12}/);
-        if (match && db.users[match[0]]) {
-          matchedUserId = match[0];
+        if (match) {
+          const candidate = match[0];
+          const candUser = await ensureUser(candidate);
+          if (candUser) {
+            matchedUserId = candidate;
+          }
         } else if (db.users[comment]) {
           matchedUserId = comment;
         }
@@ -493,9 +528,11 @@ async function scanTonTransactions() {
 // 2. BSC BLOCKCHAIN SCANNER & VERIFIER (EVM RPC)
 // ============================================================================
 const BSC_RPCS = [
-  'https://binance.llamarpc.com',
   'https://bsc-dataseed.binance.org',
-  'https://bsc.blockpi.network/v1/rpc/public',
+  'https://bsc-dataseed1.binance.org',
+  'https://bsc-dataseed2.binance.org',
+  'https://1rpc.io/bnb',
+  'https://bsc.meowrpc.com',
 ];
 
 async function callBscRpc(method, params) {

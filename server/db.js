@@ -216,10 +216,21 @@ if (fs.existsSync(DB_PATH)) {
 export async function initSupabaseSync() {
   if (!isSupabaseConfigured()) return;
   try {
-    const { data: users, error } = await supabase.from('users').select('*');
-    if (!error && users && users.length > 0) {
+    // Paginate all users from Supabase to load ALL miners into cache (bypass 1000 limit)
+    let allUsers = [];
+    let from = 0;
+    const step = 1000;
+    while (true) {
+      const { data: chunk, error } = await supabase.from('users').select('*').range(from, from + step - 1);
+      if (error || !chunk || chunk.length === 0) break;
+      allUsers.push(...chunk);
+      if (chunk.length < step) break;
+      from += step;
+    }
+
+    if (allUsers.length > 0) {
       const now = Date.now();
-      for (const u of users) {
+      for (const u of allUsers) {
         const tgIdStr = String(u.telegram_id || '');
         // Only load real Telegram IDs (numeric IDs 6-12 digits)
         if (!/^\d{6,12}$/.test(tgIdStr)) continue;
@@ -255,6 +266,9 @@ export async function initSupabaseSync() {
           lastHarvestAt = now;
         }
 
+        const verifiedDepositNow = Math.max(Number(existing.verifiedDepositNow) || 0, totalDepositedUsd);
+        const withdrawalUnlocked = existing.withdrawalUnlocked || verifiedDepositNow >= 3.0;
+
         db.users[tgIdStr] = {
           ...existing,
           telegramId: tgIdStr,
@@ -276,6 +290,8 @@ export async function initSupabaseSync() {
           claimedChannelBonus: existing.claimedChannelBonus || power > 100 || totalDepositedUsd > 0,
           hasStartedBot: existing.hasStartedBot !== undefined ? Boolean(existing.hasStartedBot) : true,
           createdAt: Number(u.created_at) || now,
+          verifiedDepositNow,
+          withdrawalUnlocked,
         };
       }
       console.log(`[Supabase] Loaded ${Object.keys(db.users).length} real miners into cache.`);
@@ -530,14 +546,23 @@ export async function reconcileDepositsAndPayouts() {
   if (!db.deposits) db.deposits = [];
   if (!db.payouts) db.payouts = [];
 
-  // 1. Fetch remote deposits & payouts from Supabase if configured
+  // 1. Fetch remote deposits & payouts from Supabase if configured (paginated)
   if (isSupabaseConfigured()) {
     try {
-      const { data: remoteDeposits, error: depErr } = await supabase.from('deposits').select('*');
-      if (!depErr && remoteDeposits && remoteDeposits.length > 0) {
+      let remoteDeposits = [];
+      let depFrom = 0;
+      while (true) {
+        const { data: depChunk, error: depErr } = await supabase.from('deposits').select('*').range(depFrom, depFrom + 999);
+        if (depErr || !depChunk || depChunk.length === 0) break;
+        remoteDeposits.push(...depChunk);
+        if (depChunk.length < 1000) break;
+        depFrom += 1000;
+      }
+
+      if (remoteDeposits.length > 0) {
         for (const rd of remoteDeposits) {
           if (String(rd.id || '').startsWith('dep_rec_') || String(rd.tx_hash || '').startsWith('0x_bsc_verified_')) continue;
-          const exists = db.deposits.some(d => d.id === rd.id || (d.txHash && rd.tx_hash && d.txHash === rd.tx_hash));
+          const exists = db.deposits.some(d => d.id === rd.id || (d.txHash && rd.tx_hash && d.txHash.toLowerCase() === rd.tx_hash.toLowerCase()));
           if (!exists) {
             db.deposits.push({
               id: rd.id,
@@ -554,8 +579,17 @@ export async function reconcileDepositsAndPayouts() {
         }
       }
 
-      const { data: remotePayouts, error: payErr } = await supabase.from('payouts').select('*');
-      if (!payErr && remotePayouts && remotePayouts.length > 0) {
+      let remotePayouts = [];
+      let payFrom = 0;
+      while (true) {
+        const { data: payChunk, error: payErr } = await supabase.from('payouts').select('*').range(payFrom, payFrom + 999);
+        if (payErr || !payChunk || payChunk.length === 0) break;
+        remotePayouts.push(...payChunk);
+        if (payChunk.length < 1000) break;
+        payFrom += 1000;
+      }
+
+      if (remotePayouts.length > 0) {
         for (const rp of remotePayouts) {
           const exists = db.payouts.some(p => p.id === rp.id);
           if (!exists) {
@@ -583,6 +617,50 @@ export async function reconcileDepositsAndPayouts() {
         !String(d.id || '').startsWith('dep_rec_') &&
         !String(d.txHash || '').startsWith('0x_bsc_verified_')
     );
+  }
+
+  // 2. SELF-HEALING: Auto-reconcile user balances & mining power against all confirmed deposits!
+  // Ensures NO confirmed deposit is ever left uncredited in a user's account.
+  const depositsByUser = {};
+  for (const dep of (db.deposits || [])) {
+    if (dep.status === 'REJECTED' || !dep.amountUsd) continue;
+    const tid = String(dep.telegramId || dep.telegram_id || '');
+    if (!/^\d{6,12}$/.test(tid)) continue;
+    if (!depositsByUser[tid]) depositsByUser[tid] = [];
+    depositsByUser[tid].push(dep);
+  }
+
+  for (const [tid, userDeps] of Object.entries(depositsByUser)) {
+    const totalDepositAmount = Number(userDeps.reduce((sum, d) => sum + (Number(d.amountUsd) || 0), 0).toFixed(4));
+    const user = getUser(tid);
+    const currentDeposited = Number(user.totalDepositedUsd) || 0;
+
+    if (currentDeposited < totalDepositAmount) {
+      const missingUsd = Number((totalDepositAmount - currentDeposited).toFixed(4));
+      const missingPower = Math.floor(missingUsd * 10000);
+
+      user.usdBalance = Number(((user.usdBalance || 0) + missingUsd).toFixed(4));
+      user.totalDepositedUsd = totalDepositAmount;
+      user.power = (user.power || 100) + missingPower;
+      user.verifiedDepositNow = totalDepositAmount;
+      if (totalDepositAmount >= 3.00) {
+        user.withdrawalUnlocked = true;
+        user.withdrawalUnlockedAt = Date.now();
+      }
+
+      console.log(`[Deposit Reconciled] Credited missing deposit $${missingUsd} USD (+${missingPower.toLocaleString()} GH/s) to User ${tid}. New power: ${user.power.toLocaleString()} GH/s, balance: $${user.usdBalance}`);
+      saveDb(user);
+      if (isSupabaseConfigured()) {
+        await syncUserImmediatelyToSupabase(user);
+      }
+    } else {
+      if (!user.verifiedDepositNow || user.verifiedDepositNow < totalDepositAmount) {
+        user.verifiedDepositNow = totalDepositAmount;
+        if (totalDepositAmount >= 3.00) {
+          user.withdrawalUnlocked = true;
+        }
+      }
+    }
   }
 
   for (const [id, user] of Object.entries(db.users || {})) {
@@ -690,6 +768,82 @@ export function getEffectiveMath() {
   };
 }
 
+// Write a single user record directly to Supabase immediately (zero debounce delay)
+export async function syncUserImmediatelyToSupabase(user) {
+  if (!isSupabaseConfigured() || !user || !user.telegramId) return;
+  try {
+    const row = {
+      telegram_id: String(user.telegramId),
+      username: user.username || null,
+      full_name: user.fullName || null,
+      usd_balance: Number(user.usdBalance) || 0,
+      tokens: Number(user.tokens) || 0,
+      power: Number(user.power) || 100,
+      is_agent_active: true,
+      agent_started_at: Number(user.agentStartedAt) || Date.now(),
+      agent_expires_at: Number(user.agentExpiresAt) || (Date.now() + AILAB_MATH.SESSION_DURATION_MS),
+      last_harvest_at: Number(user.lastHarvestAt) || Date.now(),
+      total_deposited_usd: Number(user.totalDepositedUsd) || 0,
+      total_withdrawn_usd: Number(user.totalWithdrawnUsd) || 0,
+      total_reinvested_usd: Number(user.totalReinvestedUsd) || 0,
+      referral_code: user.referralCode || String(user.telegramId),
+      referred_by: user.referredBy || null,
+      created_at: Number(user.createdAt) || Date.now(),
+    };
+    await supabase.from('users').upsert([row], { onConflict: 'telegram_id' });
+  } catch (err) {
+    console.error('[Supabase syncUserImmediately error]:', err.message);
+  }
+}
+
+// Resilient user loader that fetches from Supabase if not yet in memory cache
+export async function ensureUser(telegramId) {
+  const id = String(telegramId || 'guest');
+  if (db.users[id]) return db.users[id];
+  if (isSupabaseConfigured() && /^\d{6,12}$/.test(id)) {
+    try {
+      const { data: u, error } = await supabase.from('users').select('*').eq('telegram_id', id).maybeSingle();
+      if (!error && u) {
+        const now = Date.now();
+        const power = Number(u.power) || 100;
+        const totalDepositedUsd = Number(u.total_deposited_usd) || 0;
+        const verifiedDepositNow = totalDepositedUsd;
+        db.users[id] = {
+          telegramId: id,
+          username: u.username || `user_${id}`,
+          fullName: u.full_name || `Miner #${id.slice(-4)}`,
+          usdBalance: Number(u.usd_balance) || 0,
+          tokens: Number(u.tokens) || 0,
+          power,
+          isAgentActive: true,
+          agentStartedAt: Number(u.agent_started_at) || now,
+          agentExpiresAt: Number(u.agent_expires_at) || (now + AILAB_MATH.SESSION_DURATION_MS),
+          lastHarvestAt: Number(u.last_harvest_at) || now,
+          totalDepositedUsd,
+          totalWithdrawnUsd: Number(u.total_withdrawn_usd) || 0,
+          totalReinvestedUsd: Number(u.total_reinvested_usd) || 0,
+          referralCode: u.referral_code || id,
+          referredBy: u.referred_by || null,
+          claimedTasks: [],
+          claimedChannelBonus: power > 100 || totalDepositedUsd > 0,
+          dailyAdsWatched: {
+            date: new Date().toISOString().slice(0, 10),
+            count: 0,
+            lastWatchedAt: 0,
+          },
+          hasStartedBot: true,
+          createdAt: Number(u.created_at) || now,
+          lastSeenAt: now,
+          verifiedDepositNow,
+          withdrawalUnlocked: verifiedDepositNow >= 3.0,
+        };
+        return db.users[id];
+      }
+    } catch (_) {}
+  }
+  return getUser(id);
+}
+
 export function getUser(telegramId) {
   const id = String(telegramId || 'guest');
   const math = getEffectiveMath();
@@ -733,6 +887,11 @@ export function getUser(telegramId) {
         count: 0,
         lastWatchedAt: 0,
       };
+    }
+    const depTotal = Number(user.totalDepositedUsd) || 0;
+    if (depTotal > 0 && (!user.verifiedDepositNow || user.verifiedDepositNow < depTotal)) {
+      user.verifiedDepositNow = depTotal;
+      if (depTotal >= 3.0) user.withdrawalUnlocked = true;
     }
     if (typeof user.hasStartedBot !== 'boolean') user.hasStartedBot = /^\d{6,12}$/.test(id);
     if (!user.agentExpiresAt) {

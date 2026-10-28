@@ -56,9 +56,51 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   });
   const [withdrawAddress, setWithdrawAddress] = useState('');
   const [withdrawAmount, setWithdrawAmount] = useState<number>(usdBalance > 0.1 ? 0.1 : 0);
-  const [depositAmount, setDepositAmount] = useState<number>(3.0);
+  const [depositAmount, setDepositAmount] = useState<number>(10.0);
   const [copied, setCopied] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+
+  // Dynamic Deposit Perks & Daily Yield Projections
+  const getDepositRewardTier = (amt: number) => {
+    if (amt >= 50) {
+      return {
+        instantBonus: 12.5,
+        dailyYield: 2.8,
+        monthlyTotal: 96.5,
+        badge: '🔥 VIP WHALE (25% BONUS)',
+      };
+    }
+    if (amt >= 10) {
+      return {
+        instantBonus: 2.0,
+        dailyYield: 0.5,
+        monthlyTotal: 17.0,
+        badge: '⭐ BEST VALUE (+20% CASHBACK)',
+      };
+    }
+    if (amt >= 5) {
+      return {
+        instantBonus: 0.75,
+        dailyYield: 0.25,
+        monthlyTotal: 8.25,
+        badge: '⚡ POPULAR (+15% BONUS)',
+      };
+    }
+    if (amt >= 3) {
+      return {
+        instantBonus: 0.3,
+        dailyYield: 0.15,
+        monthlyTotal: 4.8,
+        badge: '🚀 STARTER BOOST',
+      };
+    }
+    return {
+      instantBonus: 0.1,
+      dailyYield: 0.05,
+      monthlyTotal: 1.6,
+      badge: '🌱 BASIC BOOST',
+    };
+  };
 
   // Account Verification States
   const [isWithdrawUnlocked, setIsWithdrawUnlocked] = useState(false);
@@ -74,9 +116,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       } else {
         setIsWithdrawUnlocked(false);
       }
-      if (res?.verifiedDepositNow !== undefined) {
-        setUserTotalDeposited(res.verifiedDepositNow);
-      }
+      const depNow = res?.verifiedDepositNow !== undefined && res?.verifiedDepositNow > 0
+        ? res.verifiedDepositNow
+        : (res?.totalDepositedUsd || 0);
+      setUserTotalDeposited(depNow);
     }).catch(() => {});
   }, [activeTelegramId]);
 
@@ -322,8 +365,9 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       isPolling = true;
       try {
         const res = await api.getUser(activeTelegramId);
-        if (res && res.user) {
-          const currentTotal = res.user.totalDepositedUsd || 0;
+        const userObj = res?.user || res;
+        if (userObj) {
+          const currentTotal = userObj.totalDepositedUsd || 0;
           if (previousDepositsTotal === -1) {
             previousDepositsTotal = currentTotal;
           } else if (currentTotal > previousDepositsTotal) {
@@ -504,6 +548,70 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
         </button>
       </div>
 
+      {/* Special Limited Deposit Offer Banner (Deposit $10, Get $2 USDT + $0.50 Daily Yield) */}
+      {activeMode === 'deposit' && (
+        <div
+          onClick={() => {
+            playFeedback('select');
+            triggerHaptic('medium');
+            setSelectedNetwork('USDT_BEP20');
+            setDepositAmount(10);
+            toast.success('🔥 $10 Flash Deal Selected: +$2.00 USDT Instant Bonus Activated!');
+          }}
+          className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 p-3 xs:p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/20 via-[#131d35] to-emerald-500/20 border border-amber-400/50 shadow-[0_4px_20px_rgba(245,158,11,0.22)] relative overflow-hidden cursor-pointer group active:scale-[0.98] transition-all select-none"
+        >
+          {/* Ambient Glow */}
+          <div className="absolute -top-10 -right-10 w-28 h-28 bg-amber-400/20 rounded-full blur-2xl pointer-events-none animate-pulse" />
+
+          {/* Top Tag & Status */}
+          <div className="flex items-center justify-between mb-2">
+            <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-black font-black text-[9px] uppercase tracking-wider flex items-center gap-1 shadow">
+              <Sparkles className="w-2.5 h-2.5 fill-black" /> Limited Flash Deal
+            </span>
+            <span className="text-[10px] font-extrabold text-amber-300 flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping inline-block" />
+              ⚡ Instant 20% Cashback
+            </span>
+          </div>
+
+          {/* Main Headline */}
+          <div className="flex items-start gap-2.5">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-xl shadow-lg shrink-0 border border-amber-300/40">
+              🎁
+            </div>
+            <div className="flex-1 text-left">
+              <div className="text-white font-black text-xs xs:text-sm tracking-wide leading-tight">
+                Deposit <span className="text-amber-300 font-extrabold">$10.00</span> ➔ Get <span className="text-emerald-400 font-black">+$2.00 USDT</span> Instant!
+              </div>
+              <div className="text-slate-300 text-[11px] font-semibold mt-0.5 leading-snug">
+                Earn <span className="text-cyan-300 font-bold">+0.50 USDT Daily</span> automated passive mining income!
+              </div>
+            </div>
+          </div>
+
+          {/* Perks Bar */}
+          <div className="grid grid-cols-3 gap-1.5 mt-2.5 pt-2 border-t border-white/10 text-center">
+            <div className="bg-[#0b1224]/80 rounded-lg py-1 px-1 border border-emerald-500/20">
+              <span className="text-[9px] text-slate-400 block font-bold">Instant Bonus</span>
+              <span className="text-[11px] font-black text-emerald-400">+$2.00 USDT</span>
+            </div>
+            <div className="bg-[#0b1224]/80 rounded-lg py-1 px-1 border border-cyan-500/20">
+              <span className="text-[9px] text-slate-400 block font-bold">Daily Income</span>
+              <span className="text-[11px] font-black text-cyan-300">+0.50 USDT/d</span>
+            </div>
+            <div className="bg-[#0b1224]/80 rounded-lg py-1 px-1 border border-amber-500/20">
+              <span className="text-[9px] text-slate-400 block font-bold">Withdrawals</span>
+              <span className="text-[11px] font-black text-amber-300">Instant / No Fee</span>
+            </div>
+          </div>
+
+          <div className="mt-2 text-center text-[10px] font-bold text-amber-300/90 group-hover:text-amber-200 flex items-center justify-center gap-1">
+            <span>Tap to apply $10 offer & view deposit address</span>
+            <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+          </div>
+        </div>
+      )}
+
       {/* Official Payouts Proof Channel Banner */}
       <a
         href="https://t.me/TeslaMiningPayouts"
@@ -680,14 +788,14 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                         </button>
                       )}
 
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-bold text-gray-400">
                             Select Deposit Amount (USD):
                           </span>
                           <span className="text-[10px] text-emerald-400 font-bold">Min: $1.00</span>
                         </div>
-                        <div className="grid grid-cols-5 gap-1">
+                        <div className="grid grid-cols-5 gap-1.5 pt-1">
                           {[1, 3, 5, 10, 50].map((amt) => (
                             <button
                               key={amt}
@@ -695,16 +803,77 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                                 playFeedback('select');
                                 setDepositAmount(amt);
                               }}
-                              className={`py-1.5 rounded-lg text-xs font-bold transition-all ${
+                              className={`py-2 rounded-xl text-xs font-black transition-all relative ${
                                 depositAmount === amt
-                                  ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md'
-                                  : 'bg-[#111930] text-gray-300 hover:text-white'
+                                  ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg ring-1 ring-emerald-400'
+                                  : 'bg-[#111930] text-gray-300 hover:text-white border border-[#1b2544]'
                               }`}
                             >
                               ${amt}
+                              {amt === 10 && (
+                                <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1 py-0.5 bg-gradient-to-r from-amber-400 to-orange-500 text-black text-[7px] font-black rounded-full shadow leading-none uppercase whitespace-nowrap">
+                                  +2$ GIFT
+                                </span>
+                              )}
+                              {amt === 50 && (
+                                <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1 py-0.5 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-[7px] font-black rounded-full shadow leading-none uppercase whitespace-nowrap">
+                                  VIP
+                                </span>
+                              )}
                             </button>
                           ))}
                         </div>
+
+                        {/* Dynamic Deposit Offer & Daily Yield Projection Card */}
+                        {(() => {
+                          const tier = getDepositRewardTier(depositAmount);
+                          return (
+                            <div className="p-3 rounded-2xl bg-gradient-to-b from-[#0e172e] via-[#0a1020] to-[#060a14] border border-amber-500/40 shadow-xl space-y-2 relative overflow-hidden text-left">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[9px] font-black uppercase tracking-wider text-amber-400 bg-amber-950/70 border border-amber-500/40 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                  <Sparkles className="w-2.5 h-2.5 text-amber-400" /> {tier.badge}
+                                </span>
+                                <span className="text-[10px] text-emerald-400 font-extrabold flex items-center gap-1">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Auto-Credited
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-2 pt-0.5">
+                                {/* Instant Cashback */}
+                                <div className="p-2 rounded-xl bg-[#111c38]/90 border border-emerald-500/30 flex items-center gap-2">
+                                  <div className="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-sm shrink-0">
+                                    🎁
+                                  </div>
+                                  <div>
+                                    <span className="text-[9px] font-bold text-slate-400 uppercase block leading-none">Instant Bonus</span>
+                                    <span className="text-xs font-black text-emerald-400 leading-tight">
+                                      +${tier.instantBonus.toFixed(2)} USDT
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Daily Passive Mining */}
+                                <div className="p-2 rounded-xl bg-[#111c38]/90 border border-cyan-500/30 flex items-center gap-2">
+                                  <div className="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-sm shrink-0">
+                                    ⚡
+                                  </div>
+                                  <div>
+                                    <span className="text-[9px] font-bold text-slate-400 uppercase block leading-none">Daily Passive Yield</span>
+                                    <span className="text-xs font-black text-cyan-300 leading-tight">
+                                      +${tier.dailyYield.toFixed(2)} USDT / day
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Monthly Projection & Status */}
+                              <div className="px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/5 flex items-center justify-between text-[10px]">
+                                <span className="text-slate-400 font-medium">Estimated 30-Day Return:</span>
+                                <span className="text-amber-300 font-black">+${tier.monthlyTotal.toFixed(2)} USDT (~{Math.round((tier.monthlyTotal / depositAmount) * 100)}% ROI)</span>
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
 
                       {/* Hands-Free Automated On-Chain Detection Notice (Zero Hash, Zero Memo, Universal) */}

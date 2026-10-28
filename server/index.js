@@ -5,6 +5,7 @@ import {
   db,
   saveDb,
   getUser,
+  ensureUser,
   calculateLiveTokens,
   harvestUserTokens,
   getEffectiveMath,
@@ -123,9 +124,9 @@ export function getQualifiedDirectReferralsCount(telegramId, user) {
 }
 
 // 2. User info endpoint
-app.get('/api/user/:telegramId', (req, res) => {
+app.get('/api/user/:telegramId', async (req, res) => {
   const { telegramId } = req.params;
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
 
   // Handle campaign tracking if passed in query param
   const startParam = req.query.startapp || req.query.start;
@@ -211,7 +212,7 @@ app.get('/api/user/:telegramId', (req, res) => {
     dailyTokens,
     dailyUsd,
     withdrawalUnlocked: isWithdrawUnlocked,
-    verifiedDepositNow: Number(user.verifiedDepositNow || 0),
+    verifiedDepositNow: Number(user.verifiedDepositNow || user.totalDepositedUsd || 0),
     specialWithdrawalRule: !isWithdrawUnlocked ? {
       active: true,
       requiredDepositUsd: 3.0,
@@ -620,8 +621,9 @@ app.post('/api/deposit/simulate', (req, res) => {
 // 9. Deposit history
 app.get('/api/deposit/history/:telegramId', (req, res) => {
   const { telegramId } = req.params;
-  const list = db.deposits.filter(d => d.telegramId === String(telegramId));
-  res.json(list.reverse());
+  const tid = String(telegramId);
+  const list = (db.deposits || []).filter(d => String(d.telegramId || d.telegram_id) === tid);
+  res.json(list.slice().reverse());
 });
 
 // 10. Payout / Withdrawal Request
