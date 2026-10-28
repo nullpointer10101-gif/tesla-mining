@@ -186,7 +186,7 @@ app.get('/api/user/:telegramId', async (req, res) => {
   const math = getEffectiveMath();
   const pendingTokens = calculateLiveTokens(user);
 
-  const dailyTokens = user.power * (428 / 30000);
+  const dailyTokens = user.power * (math.DAILY_TOKENS_PER_POWER || (3000 / 30000));
   const dailyUsd = dailyTokens * math.USD_PER_TOKEN;
   const now = Date.now();
   const sessionDurationMs = math.SESSION_DURATION_MS;

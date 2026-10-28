@@ -24,13 +24,13 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
   const [usdAmount, setUsdAmount] = useState<number>(3);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Exact AI Lab Math:
+  // Exact Math:
   // 1 USD = 10,000 Power
-  // 30,000 Power = 428 Tokens daily = 1.43% profit per day
+  // 30,000 Power ($3.00 deposit) = 3,000 Tokens daily = $0.30 / day = 10.0% profit per day
   const receivedPower = Math.floor(usdAmount * 10000);
-  const dailyTokens = Math.floor(receivedPower * (428 / 30000));
+  const dailyTokens = Math.floor(receivedPower * (3000 / 30000));
   const dailyUsd = dailyTokens / 10000;
-  const profitRate = '1.43%';
+  const profitRate = '10.0%';
 
   const quickPicks = [1, 3, 5, 10, 25, 50, 100];
 
@@ -145,7 +145,7 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
                   {dailyTokens.toLocaleString()} {t.tokens || 'Tokens'} / d
                 </span>
               </div>
-              <span className="text-[11px] text-slate-400 font-cyber">≈ ${dailyUsd.toFixed(4)}/d</span>
+              <span className="text-[11px] text-slate-400 font-cyber">≈ ${dailyUsd >= 0.01 ? dailyUsd.toFixed(2) : dailyUsd.toFixed(4)}/d</span>
             </div>
 
             {/* 3. Profit per day */}

@@ -66612,7 +66612,7 @@
     }
   ],
   "settings": {
-    "dailyProfitPercent": 1.43,
+    "dailyProfitPercent": 10.0,
     "powerPerUsd": 10000,
     "tokensPerUsd": 10000,
     "usdPerToken": 0.0001,

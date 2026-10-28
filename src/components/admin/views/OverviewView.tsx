@@ -303,7 +303,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
             <div className="p-2 rounded bg-[#121520] border border-[#1E2330]">
               <span className="text-slate-400 text-[10px]">DAILY YIELD RATE</span>
-              <div className="text-sm font-bold text-cyan-400 mt-0.5">1.43% / 24h</div>
+              <div className="text-sm font-bold text-cyan-400 mt-0.5">10.0% / 24h</div>
             </div>
             <div className="p-2 rounded bg-[#121520] border border-[#1E2330]">
               <span className="text-slate-400 text-[10px]">SESSION INTERVAL</span>

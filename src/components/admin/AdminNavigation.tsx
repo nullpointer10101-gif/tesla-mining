@@ -212,7 +212,7 @@ export const AdminNavigation: React.FC<AdminNavigationProps> = ({
           </div>
           <div className="flex items-center justify-between">
             <span>Yield Rate</span>
-            <span className="text-cyan-400 font-semibold">1.43% / day</span>
+            <span className="text-cyan-400 font-semibold">10.0% / day</span>
           </div>
           <div className="w-full bg-[#181C28] h-1.5 rounded-full overflow-hidden mt-1">
             <div

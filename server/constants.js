@@ -10,11 +10,11 @@ export const AILAB_MATH = {
   USD_PER_TOKEN: 0.0001,
 
   // Daily Profit Yield:
-  // 30,000 Power generates 428 Tokens/day
-  // 428 Tokens = $0.0428 USD daily yield on $3.00 deposit = 1.43% profit/day
-  DAILY_PROFIT_PERCENT: 1.43,
-  DAILY_TOKENS_PER_POWER: 428 / 30000, // ~0.0142667 tokens/day per power unit
-  TOKENS_PER_SECOND_PER_POWER: (428 / 30000) / 86400,
+  // 30,000 Power generates 3,000 Tokens/day
+  // 3,000 Tokens = $0.30 USD daily yield on $3.00 deposit = 10.0% profit/day
+  DAILY_PROFIT_PERCENT: 10.0,
+  DAILY_TOKENS_PER_POWER: 3000 / 30000, // 0.1 tokens/day per power unit
+  TOKENS_PER_SECOND_PER_POWER: (3000 / 30000) / 86400,
 
   // Reinvest Perk:
   // 5% bonus extra power, 0% commission

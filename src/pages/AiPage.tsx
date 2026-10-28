@@ -79,9 +79,9 @@ export const AiPage: React.FC<AiPageProps> = ({
     return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
   };
 
-  // Real-time ticking tokens based on active power (428 tokens daily per 30,000 power)
+  // Real-time ticking tokens based on active power (3,000 tokens daily per 30,000 power = 10% daily)
   useEffect(() => {
-    const tokensPerSec = (power || 100) * ((428 / 30000) / 86400);
+    const tokensPerSec = (power || 100) * ((3000 / 30000) / 86400);
     const interval = setInterval(() => {
       setLiveTokens((prev) => prev + tokensPerSec / 10);
     }, 100);

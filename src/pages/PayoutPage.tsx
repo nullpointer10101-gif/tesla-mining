@@ -60,44 +60,44 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   const [copied, setCopied] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Dynamic Deposit Perks & Daily Yield Projections
+  // Dynamic Deposit Perks & Daily Yield Projections (10.0% Daily Yield base)
   const getDepositRewardTier = (amt: number) => {
     if (amt >= 50) {
       return {
         instantBonus: 12.5,
-        dailyYield: 2.8,
-        monthlyTotal: 96.5,
+        dailyYield: 5.0,
+        monthlyTotal: 162.5,
         badge: '🔥 VIP WHALE (25% BONUS)',
       };
     }
     if (amt >= 10) {
       return {
         instantBonus: 2.0,
-        dailyYield: 0.5,
-        monthlyTotal: 17.0,
+        dailyYield: 1.0,
+        monthlyTotal: 32.0,
         badge: '⭐ BEST VALUE (+20% CASHBACK)',
       };
     }
     if (amt >= 5) {
       return {
         instantBonus: 0.75,
-        dailyYield: 0.25,
-        monthlyTotal: 8.25,
+        dailyYield: 0.5,
+        monthlyTotal: 15.75,
         badge: '⚡ POPULAR (+15% BONUS)',
       };
     }
     if (amt >= 3) {
       return {
         instantBonus: 0.3,
-        dailyYield: 0.15,
-        monthlyTotal: 4.8,
+        dailyYield: 0.3,
+        monthlyTotal: 9.3,
         badge: '🚀 STARTER BOOST',
       };
     }
     return {
       instantBonus: 0.1,
-      dailyYield: 0.05,
-      monthlyTotal: 1.6,
+      dailyYield: 0.1,
+      monthlyTotal: 3.1,
       badge: '🌱 BASIC BOOST',
     };
   };
@@ -584,7 +584,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 Deposit <span className="text-amber-300 font-extrabold">$10.00</span> ➔ Get <span className="text-emerald-400 font-black">+$2.00 USDT</span> Instant!
               </div>
               <div className="text-slate-300 text-[11px] font-semibold mt-0.5 leading-snug">
-                Earn <span className="text-cyan-300 font-bold">+0.50 USDT Daily</span> automated passive mining income!
+                Earn <span className="text-cyan-300 font-bold">+1.00 USDT Daily</span> automated passive mining income!
               </div>
             </div>
           </div>
@@ -597,7 +597,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
             </div>
             <div className="bg-[#0b1224]/80 rounded-lg py-1 px-1 border border-cyan-500/20">
               <span className="text-[9px] text-slate-400 block font-bold">Daily Income</span>
-              <span className="text-[11px] font-black text-cyan-300">+0.50 USDT/d</span>
+              <span className="text-[11px] font-black text-cyan-300">+1.00 USDT/d</span>
             </div>
             <div className="bg-[#0b1224]/80 rounded-lg py-1 px-1 border border-amber-500/20">
               <span className="text-[9px] text-slate-400 block font-bold">Withdrawals</span>

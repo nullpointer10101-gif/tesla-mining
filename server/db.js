@@ -252,7 +252,8 @@ export async function initSupabaseSync() {
           const effectiveEnd = Math.min(now, agentExpiresAt);
           if (effectiveEnd > lastHarvestAt) {
             const elapsedSeconds = Math.max(0, (effectiveEnd - lastHarvestAt) / 1000);
-            const dailyTokensPerPower = 428 / 30000;
+            const math = getEffectiveMath();
+            const dailyTokensPerPower = math.DAILY_TOKENS_PER_POWER || (3000 / 30000);
             const tokensPerSecPerPower = dailyTokensPerPower / 86400;
             const mined = elapsedSeconds * power * tokensPerSecPerPower;
             tokens += mined;
@@ -765,6 +766,8 @@ export function getEffectiveMath() {
     MASTER_WALLETS: AILAB_MATH.MASTER_WALLETS,
     DEPOSIT_NETWORKS: AILAB_MATH.DEPOSIT_NETWORKS,
     STARTER_POWER: s.starterPower ?? 100,
+    DAILY_TOKENS_PER_POWER: ((s.dailyProfitPercent ?? AILAB_MATH.DAILY_PROFIT_PERCENT) / 100) * (s.tokensPerUsd ?? AILAB_MATH.TOKENS_PER_USD) / (s.powerPerUsd ?? AILAB_MATH.POWER_PER_USD),
+    TOKENS_PER_SECOND_PER_POWER: (((s.dailyProfitPercent ?? AILAB_MATH.DAILY_PROFIT_PERCENT) / 100) * (s.tokensPerUsd ?? AILAB_MATH.TOKENS_PER_USD) / (s.powerPerUsd ?? AILAB_MATH.POWER_PER_USD)) / 86400,
   };
 }
 
@@ -935,7 +938,7 @@ export function calculateLiveTokens(user) {
   if (lastTime >= effectiveEnd) return 0;
 
   const elapsedSeconds = Math.max(0, (effectiveEnd - lastTime) / 1000);
-  const dailyTokensPerPower = 428 / 30000;
+  const dailyTokensPerPower = math.DAILY_TOKENS_PER_POWER || (3000 / 30000);
   const tokensPerSecPerPower = dailyTokensPerPower / 86400;
   return elapsedSeconds * (user.power || 100) * tokensPerSecPerPower;
 }
