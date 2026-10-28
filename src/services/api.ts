@@ -393,6 +393,11 @@ export const adminApi = {
     return res.data;
   },
 
+  abortBroadcast: async () => {
+    const res = await axios.post(`${API_BASE}/admin/broadcast/abort`, {}, getAdminHeaders());
+    return res.data;
+  },
+
   getScheduledBroadcasts: async () => {
     const res = await axios.get(`${API_BASE}/admin/broadcast/scheduled`, getAdminHeaders());
     return res.data;

@@ -30,7 +30,7 @@ import {
   syncCampaignToSupabase,
   deleteCampaignFromSupabase,
 } from './db.js';
-import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate, tgRequest } from './bot.js';
+import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate, tgRequest } from './bot.js';
 import {
   startDepositWatcher,
   getDepositWatcherStatus,
@@ -2532,6 +2532,13 @@ app.post('/api/admin/broadcast/test', requireAdminAuth, async (req, res) => {
   } else {
     return res.status(400).json({ error: `Could not send test to Telegram ID ${testChatId}. Make sure you have clicked /start in @teslaFarmbot first!`, tgResult });
   }
+});
+
+// Emergency Broadcast Abort & Kill Switch
+app.post('/api/admin/broadcast/abort', requireAdminAuth, (req, res) => {
+  const stopped = stopAllActiveBroadcasts();
+  addAuditLog('BROADCAST_ABORTED', 'Emergency kill switch triggered by SuperAdmin to halt all broadcasts', 'SuperAdmin');
+  res.json({ success: true, stopped, message: stopped ? 'Active broadcast killed immediately.' : 'No broadcast was actively running.' });
 });
 
 // 15.15.2 Scheduled Broadcasts: List, Create, Cancel, Delete, Trigger Now

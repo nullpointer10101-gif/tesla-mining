@@ -495,19 +495,48 @@ export function stopBot() {
   isPolling = false;
 }
 
+let activeBroadcastAbortController = null;
+
+export function stopAllActiveBroadcasts() {
+  if (activeBroadcastAbortController) {
+    activeBroadcastAbortController.abort();
+    activeBroadcastAbortController = null;
+    console.log('[Broadcast] Emergency kill signal triggered! All outgoing broadcasts halted.');
+    return true;
+  }
+  return false;
+}
+
 export async function broadcastTelegramMessage(payload) {
-  // Support both legacy string or rich options object
-  const options = typeof payload === 'string' ? { messageText: payload } : payload;
+  // STRICT SAFETY FILTER 1: Disallow raw string calls completely
+  if (typeof payload === 'string') {
+    console.error('[CRITICAL SECURITY BLOCKED] broadcastTelegramMessage was called with a raw string! String broadcasts are permanently disabled for safety.');
+    return { success: false, error: 'Raw string broadcasts are permanently disabled for security', sent: 0, total: 0, failed: 0 };
+  }
+
   const {
     messageText,
     photoUrl,
     buttons = [],
     targetAudience = 'ALL',
     testChatId,
-  } = options;
+  } = payload || {};
 
   if (!messageText || !messageText.trim()) {
-    return { success: false, error: 'Empty message text', sent: 0, total: 0 };
+    return { success: false, error: 'Empty message text', sent: 0, total: 0, failed: 0 };
+  }
+
+  // STRICT SAFETY FILTER 2: Never allow private payout/withdrawal/refund text to be broadcasted
+  const lowerMsg = messageText.toLowerCase();
+  if (
+    lowerMsg.includes('withdrawal settlement') ||
+    lowerMsg.includes('payout request') ||
+    lowerMsg.includes('request declined') ||
+    lowerMsg.includes('sent to your wallet') ||
+    lowerMsg.includes('settlement confirmed')
+  ) {
+    console.error('[CRITICAL SECURITY BLOCKED] Attempted to broadcast personal financial/payout text to audience! Aborted immediately.');
+    return { success: false, error: 'Personal financial alerts cannot be broadcasted', sent: 0, total: 0, failed: 0 };
   }
 
   // Build inline keyboard if buttons provided
@@ -571,7 +600,17 @@ export async function broadcastTelegramMessage(payload) {
 
   const formattedMessage = formatTelegramHtml(messageText);
 
+  if (activeBroadcastAbortController) {
+    activeBroadcastAbortController.abort();
+  }
+  activeBroadcastAbortController = new AbortController();
+  const signal = activeBroadcastAbortController.signal;
+
   for (const chatId of targetIds) {
+    if (signal.aborted) {
+      console.warn('[Broadcast] Aborted by emergency stop signal.');
+      break;
+    }
     try {
       let res;
       if (photoUrl && photoUrl.trim().startsWith('http')) {
@@ -622,8 +661,13 @@ export async function broadcastTelegramMessage(payload) {
 
     // Micro delay to respect Telegram limits
     if (targetIds.length > 5) {
+      if (signal.aborted) break;
       await new Promise(r => setTimeout(r, 35));
     }
+  }
+
+  if (activeBroadcastAbortController?.signal === signal) {
+    activeBroadcastAbortController = null;
   }
 
   return {

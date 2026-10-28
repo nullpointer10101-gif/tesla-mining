@@ -2578,15 +2578,31 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   Send rich notification announcements directly to all registered miners via the Telegram bot
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={loadBroadcastHistory}
-                disabled={isLoadingBroadcastHistory}
-                className="px-3.5 py-1.5 rounded-lg bg-[#141722] hover:bg-[#1E2330] border border-zinc-700 text-xs font-mono text-zinc-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isLoadingBroadcastHistory ? 'animate-spin text-amber-400' : ''}`} />
-                Refresh Transmission Stats
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await adminApi.abortBroadcast();
+                      toast.success(res?.message || 'Emergency halt signal sent!', { icon: '🛑' });
+                    } catch {
+                      toast.error('Failed to trigger emergency halt');
+                    }
+                  }}
+                  className="px-3.5 py-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/40 text-xs font-mono text-rose-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer font-bold"
+                >
+                  <span>🛑</span> Stop / Kill Broadcast
+                </button>
+                <button
+                  type="button"
+                  onClick={loadBroadcastHistory}
+                  disabled={isLoadingBroadcastHistory}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#141722] hover:bg-[#1E2330] border border-zinc-700 text-xs font-mono text-zinc-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isLoadingBroadcastHistory ? 'animate-spin text-amber-400' : ''}`} />
+                  Refresh Stats
+                </button>
+              </div>
             </div>
 
             {/* Payouts Channel Auto-Mirror Widget (Live Telegram Proofs) */}
