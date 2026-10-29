@@ -328,6 +328,118 @@ export const PREBUILT_TEMPLATES = [
     buttonText: '⚡ Open Tesla Mining ➔',
     buttonUrl: 'https://tesla-mini-app.vercel.app',
   },
+  {
+    id: 'tesla_milestone_3000',
+    title: '🏆 3,000 Miners Milestone — Bonus Weekend',
+    category: 'ANNOUNCEMENT',
+    tagColor: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/30',
+    message: `🏆 <b>3,000 MINERS MILESTONE!</b> ⚡️
+
+Tesla Mining just hit <b>3,000+ active miners</b>!
+
+🎁 <b>Weekend Bonus:</b> Deposit any amount this weekend and get <b>+10% extra GH/s FREE</b>
+
+💸 <b>Payouts:</b> Live 24/7 from $0.10
+🛡️ <b>Proofs:</b> @TeslaMiningPayouts
+
+👉 <b>Claim your bonus:</b>`,
+    button1Text: '⚡ Claim Weekend Bonus ➔',
+    button1Url: 'https://tesla-mini-app.vercel.app?mode=deposit',
+    button2Text: '🛡️ Live Payout Proofs',
+    button2Url: 'https://t.me/TeslaMiningPayouts',
+    buttonText: '⚡ Claim Weekend Bonus ➔',
+    buttonUrl: 'https://tesla-mini-app.vercel.app?mode=deposit',
+  },
+  {
+    id: 'tesla_new_season',
+    title: '🚀 New Season: Upgraded Mining Engine',
+    category: 'ANNOUNCEMENT',
+    tagColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
+    message: `🚀 <b>TESLA MINING — SEASON 2 IS LIVE</b> ⚡️
+
+🔧 <b>Upgraded:</b> 3x Faster Mining Engine
+💸 <b>Payouts:</b> Instant from $0.10 USD
+🎁 <b>New:</b> Lucky Wheel + Daily Ads Boost
+🤝 <b>Referrals:</b> Earn 15% on every invite
+
+Your rig is running — <b>don't miss Season 2 rewards!</b>
+
+👉 <b>Open your console:</b>`,
+    button1Text: '⚡ Open Mining Console ➔',
+    button1Url: 'https://tesla-mini-app.vercel.app',
+    button2Text: '🛡️ See Live Payouts',
+    button2Url: 'https://t.me/TeslaMiningPayouts',
+    buttonText: '⚡ Open Mining Console ➔',
+    buttonUrl: 'https://tesla-mini-app.vercel.app',
+  },
+  {
+    id: 'tesla_flash_deposit_5usd',
+    title: '💎 Flash Deal: $5 = 50K GH/s + $0.75 Bonus',
+    category: 'INVEST',
+    tagColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+    message: `💎 <b>FLASH DEAL — ENDS IN 24H</b> ⏳
+
+⚡️ <b>Deposit $5 USDT</b>
+✅ Get <b>50,000 GH/s</b> hashrate
+✅ Get <b>$0.75 instant cashback</b>
+✅ Withdrawals from <b>$0.10</b>
+
+Supported: TON · USDT · BEP20 · TRON
+
+👉 <b>Activate your rig now:</b>`,
+    button1Text: '💎 Deposit $5 → Get 50K GH/s',
+    button1Url: 'https://tesla-mini-app.vercel.app?mode=deposit',
+    button2Text: '🛡️ Verified Payouts',
+    button2Url: 'https://t.me/TeslaMiningPayouts',
+    buttonText: '💎 Deposit $5 → Get 50K GH/s',
+    buttonUrl: 'https://tesla-mini-app.vercel.app?mode=deposit',
+  },
+  {
+    id: 'tesla_payout_proof_live',
+    title: '📢 Live Payouts Happening Now!',
+    category: 'PAYOUTS',
+    tagColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+    message: `📢 <b>PAYOUTS ARE DROPPING RIGHT NOW!</b> 💸
+
+Miners across Tesla Farm are cashing out <b>LIVE</b> — on-chain, verified, instant.
+
+💰 <b>Min Cash Out:</b> $0.10 USD
+⚡️ <b>Speed:</b> Direct On-Chain
+🛡️ <b>All proofs:</b> @TeslaMiningPayouts
+
+🔥 <b>Your balance is ready — don't leave it sitting!</b>
+
+👉 <b>Withdraw now:</b>`,
+    button1Text: '💸 Withdraw My Balance ➔',
+    button1Url: 'https://tesla-mini-app.vercel.app?mode=payout',
+    button2Text: '🛡️ See Live Proofs',
+    button2Url: 'https://t.me/TeslaMiningPayouts',
+    buttonText: '💸 Withdraw My Balance ➔',
+    buttonUrl: 'https://tesla-mini-app.vercel.app?mode=payout',
+  },
+  {
+    id: 'tesla_hodl_airdrop',
+    title: '🎁 HODL Airdrop: Hold Tokens = Get USDT',
+    category: 'GAMING',
+    tagColor: 'text-purple-400 bg-purple-500/10 border-purple-500/30',
+    message: `🎁 <b>TESLA HODL AIRDROP IS LIVE!</b> 🏆
+
+Mine tokens. Hold them. Get rewarded.
+
+⚡️ <b>Top Miners</b> share a weekly USDT airdrop
+💰 <b>The more you mine</b>, the bigger your share
+🚀 <b>Rigs running now earn more points!</b>
+
+🔋 Is your rig running at full speed?
+
+👉 <b>Check your mining status:</b>`,
+    button1Text: '⚡ Check My Rig ➔',
+    button1Url: 'https://tesla-mini-app.vercel.app',
+    button2Text: '👥 Invite & Earn 15%',
+    button2Url: 'https://tesla-mini-app.vercel.app',
+    buttonText: '⚡ Check My Rig ➔',
+    buttonUrl: 'https://tesla-mini-app.vercel.app',
+  },
 ];
 
 export type MainTab =
