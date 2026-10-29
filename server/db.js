@@ -253,7 +253,8 @@ export async function initSupabaseSync() {
         let agentExpiresAt = Math.max(Number(u.agent_expires_at) || 0, existing.agentExpiresAt || 0);
         let lastHarvestAt = Number(u.last_harvest_at) || existing.lastHarvestAt || now;
 
-        // Mining is perpetual: if previous session expired before/during redeploy, harvest accrued tokens & auto-renew
+        // Manual 6h mining session: if expired, harvest and stop
+        let isAgentActive = Boolean(u.is_agent_active && agentExpiresAt && agentExpiresAt > now);
         if (agentExpiresAt && agentExpiresAt <= now) {
           const effectiveEnd = Math.min(now, agentExpiresAt);
           if (effectiveEnd > lastHarvestAt) {
@@ -264,13 +265,13 @@ export async function initSupabaseSync() {
             const mined = elapsedSeconds * power * tokensPerSecPerPower;
             tokens += mined;
           }
-          agentStartedAt = now;
-          agentExpiresAt = now + AILAB_MATH.SESSION_DURATION_MS;
+          isAgentActive = false;
+          agentExpiresAt = 0;
+          agentStartedAt = 0;
           lastHarvestAt = now;
-        } else if (!agentExpiresAt || agentExpiresAt < now) {
-          agentStartedAt = now;
-          agentExpiresAt = now + AILAB_MATH.SESSION_DURATION_MS;
-          lastHarvestAt = now;
+        } else if (!agentExpiresAt) {
+          isAgentActive = false;
+          agentExpiresAt = 0;
         }
 
         const verifiedDepositNow = Math.max(Number(existing.verifiedDepositNow) || 0, totalDepositedUsd);
@@ -284,7 +285,7 @@ export async function initSupabaseSync() {
           usdBalance,
           tokens,
           power,
-          isAgentActive: true, // Mining is perpetual
+          isAgentActive,
           agentStartedAt,
           agentExpiresAt,
           lastHarvestAt,
@@ -730,9 +731,9 @@ export function saveDb(targetUser = null) {
             usd_balance: Number(u.usdBalance) || 0,
             tokens: Number(u.tokens) || 0,
             power: Number(u.power) || 100,
-            is_agent_active: true, // Mining is perpetual
-            agent_started_at: Number(u.agentStartedAt) || Date.now(),
-            agent_expires_at: Number(u.agentExpiresAt) || (Date.now() + AILAB_MATH.SESSION_DURATION_MS),
+            is_agent_active: Boolean(u.isAgentActive && u.agentExpiresAt && u.agentExpiresAt > Date.now()),
+            agent_started_at: Number(u.agentStartedAt) || 0,
+            agent_expires_at: Number(u.agentExpiresAt) || 0,
             last_harvest_at: Number(u.lastHarvestAt) || Date.now(),
             total_deposited_usd: Number(u.totalDepositedUsd) || 0,
             total_withdrawn_usd: Number(u.totalWithdrawnUsd) || 0,
@@ -788,9 +789,9 @@ export async function syncUserImmediatelyToSupabase(user) {
       usd_balance: Number(user.usdBalance) || 0,
       tokens: Number(user.tokens) || 0,
       power: Number(user.power) || 100,
-      is_agent_active: true,
-      agent_started_at: Number(user.agentStartedAt) || Date.now(),
-      agent_expires_at: Number(user.agentExpiresAt) || (Date.now() + AILAB_MATH.SESSION_DURATION_MS),
+      is_agent_active: Boolean(user.isAgentActive && user.agentExpiresAt && user.agentExpiresAt > Date.now()),
+      agent_started_at: Number(user.agentStartedAt) || 0,
+      agent_expires_at: Number(user.agentExpiresAt) || 0,
       last_harvest_at: Number(user.lastHarvestAt) || Date.now(),
       total_deposited_usd: Number(user.totalDepositedUsd) || 0,
       total_withdrawn_usd: Number(user.totalWithdrawnUsd) || 0,
@@ -824,9 +825,9 @@ export async function ensureUser(telegramId) {
           usdBalance: Number(u.usd_balance) || 0,
           tokens: Number(u.tokens) || 0,
           power,
-          isAgentActive: true,
-          agentStartedAt: Number(u.agent_started_at) || now,
-          agentExpiresAt: Number(u.agent_expires_at) || (now + AILAB_MATH.SESSION_DURATION_MS),
+          isAgentActive: Boolean(u.is_agent_active && u.agent_expires_at && Number(u.agent_expires_at) > now),
+          agentStartedAt: Number(u.agent_started_at) || 0,
+          agentExpiresAt: (u.is_agent_active && u.agent_expires_at && Number(u.agent_expires_at) > now) ? Number(u.agent_expires_at) : 0,
           lastHarvestAt: Number(u.last_harvest_at) || now,
           totalDepositedUsd,
           totalWithdrawnUsd: Number(u.total_withdrawn_usd) || 0,
@@ -865,9 +866,9 @@ export function getUser(telegramId) {
       usdBalance: 0.0,
       tokens: 0.0,
       power: math.STARTER_POWER || 100,
-      isAgentActive: true,
-      agentStartedAt: now,
-      agentExpiresAt: now + math.SESSION_DURATION_MS,
+      isAgentActive: false,
+      agentStartedAt: 0,
+      agentExpiresAt: 0,
       lastHarvestAt: now,
       totalDepositedUsd: 0.0,
       totalWithdrawnUsd: 0.0,
@@ -904,20 +905,17 @@ export function getUser(telegramId) {
     }
     if (typeof user.hasStartedBot !== 'boolean') user.hasStartedBot = /^\d{6,12}$/.test(id);
     user.botBlocked = false;
-    if (!user.agentExpiresAt) {
+    if (user.isAgentActive && !user.agentExpiresAt) {
       user.agentExpiresAt = (user.agentStartedAt || now) + math.SESSION_DURATION_MS;
     }
-    // Perpetual mining: if session elapsed, harvest accrued tokens and auto-renew session
-    if (now >= user.agentExpiresAt) {
+    // 6-Hour Session: If session elapsed, harvest accrued tokens and STOP mining until user taps START
+    if (user.isAgentActive && user.agentExpiresAt && now >= user.agentExpiresAt) {
       harvestUserTokens(user);
-      user.isAgentActive = true;
-      user.agentStartedAt = now;
-      user.agentExpiresAt = now + math.SESSION_DURATION_MS;
+      user.isAgentActive = false;
+      user.agentExpiresAt = 0;
       user.lastHarvestAt = now;
       saveDb(user);
     }
-    // Mining is always active
-    user.isAgentActive = true;
   }
   return db.users[id];
 }
@@ -935,11 +933,10 @@ export function getDailyAdStats(user) {
 }
 
 export function calculateLiveTokens(user) {
-  // Mining is perpetual — always calculate tokens based on elapsed mining time
+  if (!user.isAgentActive || !user.agentExpiresAt) return 0;
   const math = getEffectiveMath();
   const now = Date.now();
-  const expiresAt = user.agentExpiresAt || ((user.agentStartedAt || now) + math.SESSION_DURATION_MS);
-  const effectiveEnd = Math.min(now, expiresAt);
+  const effectiveEnd = Math.min(now, user.agentExpiresAt);
   const lastTime = user.lastHarvestAt || user.agentStartedAt || now;
 
   if (lastTime >= effectiveEnd) return 0;
@@ -957,12 +954,10 @@ export function harvestUserTokens(user) {
   const now = Date.now();
   user.lastHarvestAt = now;
   const expiresAt = user.agentExpiresAt || ((user.agentStartedAt || now) + math.SESSION_DURATION_MS);
-  // Auto-restart session instead of deactivating — mining is perpetual
-  if (now >= expiresAt) {
-    user.isAgentActive = true;
-    user.agentStartedAt = now;
-    user.agentExpiresAt = now + math.SESSION_DURATION_MS;
-    user.lastHarvestAt = now;
+  // Stop session when time has expired
+  if (user.agentExpiresAt && now >= user.agentExpiresAt) {
+    user.isAgentActive = false;
+    user.agentExpiresAt = 0;
   }
   saveDb(user);
   return mined;

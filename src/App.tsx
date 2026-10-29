@@ -100,8 +100,8 @@ export const App: React.FC = () => {
   const [usdBalance, setUsdBalance] = useState<number>(0.0);
   const [tokens, setTokens] = useState<number>(0.0);
   const [power, setPower] = useState<number>(100);
-  const [isAgentActive, setIsAgentActive] = useState<boolean>(true);
-  const [agentExpiresAt, setAgentExpiresAt] = useState<number>(Date.now() + (6 * 3600 * 1000));
+  const [isAgentActive, setIsAgentActive] = useState<boolean>(false);
+  const [agentExpiresAt, setAgentExpiresAt] = useState<number>(0);
   const [totalDepositedUsd, setTotalDepositedUsd] = useState<number>(0);
   const [totalReinvestedUsd, setTotalReinvestedUsd] = useState<number>(0);
 
@@ -124,8 +124,8 @@ export const App: React.FC = () => {
         setTokens(data.totalTokens ?? data.tokens ?? 0.0);
         // Never downgrade power — keep the highest value seen
         setPower(prev => Math.max(prev, data.power ?? 100));
-        // Mining is always active — server auto-restarts sessions
-        setIsAgentActive(true);
+        const active = Boolean(data.isAgentActive && data.agentExpiresAt && data.agentExpiresAt > Date.now());
+        setIsAgentActive(active);
         setTotalDepositedUsd(data.totalDepositedUsd ?? 0);
         setTotalReinvestedUsd(data.totalReinvestedUsd ?? 0);
         const uid = data.telegramId || getActiveTelegramId();
@@ -136,12 +136,10 @@ export const App: React.FC = () => {
         } else {
           setShowVerification(true);
         }
-        if (data.agentExpiresAt) {
+        if (active && data.agentExpiresAt) {
           setAgentExpiresAt(data.agentExpiresAt);
-          // If session has already expired, auto-restart it silently
-          if (data.agentExpiresAt <= Date.now()) {
-            api.startAgent().catch(() => {});
-          }
+        } else {
+          setAgentExpiresAt(0);
         }
       }
     } catch (e) {
@@ -331,8 +329,10 @@ export const App: React.FC = () => {
               onUpgradeAgent={() => handleTabChange('upgrade')}
               onSuccess={refreshUserData}
               onExpire={() => {
-                // Auto-restart mining when session expires — never show stopped state
-                handleStartAgent();
+                // Stop mining session when time expires — user must tap to claim & restart
+                setIsAgentActive(false);
+                setAgentExpiresAt(0);
+                refreshUserData();
               }}
             />
           )}
