@@ -59,7 +59,10 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     checkSystemStatus();
-    const interval = setInterval(checkSystemStatus, 12000);
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      checkSystemStatus();
+    }, 60000);
     return () => clearInterval(interval);
   }, [checkSystemStatus]);
 
@@ -148,9 +151,18 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     refreshUserData();
-    // Poll backend every 10 seconds to sync
-    const interval = setInterval(refreshUserData, 10000);
-    return () => clearInterval(interval);
+    // Bandwidth saver: poll every 35s, pause when backgrounded
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      refreshUserData();
+    }, 35000);
+
+    const onVisible = () => { if (!document.hidden) refreshUserData(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [refreshUserData]);
 
   const handleStartAgent = async () => {

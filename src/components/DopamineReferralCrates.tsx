@@ -313,7 +313,10 @@ export const DopamineReferralCrates: React.FC<DopamineReferralCratesProps> = ({
 
   useEffect(() => {
     loadCratesStatus();
-    const interval = setInterval(loadCratesStatus, 15000);
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      loadCratesStatus();
+    }, 60000);
     return () => clearInterval(interval);
   }, []);
 

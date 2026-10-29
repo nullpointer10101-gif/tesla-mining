@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import { AILAB_MATH } from './constants.js';
 import {
   db,
@@ -45,6 +46,7 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.use(cors());
+app.use(compression());
 app.use(express.json());
 
 // 1. Config endpoint
