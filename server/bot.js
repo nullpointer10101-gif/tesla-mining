@@ -497,6 +497,7 @@ export function stopBot() {
 }
 
 let activeBroadcastAbortController = null;
+let broadcastCachedPhotoFileId = null;
 
 export function stopAllActiveBroadcasts() {
   if (activeBroadcastAbortController) {
@@ -526,6 +527,7 @@ export function getBroadcastTargetIds(targetAudience = 'ALL', testChatId = null)
   return allUsers.filter(u => {
     const chatId = String(u.telegramId);
     if (!/^\d{6,12}$/.test(chatId)) return false;
+    if (u.botBlocked) return false;
 
     if (targetAudience === 'ACTIVE_MINERS') {
       return Boolean(u.isAgentActive);
@@ -551,14 +553,22 @@ export function getBroadcastTargetIds(targetAudience = 'ALL', testChatId = null)
 async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, retryCount = 0) {
   try {
     let res;
-    if (photoUrl && photoUrl.trim().startsWith('http')) {
+    if (photoUrl && (broadcastCachedPhotoFileId || photoUrl.trim().startsWith('http'))) {
+      const photoPayload = broadcastCachedPhotoFileId || photoUrl.trim();
       res = await tgRequest('sendPhoto', {
         chat_id: chatId,
-        photo: photoUrl.trim(),
+        photo: photoPayload,
         caption: formattedMessage,
         parse_mode: 'HTML',
         reply_markup: replyMarkup,
       });
+
+      // Ultra-speed optimization: Cache Telegram's file_id on first successful delivery!
+      // This eliminates re-uploading and external image fetching across thousands of recipients!
+      if (!broadcastCachedPhotoFileId && res?.ok && Array.isArray(res?.result?.photo) && res.result.photo.length > 0) {
+        broadcastCachedPhotoFileId = res.result.photo[res.result.photo.length - 1].file_id;
+        console.log('[Broadcast Speed Engine] Cached Telegram photo file_id for instant delivery:', broadcastCachedPhotoFileId);
+      }
     } else {
       res = await tgRequest('sendMessage', {
         chat_id: chatId,
@@ -569,17 +579,16 @@ async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMark
     }
 
     // Rate Limit (429) Handling: Wait retry_after and retry!
-    if (res?.error_code === 429 && retryCount < 3) {
-      const waitSeconds = Number(res?.parameters?.retry_after) || 3;
-      console.warn(`[Broadcast] Telegram rate limit 429 for ${chatId}. Waiting ${waitSeconds}s (retry ${retryCount + 1}/3)...`);
-      await new Promise(r => setTimeout(r, (waitSeconds + 0.5) * 1000));
+    if (res?.error_code === 429 && retryCount < 2) {
+      const waitSeconds = Number(res?.parameters?.retry_after) || 2;
+      await new Promise(r => setTimeout(r, (waitSeconds + 0.3) * 1000));
       return await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, retryCount + 1);
     }
 
     return res;
   } catch (err) {
-    if (retryCount < 2) {
-      await new Promise(r => setTimeout(r, 600));
+    if (retryCount < 1) {
+      await new Promise(r => setTimeout(r, 400));
       return await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, retryCount + 1);
     }
     return { ok: false, error: err.message };
@@ -669,9 +678,11 @@ export async function broadcastTelegramMessage(payload) {
     signal = activeBroadcastAbortController.signal;
   }
 
-  // Safe global throughput: 5 messages every 200ms = 25 msgs/sec (Telegram limit is 30/s)
-  const BATCH_SIZE = 5;
-  const BATCH_DELAY_MS = 200;
+  // High-performance broadcast throughput: 25 concurrent requests per batch
+  // Telegram Bot API global broadcast limit: 30 msgs/second
+  broadcastCachedPhotoFileId = null;
+  const BATCH_SIZE = 25;
+  const BATCH_DELAY_MS = 50;
 
   for (let i = 0; i < targetIds.length; i += BATCH_SIZE) {
     if (signal?.aborted) {
@@ -680,6 +691,8 @@ export async function broadcastTelegramMessage(payload) {
     }
 
     const batch = targetIds.slice(i, i + BATCH_SIZE);
+    let hitRateLimitSeconds = 0;
+
     await Promise.allSettled(batch.map(async (chatId) => {
       try {
         const res = await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup);
@@ -693,6 +706,10 @@ export async function broadcastTelegramMessage(payload) {
           }
         } else {
           failed++;
+          if (res?.error_code === 429) {
+            const wait = Number(res?.parameters?.retry_after) || 2;
+            if (wait > hitRateLimitSeconds) hitRateLimitSeconds = wait;
+          }
           const desc = res?.description || res?.error || 'Failed';
           if (errors.length < 5) errors.push(`Chat ${chatId}: ${desc}`);
           const u = db.users[chatId];
@@ -717,8 +734,11 @@ export async function broadcastTelegramMessage(payload) {
       } catch {}
     }
 
-    // Micro delay between batches to respect Telegram global rate limits
-    if (targetIds.length > BATCH_SIZE) {
+    // Dynamic rate throttling: if 429 received, pause smoothly; else apply 50ms micro-gap
+    if (hitRateLimitSeconds > 0) {
+      console.warn(`[Broadcast] Global 429 rate limit detected. Pausing broadcast for ${hitRateLimitSeconds}s...`);
+      await new Promise(r => setTimeout(r, (hitRateLimitSeconds + 0.5) * 1000));
+    } else if (targetIds.length > BATCH_SIZE) {
       if (signal?.aborted) break;
       await new Promise(r => setTimeout(r, BATCH_DELAY_MS));
     }
