@@ -626,7 +626,15 @@ export async function broadcastTelegramMessage(payload) {
       .map(b => {
         const text = b.text.trim();
         const url = b.url?.trim() || BOT_CONFIG.webAppUrl;
-        if (b.isWebApp || url.includes('?tgId=')) {
+        
+        // Telegram rules:
+        // 1. web_app (mini app) opens inside Telegram bot directly. It CANNOT use t.me links.
+        // 2. Any https URL (vercel.app, your domain) should open as a WebApp inside the bot.
+        // 3. Channels and invite links (t.me/...) MUST use normal { url }.
+        const isTelegramUrl = url.includes('t.me/') || url.includes('telegram.me/');
+        const shouldBeWebApp = !isTelegramUrl && (b.isWebApp || url.startsWith('https://') || url.includes('?tgId='));
+
+        if (shouldBeWebApp) {
           return { text, web_app: { url } };
         }
         return { text, url };

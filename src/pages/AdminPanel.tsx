@@ -539,8 +539,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   // Telegram Broadcast Form State
   const [hypeTemplate, setHypeTemplate] = useState(PREBUILT_TEMPLATES[0].id);
   const [hypeContent, setHypeContent] = useState(PREBUILT_TEMPLATES[0].message);
-  const [hypeButtonText, setHypeButtonText] = useState(PREBUILT_TEMPLATES[0].buttonText);
-  const [hypeButtonUrl, setHypeButtonUrl] = useState(PREBUILT_TEMPLATES[0].buttonUrl);
+  const [hypeButtonText, setHypeButtonText] = useState(PREBUILT_TEMPLATES[0].button1Text || PREBUILT_TEMPLATES[0].buttonText);
+  const [hypeButtonUrl, setHypeButtonUrl] = useState(PREBUILT_TEMPLATES[0].button1Url || PREBUILT_TEMPLATES[0].buttonUrl);
+  const [hypeButton2Text, setHypeButton2Text] = useState((PREBUILT_TEMPLATES[0] as any).button2Text || '');
+  const [hypeButton2Url, setHypeButton2Url] = useState((PREBUILT_TEMPLATES[0] as any).button2Url || '');
   const [hypeAudience, setHypeAudience] = useState('ALL');
   const [isSendingHype, setIsSendingHype] = useState(false);
   const [testTelegramId, setTestTelegramId] = useState('');
@@ -925,6 +927,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       if (hypeButtonText && hypeButtonUrl) {
         buttons.push({ text: hypeButtonText, url: hypeButtonUrl, isWebApp: true });
       }
+      if (hypeButton2Text && hypeButton2Url) {
+        buttons.push({ text: hypeButton2Text, url: hypeButton2Url });
+      }
       const res: any = await adminApi.sendTestBroadcast({
         message: hypeContent,
         buttons,
@@ -949,6 +954,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       const buttons = [];
       if (hypeButtonText && hypeButtonUrl) {
         buttons.push({ text: hypeButtonText, url: hypeButtonUrl, isWebApp: true });
+      }
+      if (hypeButton2Text && hypeButton2Url) {
+        buttons.push({ text: hypeButton2Text, url: hypeButton2Url });
       }
       const res: any = await adminApi.broadcast({
         title: 'Telegram Announcement',
@@ -1029,12 +1037,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   };
 
   const handleApplyTemplate = (tmplId: string) => {
-    const tmpl = PREBUILT_TEMPLATES.find((t) => t.id === tmplId);
+    const tmpl: any = PREBUILT_TEMPLATES.find((t) => t.id === tmplId);
     if (tmpl) {
       setHypeTemplate(tmplId);
       setHypeContent(tmpl.message);
-      setHypeButtonText(tmpl.buttonText);
-      setHypeButtonUrl(tmpl.buttonUrl);
+      setHypeButtonText(tmpl.button1Text || tmpl.buttonText || '');
+      setHypeButtonUrl(tmpl.button1Url || tmpl.buttonUrl || '');
+      setHypeButton2Text(tmpl.button2Text || '');
+      setHypeButton2Url(tmpl.button2Url || '');
       toast.success(`Loaded "${tmpl.title}"`);
     }
   };
@@ -2945,7 +2955,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
-                      BUTTON TEXT
+                      PRIMARY BUTTON TEXT (MINI APP)
                     </label>
                     <input
                       type="text"
@@ -2957,12 +2967,40 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
                   <div>
                     <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
-                      WEBAPP LAUNCH URL
+                      MINI APP URL
                     </label>
                     <input
                       type="text"
                       value={hypeButtonUrl}
                       onChange={(e) => setHypeButtonUrl(e.target.value)}
+                      className="w-full bg-[#181B22] border border-zinc-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
+                      SECONDARY BUTTON TEXT (CHANNEL / OPTIONAL)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 🛡️ Live Proofs Channel"
+                      value={hypeButton2Text}
+                      onChange={(e) => setHypeButton2Text(e.target.value)}
+                      className="w-full bg-[#181B22] border border-zinc-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
+                      SECONDARY LINK URL (e.g. https://t.me/...)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. https://t.me/TeslaMiningPayouts"
+                      value={hypeButton2Url}
+                      onChange={(e) => setHypeButton2Url(e.target.value)}
                       className="w-full bg-[#181B22] border border-zinc-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-400"
                     />
                   </div>
@@ -3036,11 +3074,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     {hypeContent}
                   </div>
 
-                  {hypeButtonText && (
-                    <div className="w-full py-2.5 rounded-lg bg-[#2AABEE] text-white font-bold text-xs text-center shadow-sm">
-                      {hypeButtonText}
-                    </div>
-                  )}
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    {hypeButtonText && (
+                      <div className="flex-1 py-2.5 rounded-lg bg-[#2AABEE] text-white font-bold text-xs text-center shadow-sm">
+                        {hypeButtonText}
+                      </div>
+                    )}
+                    {hypeButton2Text && (
+                      <div className="flex-1 py-2.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-xs text-center shadow-sm">
+                        {hypeButton2Text}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
