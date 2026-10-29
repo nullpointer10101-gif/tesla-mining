@@ -8,7 +8,7 @@ const getApiBaseUrl = () => {
       return 'http://localhost:3001/api';
     }
   }
-  return 'https://tesla-mining2.onrender.com/api';
+  return 'https://tesla-mining3.onrender.com/api';
 };
 
 export const API_BASE = getApiBaseUrl();
