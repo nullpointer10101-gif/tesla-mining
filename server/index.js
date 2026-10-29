@@ -192,8 +192,9 @@ app.get('/api/user/:telegramId', async (req, res) => {
   const dailyUsd = dailyTokens * math.USD_PER_TOKEN;
   const now = Date.now();
   const sessionDurationMs = math.SESSION_DURATION_MS;
-  const agentExpiresAt = user.agentExpiresAt || ((user.agentStartedAt || now) + sessionDurationMs);
-  const remainingSeconds = user.isAgentActive ? Math.max(0, Math.floor((agentExpiresAt - now) / 1000)) : 0;
+  const isAgentMining = Boolean(user.isAgentActive && user.agentExpiresAt && user.agentExpiresAt > now);
+  const agentExpiresAt = isAgentMining ? user.agentExpiresAt : 0;
+  const remainingSeconds = isAgentMining ? Math.max(0, Math.floor((agentExpiresAt - now) / 1000)) : 0;
   const isBanned = isUserBanned(telegramId);
   const adStats = getDailyAdStats(user);
 
