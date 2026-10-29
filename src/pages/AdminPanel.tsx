@@ -435,9 +435,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const [isSendingTest, setIsSendingTest] = useState(false);
 
   interface BroadcastStats {
+    id?: string;
     sent: number;
     failed: number;
     total: number;
+    status?: string;
     targetAudience: string;
     timestamp: number;
     messagePreview?: string;
@@ -730,14 +732,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         setLastBroadcastResult((prev) => {
           const latest = list[0];
           const latestTime = latest.timestamp || latest.sentAt || 0;
-          if (prev && prev.timestamp >= latestTime) return prev;
           const sent = Number(latest.sentCount ?? latest.sent ?? 0);
           const failed = Number(latest.failedCount ?? latest.failed ?? 0);
           const total = Number(latest.totalCount ?? latest.total ?? (sent + failed));
+
+          // If we have an active or same broadcast, always update with fresh numbers
+          if (prev && prev.id && latest.id && prev.id !== latest.id && prev.timestamp > latestTime + 5000) {
+            return prev;
+          }
+
           const updated: BroadcastStats = {
+            id: latest.id,
             sent,
             failed,
             total,
+            status: latest.status,
             targetAudience: latest.targetAudience || 'ALL',
             timestamp: latestTime || Date.now(),
             messagePreview: latest.message ? String(latest.message).slice(0, 100) : undefined,
@@ -843,9 +852,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       const total = Number(tg.total ?? entry.totalCount ?? totalUsersCount);
 
       const stats: BroadcastStats = {
+        id: entry.id,
         sent: Number(tg.sent ?? entry.sentCount ?? 0),
         failed: Number(tg.failed ?? entry.failedCount ?? 0),
         total: total,
+        status: entry.status || 'DISPATCHING',
         targetAudience: hypeAudience,
         timestamp: Date.now(),
         messagePreview: hypeContent.slice(0, 100),
@@ -864,15 +875,39 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       // Refresh broadcast history immediately
       await loadBroadcastHistory();
 
-      // Live poll every 2.5s for 30s to update delivery numbers in real-time
+      // Live poll until broadcast completes (up to 3 minutes)
       let pollCount = 0;
       const pollTimer = setInterval(async () => {
         pollCount++;
-        await loadBroadcastHistory();
-        if (pollCount >= 12) {
+        try {
+          const histRes = await adminApi.getBroadcastHistory();
+          const list = histRes?.history || histRes?.data?.history || (Array.isArray(histRes) ? histRes : []);
+          setBroadcastHistory(list);
+          const current = list.find((h: any) => h.id === entry.id) || list[0];
+          if (current) {
+            const curSent = Number(current.sentCount ?? current.sent ?? 0);
+            const curFailed = Number(current.failedCount ?? current.failed ?? 0);
+            const curTotal = Number(current.totalCount ?? current.total ?? total);
+            setLastBroadcastResult({
+              id: current.id,
+              sent: curSent,
+              failed: curFailed,
+              total: curTotal,
+              status: current.status,
+              targetAudience: current.targetAudience || hypeAudience,
+              timestamp: current.timestamp || Date.now(),
+              messagePreview: hypeContent.slice(0, 100),
+            });
+
+            if (current.status === 'COMPLETED' || current.status === 'FAILED' || (curSent + curFailed >= curTotal && curTotal > 0)) {
+              clearInterval(pollTimer);
+            }
+          }
+        } catch (_) {}
+        if (pollCount >= 90) {
           clearInterval(pollTimer);
         }
-      }, 2500);
+      }, 2000);
     } catch (err: any) {
       console.error('Failed to send broadcast:', err);
       toast.error(err?.response?.data?.error || err?.message || 'Failed to send broadcast', { id: tId });
@@ -2725,11 +2760,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
               {lastBroadcastResult && (
                 <div className="bg-[#181B22] border border-zinc-800 rounded-lg p-3 text-xs flex flex-wrap items-center justify-between gap-2">
                   <div className="text-zinc-300 flex items-center gap-2">
-                    <span className="text-emerald-400 font-bold">● Completed Transmission:</span>
-                    <span>
-                      Dispatched <span className="text-white font-mono font-bold">{lastBroadcastResult.sent.toLocaleString()}</span> of{' '}
-                      <span className="text-white font-mono font-bold">{lastBroadcastResult.total.toLocaleString()}</span> miners successfully.
-                    </span>
+                    {lastBroadcastResult.status === 'DISPATCHING' || (lastBroadcastResult.sent + lastBroadcastResult.failed < lastBroadcastResult.total && lastBroadcastResult.total > 0) ? (
+                      <>
+                        <span className="text-amber-400 font-bold flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-amber-400 inline-block animate-pulse" />
+                          ● Dispatching in progress:
+                        </span>
+                        <span>
+                          Transmitted <span className="text-white font-mono font-bold">{lastBroadcastResult.sent.toLocaleString()}</span> of{' '}
+                          <span className="text-white font-mono font-bold">{lastBroadcastResult.total.toLocaleString()}</span> miners...
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-emerald-400 font-bold">● Completed Transmission:</span>
+                        <span>
+                          Dispatched <span className="text-white font-mono font-bold">{lastBroadcastResult.sent.toLocaleString()}</span> of{' '}
+                          <span className="text-white font-mono font-bold">{lastBroadcastResult.total.toLocaleString()}</span> miners successfully.
+                        </span>
+                      </>
+                    )}
                   </div>
                   <div className="text-zinc-400 text-[11px] font-mono">
                     Failure rate:{' '}

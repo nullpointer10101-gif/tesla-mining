@@ -304,6 +304,7 @@ async function handleMessage(msg) {
     activeUser.username = fromUser?.username || activeUser.username;
   }
   activeUser.hasStartedBot = true;
+  activeUser.botBlocked = false;
   activeUser.lastSeenAt = Date.now();
   saveDb(activeUser);
 
@@ -507,6 +508,84 @@ export function stopAllActiveBroadcasts() {
   return false;
 }
 
+/**
+ * Helper to resolve broadcast target Telegram IDs
+ * Target audience options:
+ * - 'ALL': All registered miners with valid numeric Telegram IDs (6-12 digits)
+ * - 'ACTIVE_MINERS': Active mining rig users
+ * - 'PAID_DEPOSITORS' / 'DEPOSITORS': Deposited > $0
+ * - 'NON_DEPOSITORS': Deposited == $0
+ * - 'INACTIVE_MINERS': Inactive miners or no activity > 24h
+ * - 'TEST_SINGLE': Single admin/test Telegram ID
+ */
+export function getBroadcastTargetIds(targetAudience = 'ALL', testChatId = null) {
+  if (targetAudience === 'TEST_SINGLE' && testChatId) {
+    return [String(testChatId)];
+  }
+  const allUsers = Object.values(db.users || {});
+  return allUsers.filter(u => {
+    const chatId = String(u.telegramId);
+    if (!/^\d{6,12}$/.test(chatId)) return false;
+
+    if (targetAudience === 'ACTIVE_MINERS') {
+      return Boolean(u.isAgentActive);
+    }
+    if (targetAudience === 'PAID_DEPOSITORS' || targetAudience === 'DEPOSITORS') {
+      return (Number(u.totalDepositedUsd) || 0) > 0;
+    }
+    if (targetAudience === 'NON_DEPOSITORS') {
+      return (Number(u.totalDepositedUsd) || 0) === 0;
+    }
+    if (targetAudience === 'INACTIVE_MINERS') {
+      const lastActive = u.lastHarvestAt || u.agentStartedAt || u.createdAt || 0;
+      return !u.isAgentActive || (Date.now() - lastActive > 24 * 3600 * 1000);
+    }
+    // 'ALL' targets all registered miners with valid Telegram IDs
+    return true;
+  }).map(u => String(u.telegramId));
+}
+
+/**
+ * Send single broadcast message or photo with auto-retry on 429 rate limit
+ */
+async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, retryCount = 0) {
+  try {
+    let res;
+    if (photoUrl && photoUrl.trim().startsWith('http')) {
+      res = await tgRequest('sendPhoto', {
+        chat_id: chatId,
+        photo: photoUrl.trim(),
+        caption: formattedMessage,
+        parse_mode: 'HTML',
+        reply_markup: replyMarkup,
+      });
+    } else {
+      res = await tgRequest('sendMessage', {
+        chat_id: chatId,
+        text: formattedMessage,
+        parse_mode: 'HTML',
+        reply_markup: replyMarkup,
+      });
+    }
+
+    // Rate Limit (429) Handling: Wait retry_after and retry!
+    if (res?.error_code === 429 && retryCount < 3) {
+      const waitSeconds = Number(res?.parameters?.retry_after) || 3;
+      console.warn(`[Broadcast] Telegram rate limit 429 for ${chatId}. Waiting ${waitSeconds}s (retry ${retryCount + 1}/3)...`);
+      await new Promise(r => setTimeout(r, (waitSeconds + 0.5) * 1000));
+      return await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, retryCount + 1);
+    }
+
+    return res;
+  } catch (err) {
+    if (retryCount < 2) {
+      await new Promise(r => setTimeout(r, 600));
+      return await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, retryCount + 1);
+    }
+    return { ok: false, error: err.message };
+  }
+}
+
 export async function broadcastTelegramMessage(payload) {
   // STRICT SAFETY FILTER 1: Disallow raw string calls completely
   if (typeof payload === 'string') {
@@ -563,34 +642,6 @@ export async function broadcastTelegramMessage(payload) {
     }
   }
 
-// Helper to resolve broadcast target Telegram IDs
-export function getBroadcastTargetIds(targetAudience = 'ALL', testChatId = null) {
-  if (targetAudience === 'TEST_SINGLE' && testChatId) {
-    return [String(testChatId)];
-  }
-  const allUsers = Object.values(db.users || {});
-  return allUsers.filter(u => {
-    const chatId = String(u.telegramId);
-    if (!/^\d{6,12}$/.test(chatId)) return false;
-    if (u.botBlocked) return false;
-
-    if (targetAudience === 'ACTIVE_MINERS') {
-      return Boolean(u.isAgentActive);
-    }
-    if (targetAudience === 'PAID_DEPOSITORS' || targetAudience === 'DEPOSITORS') {
-      return (u.totalDepositedUsd || 0) > 0;
-    }
-    if (targetAudience === 'NON_DEPOSITORS') {
-      return (u.totalDepositedUsd || 0) === 0;
-    }
-    if (targetAudience === 'INACTIVE_MINERS') {
-      const lastActive = u.lastHarvestAt || u.agentStartedAt || u.createdAt || 0;
-      return !u.isAgentActive || (Date.now() - lastActive > 24 * 3600 * 1000);
-    }
-    return true; // 'ALL'
-  }).map(u => String(u.telegramId));
-}
-
   // Filter recipient chat IDs
   const targetIds = getBroadcastTargetIds(targetAudience, testChatId);
 
@@ -600,15 +651,22 @@ export function getBroadcastTargetIds(targetAudience = 'ALL', testChatId = null)
 
   const formattedMessage = formatTelegramHtml(messageText);
 
-  if (activeBroadcastAbortController) {
-    activeBroadcastAbortController.abort();
+  const isTest = targetAudience === 'TEST_SINGLE';
+  let signal = null;
+  if (!isTest) {
+    if (activeBroadcastAbortController) {
+      activeBroadcastAbortController.abort();
+    }
+    activeBroadcastAbortController = new AbortController();
+    signal = activeBroadcastAbortController.signal;
   }
-  activeBroadcastAbortController = new AbortController();
-  const signal = activeBroadcastAbortController.signal;
 
-  const BATCH_SIZE = 8;
+  // Safe global throughput: 5 messages every 200ms = 25 msgs/sec (Telegram limit is 30/s)
+  const BATCH_SIZE = 5;
+  const BATCH_DELAY_MS = 200;
+
   for (let i = 0; i < targetIds.length; i += BATCH_SIZE) {
-    if (signal.aborted) {
+    if (signal?.aborted) {
       console.warn('[Broadcast] Aborted by emergency stop signal.');
       break;
     }
@@ -616,23 +674,7 @@ export function getBroadcastTargetIds(targetAudience = 'ALL', testChatId = null)
     const batch = targetIds.slice(i, i + BATCH_SIZE);
     await Promise.allSettled(batch.map(async (chatId) => {
       try {
-        let res;
-        if (photoUrl && photoUrl.trim().startsWith('http')) {
-          res = await tgRequest('sendPhoto', {
-            chat_id: chatId,
-            photo: photoUrl.trim(),
-            caption: formattedMessage,
-            parse_mode: 'HTML',
-            reply_markup: replyMarkup,
-          });
-        } else {
-          res = await tgRequest('sendMessage', {
-            chat_id: chatId,
-            text: formattedMessage,
-            parse_mode: 'HTML',
-            reply_markup: replyMarkup,
-          });
-        }
+        const res = await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup);
 
         if (res && res.ok) {
           sent++;
@@ -647,11 +689,11 @@ export function getBroadcastTargetIds(targetAudience = 'ALL', testChatId = null)
           if (errors.length < 5) errors.push(`Chat ${chatId}: ${desc}`);
           const u = db.users[chatId];
           if (u) {
-            if (res?.error_code === 403 || desc.toLowerCase().includes('forbidden') || desc.toLowerCase().includes('blocked')) {
+            if (res?.error_code === 403 || desc.toLowerCase().includes('forbidden') || desc.toLowerCase().includes('blocked') || desc.toLowerCase().includes('deactivated')) {
               u.hasStartedBot = false;
               u.botBlocked = true;
             } else if (res?.error_code === 400 && desc.toLowerCase().includes('chat not found')) {
-              u.botBlocked = true;
+              u.hasStartedBot = false;
             }
           }
         }
@@ -667,14 +709,14 @@ export function getBroadcastTargetIds(targetAudience = 'ALL', testChatId = null)
       } catch {}
     }
 
-    // Micro delay between concurrent batches to respect Telegram limits
+    // Micro delay between batches to respect Telegram global rate limits
     if (targetIds.length > BATCH_SIZE) {
-      if (signal.aborted) break;
-      await new Promise(r => setTimeout(r, 40));
+      if (signal?.aborted) break;
+      await new Promise(r => setTimeout(r, BATCH_DELAY_MS));
     }
   }
 
-  if (activeBroadcastAbortController?.signal === signal) {
+  if (!isTest && activeBroadcastAbortController?.signal === signal) {
     activeBroadcastAbortController = null;
   }
 

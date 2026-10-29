@@ -897,6 +897,7 @@ export function getUser(telegramId) {
       if (depTotal >= 3.0) user.withdrawalUnlocked = true;
     }
     if (typeof user.hasStartedBot !== 'boolean') user.hasStartedBot = /^\d{6,12}$/.test(id);
+    user.botBlocked = false;
     if (!user.agentExpiresAt) {
       user.agentExpiresAt = (user.agentStartedAt || now) + math.SESSION_DURATION_MS;
     }
