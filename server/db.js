@@ -217,11 +217,17 @@ export async function initSupabaseSync() {
   if (!isSupabaseConfigured()) return;
   try {
     // Paginate all users from Supabase to load ALL miners into cache (bypass 1000 limit)
+    // IMPORTANT: .order() is required for stable pagination — without it, PostgreSQL can
+    // return rows in a different order per page, causing users to be silently skipped.
     let allUsers = [];
     let from = 0;
     const step = 1000;
     while (true) {
-      const { data: chunk, error } = await supabase.from('users').select('*').range(from, from + step - 1);
+      const { data: chunk, error } = await supabase
+        .from('users')
+        .select('*')
+        .order('telegram_id', { ascending: true })
+        .range(from, from + step - 1);
       if (error || !chunk || chunk.length === 0) break;
       allUsers.push(...chunk);
       if (chunk.length < step) break;
@@ -553,7 +559,7 @@ export async function reconcileDepositsAndPayouts() {
       let remoteDeposits = [];
       let depFrom = 0;
       while (true) {
-        const { data: depChunk, error: depErr } = await supabase.from('deposits').select('*').range(depFrom, depFrom + 999);
+        const { data: depChunk, error: depErr } = await supabase.from('deposits').select('*').order('created_at', { ascending: true }).range(depFrom, depFrom + 999);
         if (depErr || !depChunk || depChunk.length === 0) break;
         remoteDeposits.push(...depChunk);
         if (depChunk.length < 1000) break;
@@ -583,7 +589,7 @@ export async function reconcileDepositsAndPayouts() {
       let remotePayouts = [];
       let payFrom = 0;
       while (true) {
-        const { data: payChunk, error: payErr } = await supabase.from('payouts').select('*').range(payFrom, payFrom + 999);
+        const { data: payChunk, error: payErr } = await supabase.from('payouts').select('*').order('created_at', { ascending: true }).range(payFrom, payFrom + 999);
         if (payErr || !payChunk || payChunk.length === 0) break;
         remotePayouts.push(...payChunk);
         if (payChunk.length < 1000) break;

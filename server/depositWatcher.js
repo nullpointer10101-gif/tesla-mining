@@ -131,6 +131,7 @@ export async function creditUserDeposit({
   senderAddress = '',
   isAuto = false,
   note = '',
+  backfillOnly = false, // When true: inserts deposit record ONLY — does NOT add power/balance (for ledger reconciliation)
 }) {
   const cleanTx = (txHash || '').trim();
   const amount = parseFloat(amountUsd);
@@ -147,6 +148,34 @@ export async function creditUserDeposit({
     if (existing) {
       throw new Error(`Transaction ${cleanTx.slice(0, 10)}... has already been credited!`);
     }
+  }
+
+  // BACKFILL-ONLY MODE: Create deposit record without crediting user balance/power.
+  // Use this when a user was already credited manually but the deposit record is missing.
+  if (backfillOnly) {
+    const user = await ensureUser(String(telegramId));
+    const math = getEffectiveMath();
+    const powerPerUsd = math.POWER_PER_USD || 10000;
+    const powerGained = Math.floor(amount * powerPerUsd);
+    const generatedTx = cleanTx || `backfill_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const depositRecord = {
+      id: `dep_bf_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      telegramId: String(user.telegramId),
+      network: networkId || 'TON',
+      amountUsd: amount,
+      powerGained: powerGained,
+      txHash: generatedTx,
+      senderAddress: senderAddress || null,
+      status: 'CONFIRMED',
+      isAuto: false,
+      note: note || 'Backfill: deposit record reconciled (user already credited)',
+      timestamp: Date.now(),
+    };
+    db.deposits.push(depositRecord);
+    saveDb();
+    await syncDepositToSupabase(depositRecord);
+    logWatcher(`📋 Backfill: Created deposit record $${amount.toFixed(2)} for User ${telegramId} [${networkId}] — balance/power NOT changed.`);
+    return { success: true, depositRecord, user, powerGained: 0, referralBonusGiven: false };
   }
 
   const user = await ensureUser(String(telegramId));

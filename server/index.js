@@ -2229,6 +2229,32 @@ app.post('/api/admin/deposits/manual', requireAdminAuth, async (req, res) => {
   }
 });
 
+// 15.9a Admin Deposit Backfill (Record-Only — does NOT re-credit balance/power)
+// Use when a user was already credited (power/balance correct) but the deposit record is missing from the ledger.
+app.post('/api/admin/deposits/backfill', requireAdminAuth, async (req, res) => {
+  try {
+    const { telegramId, network, amountUsd, txHash, note } = req.body;
+    const amount = parseFloat(amountUsd);
+    if (!telegramId || isNaN(amount) || amount <= 0) {
+      return res.status(400).json({ error: 'Valid telegramId and positive amountUsd required' });
+    }
+    const result = await creditUserDeposit({
+      telegramId: String(telegramId),
+      networkId: network || 'GRAM',
+      amountUsd: amount,
+      txHash: txHash || `BACKFILL_${Date.now()}`,
+      note: note || 'Admin backfill: deposit record reconciled (user already credited)',
+      isAuto: false,
+      backfillOnly: true,
+    });
+    addAuditLog('BACKFILL_DEPOSIT', `Backfilled deposit record $${amount.toFixed(2)} for ${telegramId} (${network || 'GRAM'}) — balance/power unchanged`, 'SuperAdmin');
+    res.json({ success: true, message: `Deposit record backfilled for user ${telegramId} — balance and power NOT changed`, record: result.depositRecord });
+  } catch (err) {
+    console.error('Error in deposit backfill:', err);
+    res.status(500).json({ error: err.message || 'Failed to backfill deposit record' });
+  }
+});
+
 // 15.9b Admin Bot Settings (Set / Get Admin Telegram ID & Channels)
 app.get('/api/admin/bot-config', requireAdminAuth, (req, res) => {
   res.json({
