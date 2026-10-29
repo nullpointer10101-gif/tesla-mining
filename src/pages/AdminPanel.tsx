@@ -2821,7 +2821,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 <div className="bg-rose-950/20 border border-rose-500/30 rounded-xl p-3.5 relative overflow-hidden">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-extrabold text-rose-400 uppercase tracking-wider">
-                      Failed / Blocked
+                      Bot Blocked in Telegram
                     </span>
                     <AlertTriangle className="w-4 h-4 text-rose-400" />
                   </div>
@@ -2830,7 +2830,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   </div>
                   <div className="text-[10px] text-rose-300/80 font-mono mt-1">
                     {lastBroadcastResult && lastBroadcastResult.failed > 0
-                      ? 'Bot blocked or chat deleted'
+                      ? 'Users stopped bot in Telegram (403)'
                       : '0 transmission errors'}
                   </div>
                 </div>
@@ -2857,7 +2857,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 <div className="bg-amber-950/20 border border-amber-500/30 rounded-xl p-3.5 relative overflow-hidden">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-extrabold text-amber-400 uppercase tracking-wider">
-                      Delivery Rate
+                      Delivered to Reachable
                     </span>
                     <Zap className="w-4 h-4 text-amber-400" />
                   </div>

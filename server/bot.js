@@ -578,17 +578,17 @@ async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMark
       });
     }
 
-    // Rate Limit (429) Handling: Wait retry_after and retry!
-    if (res?.error_code === 429 && retryCount < 2) {
+    // Rate Limit (429) Handling: Wait retry_after and retry up to 5 times!
+    if (res?.error_code === 429 && retryCount < 5) {
       const waitSeconds = Number(res?.parameters?.retry_after) || 2;
-      await new Promise(r => setTimeout(r, (waitSeconds + 0.3) * 1000));
+      await new Promise(r => setTimeout(r, (waitSeconds + 0.5) * 1000));
       return await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, retryCount + 1);
     }
 
     return res;
   } catch (err) {
-    if (retryCount < 1) {
-      await new Promise(r => setTimeout(r, 400));
+    if (retryCount < 3) {
+      await new Promise(r => setTimeout(r, 500 * (retryCount + 1)));
       return await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, retryCount + 1);
     }
     return { ok: false, error: err.message };
@@ -664,6 +664,8 @@ export async function broadcastTelegramMessage(payload) {
 
   let sent = 0;
   let failed = 0;
+  let blockedCount = 0;
+  let deactivatedCount = 0;
   const errors = [];
 
   const formattedMessage = formatTelegramHtml(messageText);
@@ -713,11 +715,16 @@ export async function broadcastTelegramMessage(payload) {
           const desc = res?.description || res?.error || 'Failed';
           if (errors.length < 5) errors.push(`Chat ${chatId}: ${desc}`);
           const u = db.users[chatId];
-          if (u) {
-            if (res?.error_code === 403 || desc.toLowerCase().includes('forbidden') || desc.toLowerCase().includes('blocked') || desc.toLowerCase().includes('deactivated')) {
+          const lowerDesc = desc.toLowerCase();
+          if (res?.error_code === 403 || lowerDesc.includes('forbidden') || lowerDesc.includes('blocked')) {
+            blockedCount++;
+            if (u) {
               u.hasStartedBot = false;
               u.botBlocked = true;
-            } else if (res?.error_code === 400 && desc.toLowerCase().includes('chat not found')) {
+            }
+          } else if (lowerDesc.includes('deactivated') || lowerDesc.includes('chat not found') || res?.error_code === 400) {
+            deactivatedCount++;
+            if (u) {
               u.hasStartedBot = false;
             }
           }
@@ -753,6 +760,8 @@ export async function broadcastTelegramMessage(payload) {
     total: targetIds.length,
     sent,
     failed,
+    blockedCount,
+    deactivatedCount,
     errors,
   };
 }
