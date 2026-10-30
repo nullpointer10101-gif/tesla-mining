@@ -48,6 +48,18 @@ export async function getLiveTonPrice() {
 // Active user deposit intents (zero hash, zero memo needed)
 export const activeDepositIntents = [];
 
+
+export function initWalletMapping() {
+  if (!db.walletToUser) db.walletToUser = {};
+  for (const dep of (db.deposits || [])) {
+    if (dep.senderAddress && dep.telegramId) {
+      const s = String(dep.senderAddress).trim();
+      db.walletToUser[s] = String(dep.telegramId);
+      db.walletToUser[s.toLowerCase()] = String(dep.telegramId);
+    }
+  }
+}
+
 export function registerDepositIntent(telegramId, networkId, amountUsd) {
   const tid = String(telegramId);
   const now = Date.now();
@@ -67,10 +79,14 @@ export function registerDepositIntent(telegramId, networkId, amountUsd) {
 
 export function findMatchingIntent(networkId, detectedAmountUsd = 0) {
   const now = Date.now();
+  let bestMatchIndex = -1;
+  let smallestDiff = Infinity;
+
   for (let i = activeDepositIntents.length - 1; i >= 0; i--) {
     const intent = activeDepositIntents[i];
-    if (now - intent.timestamp > 60 * 60 * 1000) continue;
-    
+    // Active session within last 45 minutes
+    if (now - intent.timestamp > 45 * 60 * 1000) continue;
+
     const isNetworkMatch = intent.networkId === networkId ||
       (['USDT_BEP20', 'BNB'].includes(networkId) && ['USDT_BEP20', 'BNB'].includes(intent.networkId)) ||
       (['USDT_TRC20', 'TRX'].includes(networkId) && ['USDT_TRC20', 'TRX'].includes(intent.networkId)) ||
@@ -78,19 +94,37 @@ export function findMatchingIntent(networkId, detectedAmountUsd = 0) {
       (networkId === 'SOL' && intent.networkId === 'SOL') ||
       (networkId === 'BASE' && intent.networkId === 'BASE');
 
-    if (isNetworkMatch) {
-      const matchedUserId = intent.telegramId;
-      activeDepositIntents.splice(i, 1);
-      return matchedUserId;
+    if (!isNetworkMatch) continue;
+
+    const expected = Number(intent.amountUsd) || 0;
+    const diff = Math.abs(expected - detectedAmountUsd);
+
+    // Compatible if within 35% tolerance or $1.50 difference
+    const isAmountCompatible = expected === 0 || detectedAmountUsd === 0 || diff <= Math.max(1.5, expected * 0.35);
+
+    if (isAmountCompatible && diff < smallestDiff) {
+      smallestDiff = diff;
+      bestMatchIndex = i;
     }
   }
 
-  // Fallback: If only 1 recent active intent in the system within 30 mins, assign it!
-  const recent = activeDepositIntents.find(i => (now - i.timestamp) < 30 * 60 * 1000);
-  if (recent) {
-    const idx = activeDepositIntents.indexOf(recent);
+  if (bestMatchIndex > -1) {
+    const matched = activeDepositIntents[bestMatchIndex];
+    activeDepositIntents.splice(bestMatchIndex, 1);
+    return matched.telegramId;
+  }
+
+  // Fallback: ONLY if exactly 1 intent exists on this network within 15 mins
+  const sameNetworkIntents = activeDepositIntents.filter(i => 
+    (now - i.timestamp) < 15 * 60 * 1000 &&
+    (i.networkId === networkId || (['GRAM', 'TON'].includes(networkId) && ['GRAM', 'TON'].includes(i.networkId)))
+  );
+
+  if (sameNetworkIntents.length === 1) {
+    const matched = sameNetworkIntents[0];
+    const idx = activeDepositIntents.indexOf(matched);
     if (idx > -1) activeDepositIntents.splice(idx, 1);
-    return recent.telegramId;
+    return matched.telegramId;
   }
 
   return null;
@@ -502,8 +536,16 @@ async function scanTonTransactions() {
         comment = inMsg.decoded_body.text.trim();
       }
 
-      // Match telegramId in comment or active deposit intent
+      // Match telegramId in comment, bound wallet, or active intent
       let matchedUserId = null;
+      if (!matchedUserId && inMsg.source) {
+        const src = String(inMsg.source).trim();
+        const bound = db.walletToUser?.[src] || db.walletToUser?.[src.toLowerCase()];
+        if (bound && db.users[bound]) {
+          matchedUserId = bound;
+          logWatcher(`[TON Watcher] Matched incoming transfer from ${src} to known miner ${matchedUserId}`);
+        }
+      }
       if (comment) {
         const match = comment.match(/\d{5,12}/);
         if (match) {
@@ -970,6 +1012,7 @@ export function startDepositWatcher() {
   if (watcherState.isRunning) return;
   watcherState.isRunning = true;
 
+  initWalletMapping();
   logWatcher(`🚀 Starting Multi-Chain Deposit Watcher (TON, BSC, TRON) polling every ${watcherState.pollIntervalMs / 1000}s`);
 
   // Run initial scan after 5 seconds

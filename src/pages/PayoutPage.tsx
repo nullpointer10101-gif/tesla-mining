@@ -58,6 +58,8 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   const [withdrawAmount, setWithdrawAmount] = useState<number>(usdBalance > 0.1 ? 0.1 : 0);
   const [depositAmount, setDepositAmount] = useState<number>(10.0);
   const [copied, setCopied] = useState(false);
+  const [copiedMemo, setCopiedMemo] = useState(false);
+  const [depositTxHash, setDepositTxHash] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Dynamic Deposit Perks & Daily Yield Projections (10.0% Daily Yield base)
@@ -350,6 +352,14 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleCopyMemo = (memo: string) => {
+    triggerHaptic('success');
+    navigator.clipboard.writeText(memo);
+    setCopiedMemo(true);
+    toast.success('Transfer Memo copied to clipboard!');
+    setTimeout(() => setCopiedMemo(false), 2000);
+  };
+
   // Live on-chain auto-detection & intent registration: senses payments with zero user effort
   React.useEffect(() => {
     if (activeMode !== 'deposit' || !selectedNetwork) return;
@@ -395,7 +405,8 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   const handleVerifyDeposit = async (networkId: string) => {
     try {
       setIsProcessing(true);
-      const res = await api.verifyDeposit(activeTelegramId, networkId, depositAmount);
+      const res = await api.verifyDeposit(activeTelegramId, networkId, depositAmount, depositTxHash.trim() || undefined);
+      setDepositTxHash('');
       triggerHaptic('success');
       playFeedback('success');
       confetti({ particleCount: 75, spread: 80, origin: { y: 0.6 } });
@@ -774,6 +785,33 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                         </div>
                       </div>
 
+                      {/* Optional Transfer Memo / Note Box */}
+                      <div className="p-2.5 bg-[#0b1020] border border-[#1a2542] rounded-xl text-left">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="block text-[10px] font-bold text-gray-400 uppercase">
+                            📝 Transfer Comment / Memo (Optional)
+                          </span>
+                          <span className="text-[9px] font-extrabold text-cyan-400 uppercase bg-cyan-950/80 px-1.5 py-0.5 rounded border border-cyan-500/30">
+                            FASTEST AUTO-CREDIT
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between mt-1 gap-2">
+                          <span className="font-mono text-xs text-yellow-300 font-bold select-all">
+                            {activeTelegramId}
+                          </span>
+                          <button
+                            onClick={() => handleCopyMemo(activeTelegramId)}
+                            className="p-1.5 rounded-lg bg-[#141e38] text-white hover:bg-[#1d2a4e] shrink-0 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                          >
+                            {copiedMemo ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-cyan-300" />}
+                            <span>{copiedMemo ? 'Copied' : 'Copy ID'}</span>
+                          </button>
+                        </div>
+                        <span className="text-[9px] text-slate-400 mt-1 block">
+                          Tip: Paste your Telegram ID in the transfer comment/memo for guaranteed instant credit!
+                        </span>
+                      </div>
+
                       {net.id === 'GRAM' && (
                         <button
                           onClick={() => {
@@ -890,6 +928,25 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                             Send from ANY wallet or exchange. Hashrate updates 100% automatically — zero hash, zero memo, zero technical steps!
                           </div>
                         </div>
+                      </div>
+
+                      {/* Optional TXID input */}
+                      <div className="p-2.5 bg-[#0b1020] border border-[#1a2542] rounded-xl text-left">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="block text-[10px] font-bold text-gray-400 uppercase">
+                            Transaction Hash / TXID (Optional)
+                          </span>
+                          <span className="text-[9px] text-slate-400 font-medium">
+                            Self-Serve Instant Verification
+                          </span>
+                        </div>
+                        <input
+                          type="text"
+                          placeholder="Paste TXID / Transaction hash here (optional)"
+                          value={depositTxHash}
+                          onChange={(e) => setDepositTxHash(e.target.value)}
+                          className="w-full bg-[#080d1a] border border-[#1d2948] rounded-lg px-2.5 py-1.5 text-white text-xs font-mono focus:border-cyan-400 outline-none placeholder:text-gray-600"
+                        />
                       </div>
 
                       {/* 1-Tap Confirmation Button */}
