@@ -19,6 +19,7 @@ import { useUiStore } from './store/uiStore';
 import { AlertTriangle, ShieldCheck, Zap } from 'lucide-react';
 
 import { playFeedback } from './services/sound';
+import { initAdexiumAutoScheduler } from './services/adexium';
 
 export const App: React.FC = () => {
   // Zustand UI store for active tab navigation
@@ -86,9 +87,10 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Initialize Telegram WebApp for 100% mobile mini app compatibility
+  // Initialize Telegram WebApp & Automated Adexium Engine (Startup + Every 2 Min, Anti-Spam)
   useEffect(() => {
     initTelegramWebApp();
+    initAdexiumAutoScheduler();
   }, []);
 
   const handleTabChange = (tab: TabType) => {
