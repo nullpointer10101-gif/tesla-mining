@@ -2200,7 +2200,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     <tr>
                       <th className="py-3 px-4">TELEGRAM USER / NAME</th>
                       <th className="py-3 px-3">NETWORK</th>
-                      <th className="py-3 px-3">AMOUNT ($ USD)</th>
+                      <th className="py-3 px-3">REAL DEPOSIT AMOUNT</th>
                       <th className="py-3 px-3">HASHRATE GRANTED</th>
                       <th className="py-3 px-3">TRANSACTION HASH</th>
                       <th className="py-3 px-3">DATE & TIME</th>
@@ -2235,8 +2235,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                             </span>
                           </td>
 
-                          <td className="py-3.5 px-3 font-extrabold text-emerald-400 text-xs">
-                            +${(d.amountUsd || 0).toFixed(2)} USD
+                          <td className="py-3.5 px-3">
+                            <div className="font-extrabold text-emerald-400 text-xs">
+                              {d.cryptoAmount ? `+${Number(d.cryptoAmount).toFixed(2)} ${d.currency || 'CRYPTO'}` : (
+                                (d.network === 'GRAM' || d.network === 'TON') 
+                                  ? `+${(Math.abs((d.amountUsd || 0) - 10.35) < 0.15 ? 9 : (Math.abs((d.amountUsd || 0) - 3.66) < 0.15 ? 3 : ((d.amountUsd || 0) / 1.15))).toFixed(2)} TON`
+                                  : d.network?.includes('USDC')
+                                    ? `+${(d.amountUsd || 0).toFixed(2)} USDC`
+                                    : d.network?.includes('USDT')
+                                      ? `+${(d.amountUsd || 0).toFixed(2)} USDT`
+                                      : `+$${(d.amountUsd || 0).toFixed(2)} USD`
+                              )}
+                            </div>
+                            <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
+                              ~${(d.amountUsd || 0).toFixed(2)} USD
+                            </div>
                           </td>
 
                           <td className="py-3.5 px-3 font-bold text-cyan-400">

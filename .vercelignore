@@ -1,0 +1,7 @@
+server/
+.git
+dist/
+*.log
+scratch/
+node_modules/
+

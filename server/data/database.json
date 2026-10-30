@@ -22,7 +22,7 @@
       "createdAt": 1793216779767,
       "verifiedDepositNow": 3.49,
       "withdrawalUnlocked": true,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-29",
         "count": 0,
@@ -2335,7 +2335,7 @@
       "claimedChannelBonus": true,
       "verifiedDepositNow": 2.3,
       "withdrawalUnlocked": false,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-28",
         "count": 0,
@@ -3791,7 +3791,7 @@
       "claimedChannelBonus": true,
       "verifiedDepositNow": 5,
       "withdrawalUnlocked": true,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-29",
         "count": 0,
@@ -9477,10 +9477,10 @@
       "usdBalance": 0,
       "tokens": 147.342327,
       "power": 5625,
-      "isAgentActive": false,
-      "agentStartedAt": 1793361420550,
-      "agentExpiresAt": 0,
-      "lastHarvestAt": 1793361411612,
+      "isAgentActive": true,
+      "agentStartedAt": 1793366745511,
+      "agentExpiresAt": 1793388345511,
+      "lastHarvestAt": 1793366745511,
       "totalDepositedUsd": 0,
       "totalWithdrawnUsd": 0,
       "totalReinvestedUsd": 0,
@@ -12292,7 +12292,7 @@
       "createdAt": 1792097492606,
       "botBlocked": false,
       "claimedTasks": [],
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-27",
         "count": 0,
@@ -12348,7 +12348,7 @@
       "claimedChannelBonus": true,
       "verifiedDepositNow": 5,
       "withdrawalUnlocked": true,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-29",
         "count": 0,
@@ -14714,7 +14714,7 @@
       "fullName": "Cháng Yuǎn👁️ @DinosParkBot @VictorsCompanybot",
       "usdBalance": 0.109658,
       "tokens": 279.525423,
-      "power": 8450,
+      "power": 8600,
       "isAgentActive": true,
       "agentStartedAt": 1793363507436,
       "agentExpiresAt": 1793385107436,
@@ -15593,7 +15593,7 @@
       "claimedChannelBonus": true,
       "verifiedDepositNow": 0.12,
       "withdrawalUnlocked": false,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-29",
         "count": 0,
@@ -17417,7 +17417,7 @@
       "claimedChannelBonus": true,
       "verifiedDepositNow": 3.85,
       "withdrawalUnlocked": true,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-29",
         "count": 0,
@@ -18165,13 +18165,13 @@
       "telegramId": "8094389372",
       "username": "Moh",
       "fullName": "Moh 👁️Vitto",
-      "usdBalance": 0.005501,
+      "usdBalance": 0.006652,
       "tokens": 3.576283,
       "power": 600,
       "isAgentActive": true,
       "agentStartedAt": 1793355365536,
       "agentExpiresAt": 1793376965536,
-      "lastHarvestAt": 1793355365536,
+      "lastHarvestAt": 1793366788171,
       "totalDepositedUsd": 0,
       "totalWithdrawnUsd": 0,
       "totalReinvestedUsd": 0,
@@ -19032,7 +19032,7 @@
       "hasStartedBot": true,
       "createdAt": 1792837974233,
       "claimedChannelBonus": true,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-27",
         "count": 0,
@@ -21777,9 +21777,9 @@
       "tokens": 744.5367451354166,
       "power": 8625,
       "isAgentActive": false,
-      "agentStartedAt": 0,
+      "agentStartedAt": 1793366694019,
       "agentExpiresAt": 0,
-      "lastHarvestAt": 1793366598033,
+      "lastHarvestAt": 1793366614182,
       "totalDepositedUsd": 0,
       "totalWithdrawnUsd": 0,
       "totalReinvestedUsd": 0,
@@ -31625,7 +31625,7 @@
       "createdAt": 1793049384537,
       "verifiedDepositNow": 1.21,
       "withdrawalUnlocked": false,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-28",
         "count": 0,
@@ -32995,7 +32995,7 @@
       "createdAt": 1793042829044,
       "verifiedDepositNow": 1.22,
       "withdrawalUnlocked": false,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-28",
         "count": 0,
@@ -48257,7 +48257,7 @@
       "createdAt": 1793112222670,
       "verifiedDepositNow": 0.88,
       "withdrawalUnlocked": false,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-28",
         "count": 0,
@@ -50081,7 +50081,7 @@
       "createdAt": 1793240656006,
       "verifiedDepositNow": 10,
       "withdrawalUnlocked": true,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-29",
         "count": 0,
@@ -51452,12 +51452,12 @@
       "fullName": "Владимир Владимирович",
       "usdBalance": 2.595191,
       "tokens": 1.585052,
-      "power": 240725,
+      "power": 140725,
       "isAgentActive": true,
       "agentStartedAt": 1793360121325,
       "agentExpiresAt": 1793381721325,
       "lastHarvestAt": 1793365232241,
-      "totalDepositedUsd": 24.01,
+      "totalDepositedUsd": 14.01,
       "totalWithdrawnUsd": 3.4822,
       "totalReinvestedUsd": 0,
       "referralCode": "5536562325",
@@ -51468,7 +51468,7 @@
       "createdAt": 1793251953825,
       "verifiedDepositNow": 24.01,
       "withdrawalUnlocked": true,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-29",
         "count": 0,
@@ -71191,13 +71191,13 @@
       "telegramId": "8767787649",
       "username": "Tusharvaiya",
       "fullName": "MD TUSHAR @giftsggapp",
-      "usdBalance": 0.055404,
+      "usdBalance": 0.131902,
       "tokens": 764.979355,
       "power": 12000,
       "isAgentActive": false,
       "agentStartedAt": 1793359830965,
       "agentExpiresAt": 0,
-      "lastHarvestAt": 1793359814175,
+      "lastHarvestAt": 1793366623879,
       "totalDepositedUsd": 0,
       "totalWithdrawnUsd": 0,
       "totalReinvestedUsd": 0,
@@ -72090,12 +72090,12 @@
       "fullName": "Gustavo Romero",
       "usdBalance": 0.603503,
       "tokens": 10.771595,
-      "power": 129600,
+      "power": 26100,
       "isAgentActive": true,
       "agentStartedAt": 1793356262264,
       "agentExpiresAt": 1793377862264,
       "lastHarvestAt": 1793356262264,
-      "totalDepositedUsd": 10.35,
+      "totalDepositedUsd": 0,
       "totalWithdrawnUsd": 0,
       "totalReinvestedUsd": 0,
       "referralCode": "8834361647",
@@ -72412,7 +72412,7 @@
       "createdAt": 1793211973564,
       "verifiedDepositNow": 19.84,
       "withdrawalUnlocked": true,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-29",
         "count": 0,
@@ -77617,7 +77617,7 @@
       "createdAt": 1793311144030,
       "verifiedDepositNow": 10.03,
       "withdrawalUnlocked": true,
-      "lastSeenAt": 1793366598727,
+      "lastSeenAt": 1793366798741,
       "dailyAdsWatched": {
         "date": "2026-10-30",
         "count": 0,
@@ -79309,12 +79309,12 @@
       "username": "F_137659",
       "fullName": "❉‌্᭄نرگس❉‌্᭄",
       "usdBalance": 0,
-      "tokens": 0,
+      "tokens": 45,
       "power": 900,
-      "isAgentActive": true,
-      "agentStartedAt": 1793345112931,
-      "agentExpiresAt": 1793366712931,
-      "lastHarvestAt": 1793345112931,
+      "isAgentActive": false,
+      "agentStartedAt": 1793366797514,
+      "agentExpiresAt": 0,
+      "lastHarvestAt": 1793366733636,
       "totalDepositedUsd": 0,
       "totalWithdrawnUsd": 0,
       "totalReinvestedUsd": 0,
@@ -82891,6 +82891,29 @@
       "createdAt": 1793365471847,
       "verifiedDepositNow": 0,
       "withdrawalUnlocked": false
+    },
+    "7740850057": {
+      "telegramId": "7740850057",
+      "username": "Woyema2",
+      "fullName": "Ak47",
+      "usdBalance": 0,
+      "tokens": 0,
+      "power": 100,
+      "isAgentActive": false,
+      "agentStartedAt": 1793366694019,
+      "agentExpiresAt": 0,
+      "lastHarvestAt": 1793366683428,
+      "totalDepositedUsd": 0,
+      "totalWithdrawnUsd": 0,
+      "totalReinvestedUsd": 0,
+      "referralCode": "7740850057",
+      "referredBy": "5691426938",
+      "claimedTasks": [],
+      "claimedChannelBonus": false,
+      "hasStartedBot": true,
+      "createdAt": 1793366683428,
+      "verifiedDepositNow": 0,
+      "withdrawalUnlocked": false
     }
   },
   "deposits": [
@@ -82903,7 +82926,9 @@
       "txHash": "0x_bsc_usdc_verified_5.10",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1792954414177
+      "timestamp": 1792954414177,
+      "cryptoAmount": 5.1,
+      "currency": "USDC"
     },
     {
       "id": "dep_1792954418672_a57w",
@@ -82914,7 +82939,9 @@
       "txHash": "0x_bsc_usdt_verified_7.36",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1792954418672
+      "timestamp": 1792954418672,
+      "cryptoAmount": 7.36,
+      "currency": "USDT"
     },
     {
       "id": "dep_1793043211639_efnyz",
@@ -82925,7 +82952,9 @@
       "txHash": "uQ7io7tZz1BXHyfiHc5EGNSIEjrvArfwySiMheTp3zk=",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793043211639
+      "timestamp": 1793043211639,
+      "currency": "TON",
+      "cryptoAmount": 1
     },
     {
       "id": "dep_1793043890489_rtljv",
@@ -82936,7 +82965,9 @@
       "txHash": "5GaMR6xMHACX37oW+QcZ1ZkM1JHm52Ad4o8HPekAw14=",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793043890489
+      "timestamp": 1793043890489,
+      "currency": "TON",
+      "cryptoAmount": 0.77
     },
     {
       "id": "dep_1793044100414_4463c",
@@ -82947,7 +82978,9 @@
       "txHash": "1C1ps2cW6/wOjk+Q/5bQw43wg9M8xPK3vQbimgfvz2Q=",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793044100414
+      "timestamp": 1793044100414,
+      "currency": "TON",
+      "cryptoAmount": 0.74
     },
     {
       "id": "dep_1793049647652_hubua",
@@ -82958,7 +82991,9 @@
       "txHash": "Rhh+JFJUmLQy+KlbGwX6hlkszV25wyuI12Mj0AIRQ94=",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793049647652
+      "timestamp": 1793049647652,
+      "currency": "TON",
+      "cryptoAmount": 2
     },
     {
       "id": "dep_1793135056348_xgbaz",
@@ -82969,7 +83004,9 @@
       "txHash": "12jCPFfpwowcXXHdLKZTIO3VZPbBtYxfjM+ygcRC4do=",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793135056348
+      "timestamp": 1793135056348,
+      "currency": "TON",
+      "cryptoAmount": 1
     },
     {
       "id": "dep_1793212010676_n17n0",
@@ -82980,7 +83017,9 @@
       "txHash": "oHpZX5FX+XZAI3jCmnSlbx4fru7wO0ejh3YJR6MUVuU=",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793212010676
+      "timestamp": 1793212010676,
+      "currency": "TON",
+      "cryptoAmount": 17
     },
     {
       "id": "dep_1793216964726_nhkai",
@@ -82991,7 +83030,9 @@
       "txHash": "325Gkzj9zsij1LvhNZRQsaA7t3QgBxogFRqzLoaMDFY=",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793216964726
+      "timestamp": 1793216964726,
+      "currency": "TON",
+      "cryptoAmount": 1.52
     },
     {
       "id": "dep_1793252536963_3m66m",
@@ -83002,7 +83043,9 @@
       "txHash": "5I04rriVTIgd1ItntFuB5LKfoBd1mdT0/wbaG+n9aoA=",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793252536963
+      "timestamp": 1793252536963,
+      "cryptoAmount": 3,
+      "currency": "TON"
     },
     {
       "id": "dep_bf_1793265177733_s8ld9",
@@ -83013,7 +83056,9 @@
       "txHash": "BACKFILL_8933704297",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793265177733
+      "timestamp": 1793265177733,
+      "currency": "TON",
+      "cryptoAmount": 3.35
     },
     {
       "id": "dep_bf_1793265186378_3wwec",
@@ -83024,7 +83069,9 @@
       "txHash": "BACKFILL_6909180225",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793265186378
+      "timestamp": 1793265186378,
+      "currency": "TON",
+      "cryptoAmount": 4.35
     },
     {
       "id": "dep_bf_1793265193598_wwxyp",
@@ -83035,7 +83082,9 @@
       "txHash": "BACKFILL_681234567",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793265193598
+      "timestamp": 1793265193598,
+      "currency": "TON",
+      "cryptoAmount": 4.35
     },
     {
       "id": "dep_1793265495941_98694",
@@ -83046,7 +83095,9 @@
       "txHash": "MANUAL_DAVIOM21_10USDT",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793265495941
+      "timestamp": 1793265495941,
+      "cryptoAmount": 10,
+      "currency": "USDT"
     },
     {
       "id": "dep_1793270648502_1czs8",
@@ -83057,7 +83108,9 @@
       "txHash": "qYYIdZj5ip4uPg9loaEUhXxExO1hGQZSE6+F93QVqRE=",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793270648502
+      "timestamp": 1793270648502,
+      "currency": "TON",
+      "cryptoAmount": 0.1
     },
     {
       "id": "dep_1793312158089_8t3g0",
@@ -83068,7 +83121,9 @@
       "txHash": "Dnh2ag4NTJH9kvlKp2kCVGQtmxlCSpJo3iqKZmhJzkc=",
       "status": "CONFIRMED",
       "isAuto": true,
-      "timestamp": 1793312158089
+      "timestamp": 1793312158089,
+      "currency": "TON",
+      "cryptoAmount": 8.7
     },
     {
       "id": "dep_1793323163272_nud4b",
@@ -83080,18 +83135,9 @@
       "status": "CONFIRMED",
       "isAuto": true,
       "timestamp": 1793323163272,
-      "note": "Reassigned: On-chain 9 TON deposit verified from wallet EQAq-K7DTsvs2NG_0A2OoFNCXkH8oIkqIT5ci4ConvL2oQg2"
-    },
-    {
-      "id": "dep_1793365135435_etti2",
-      "telegramId": "5536562325",
-      "network": "GRAM",
-      "amountUsd": 10,
-      "powerGained": 100000,
-      "txHash": "YZb7FvEdBdaAFxtzGGhzdzJuxUt2bgI6oSptg5LIj9M=",
-      "status": "CONFIRMED",
-      "isAuto": true,
-      "timestamp": 1793365135435
+      "note": "Reassigned: On-chain 9 TON deposit verified from wallet EQAq-K7DTsvs2NG_0A2OoFNCXkH8oIkqIT5ci4ConvL2oQg2",
+      "cryptoAmount": 9,
+      "currency": "TON"
     }
   ],
   "payouts": [
@@ -121021,6 +121067,17 @@
       "commissionEarnedUsd": 0,
       "verified": true,
       "joinedAt": 1793365471847
+    },
+    {
+      "id": "ref_7740850057",
+      "referrerId": "5691426938",
+      "referredId": "7740850057",
+      "name": "Ak47",
+      "level": 1,
+      "commissionEarnedTokens": 0,
+      "commissionEarnedUsd": 0,
+      "verified": true,
+      "joinedAt": 1793366683428
     }
   ],
   "tasks": [
