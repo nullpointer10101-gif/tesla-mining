@@ -647,13 +647,20 @@ export async function broadcastTelegramMessage(payload) {
     const validButtons = buttons
       .filter(b => b && b.text && b.text.trim())
       .map(b => {
-        const text = b.text.trim();
-        const url = b.url?.trim() || BOT_CONFIG.webAppUrl;
+        let text = b.text.trim();
+        let url = b.url?.trim() || BOT_CONFIG.webAppUrl;
         
         // Telegram rules:
         // 1. web_app (mini app) opens inside Telegram bot directly. It CANNOT use t.me links.
-        // 2. Any https URL (vercel.app, your domain) should open as a WebApp inside the bot.
-        // 3. Channels and invite links (t.me/...) MUST use normal { url }.
+        // If a t.me/teslaFarmbot link was supplied, convert to direct web_app url so it opens inside Telegram directly (no browser!)
+        if (url.includes('t.me/teslaFarmbot') || url.includes('telegram.me/teslaFarmbot')) {
+          const queryMatch = url.match(/\?(.*)/);
+          const query = queryMatch ? `?${queryMatch[1]}` : '';
+          url = `${BOT_CONFIG.webAppUrl}${query}`;
+          return { text, web_app: { url } };
+        }
+
+        // Channels and invite links (e.g. @TeslaMiningPayouts or t.me/TeslaMiningPayouts)
         const isTelegramUrl = url.includes('t.me/') || url.includes('telegram.me/');
         const shouldBeWebApp = !isTelegramUrl && (b.isWebApp || url.startsWith('https://') || url.includes('?tgId='));
 
@@ -875,16 +882,23 @@ Your 6-hour mining cycle has finished!
 
 👉 <b>Claim tokens & restart miner:</b>`;
 
-const SESSION_ALERT_KEYBOARD = {
-  inline_keyboard: [
-    [
-      { text: '⚡ Claim & Restart Miner (6h) ➔', url: 'https://t.me/teslaFarmbot/app?startapp=mode_mine' }
-    ],
-    [
-      { text: '📊 View My Hashrate', url: 'https://t.me/teslaFarmbot/app?startapp=mode_stats' }
+export function getSessionAlertKeyboard(telegramId) {
+  const base = BOT_CONFIG.webAppUrl || 'https://tesla-mini-app.vercel.app';
+  const claimUrl = `${base}?v=2.2&tgId=${telegramId}&mode=mine`;
+  const statsUrl = `${base}?v=2.2&tgId=${telegramId}&mode=stats`;
+
+  // Always use web_app: { url } so Telegram opens the Mini App natively inside the bot, NOT in an external browser!
+  return {
+    inline_keyboard: [
+      [
+        { text: '⚡ Claim & Restart Miner (6h) ➔', web_app: { url: claimUrl } }
+      ],
+      [
+        { text: '📊 View My Hashrate', web_app: { url: statsUrl } }
+      ]
     ]
-  ]
-};
+  };
+}
 
 let isCheckingExpiredSessions = false;
 
@@ -894,12 +908,14 @@ let isCheckingExpiredSessions = false;
 export async function sendSessionExpiryAlertToUser(telegramId) {
   try {
     const photoPayload = sessionAlertCachedFileId || SESSION_ALERT_PHOTO;
+    const replyMarkup = getSessionAlertKeyboard(telegramId);
+
     let res = await tgRequest('sendPhoto', {
       chat_id: telegramId,
       photo: photoPayload,
       caption: SESSION_ALERT_CAPTION,
       parse_mode: 'HTML',
-      reply_markup: SESSION_ALERT_KEYBOARD,
+      reply_markup: replyMarkup,
     });
 
     if (res?.ok && !sessionAlertCachedFileId && Array.isArray(res?.result?.photo) && res.result.photo.length > 0) {
@@ -915,7 +931,7 @@ export async function sendSessionExpiryAlertToUser(telegramId) {
         chat_id: telegramId,
         text: SESSION_ALERT_CAPTION,
         parse_mode: 'HTML',
-        reply_markup: SESSION_ALERT_KEYBOARD,
+        reply_markup: replyMarkup,
       });
     }
 
