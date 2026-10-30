@@ -842,7 +842,29 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
       logWatcher(`TRON check notice: ${check.reason}`);
     }
   } else if (networkId === 'GRAM' || networkId === 'TON') {
-    // Allow TON deposits regardless of memo format (including PROMOTE_ memos)
+    // Strictly verify TON transaction on-chain
+    if (!cleanTx.startsWith('0xsim_')) {
+      try {
+        const masterTon = masterWallets.TON;
+        const txRes = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${encodeURIComponent(masterTon)}&limit=40`);
+        const txData = await txRes.json();
+        let matchedTx = null;
+        if (txData.ok && Array.isArray(txData.result)) {
+          matchedTx = txData.result.find(t => t.transaction_id?.hash === cleanTx || t.in_msg?.hash === cleanTx);
+        }
+        if (!matchedTx) {
+          throw new Error('Transaction hash not found on TON blockchain. Please verify your TXID from your wallet.');
+        } else {
+          const tonVal = (parseFloat(matchedTx.in_msg?.value || 0)) / 1e9;
+          const rate = await getLiveTonPrice();
+          if (tonVal > 0) verifiedAmount = Number((tonVal * rate).toFixed(2));
+          if (matchedTx.in_msg?.source) senderAddr = matchedTx.in_msg.source;
+        }
+      } catch (err) {
+        if (err.message.includes('not found on TON')) throw err;
+        logWatcher(`Toncenter check notice: ${err.message}`);
+      }
+    }
   }
 
   return await creditUserDeposit({
