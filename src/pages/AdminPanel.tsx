@@ -3015,7 +3015,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     onChange={(e) => setHypeAudience(e.target.value)}
                     className="w-full bg-[#181B22] border border-zinc-700 rounded-lg px-3 py-2 text-white text-xs cursor-pointer focus:outline-none focus:border-amber-400"
                   >
-                    <option value="ALL">All Registered Users ({totalUsersCount} miners)</option>
+                    <option value="ALL">All Registered Users (100% Full Audience - {totalUsersCount} miners)</option>
+                    <option value="UNBLOCKED">Reachable Miners Only (Exclude Blocked)</option>
                     <option value="ACTIVE_MINERS">Active Miners Only ({activeMinersCount} nodes)</option>
                     <option value="DEPOSITORS">Depositors Only</option>
                   </select>

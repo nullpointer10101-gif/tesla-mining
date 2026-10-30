@@ -30,6 +30,7 @@ import {
   deleteTaskFromSupabase,
   syncCampaignToSupabase,
   deleteCampaignFromSupabase,
+  initSupabaseSync,
 } from './db.js';
 import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate, tgRequest } from './bot.js';
 import {
@@ -1592,9 +1593,16 @@ app.post('/api/admin/auth', (req, res) => {
 });
 
 // 15.2 Admin Overview / Realtime Platform Telemetry
-app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
-  const users = Object.values(db.users || {}).filter(u => /^\d{6,12}$/.test(String(u.telegramId)));
+let lastOverviewSyncTime = 0;
+app.get('/api/admin/overview', requireAdminAuth, async (req, res) => {
   const now = Date.now();
+  if (now - lastOverviewSyncTime > 60 * 1000) {
+    try {
+      await initSupabaseSync();
+      lastOverviewSyncTime = now;
+    } catch (_) {}
+  }
+  const users = Object.values(db.users || {}).filter(u => /^\d{6,12}$/.test(String(u.telegramId)));
   const startOfToday = new Date().setHours(0, 0, 0, 0);
   const oneDayAgo = now - 24 * 3600 * 1000;
 
@@ -2496,7 +2504,7 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
     return res.status(400).json({ error: 'Message cannot be empty' });
   }
 
-  const targetIds = getBroadcastTargetIds(targetAudience);
+  const targetIds = await getBroadcastTargetIds(targetAudience);
   const totalAudience = targetIds.length;
 
   if (setAsBanner) {
@@ -2543,6 +2551,7 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
           photoUrl,
           buttons,
           targetAudience,
+          targetIds,
           onProgress: (sent, failed, total) => {
             historyEntry.sentCount = sent;
             historyEntry.failedCount = failed;
@@ -3149,6 +3158,13 @@ app.get('/api/admin/db/export', requireAdminAuth, (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Tesla Mining Farm Backend running on http://localhost:${PORT}`);
+  // Continuous database sync: Pull newly registered users from Supabase every 3 minutes
+  setInterval(async () => {
+    try {
+      await initSupabaseSync();
+    } catch (_) {}
+  }, 3 * 60 * 1000);
+
   // Start Telegram bot long-polling
   startBot();
 

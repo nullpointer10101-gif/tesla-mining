@@ -186,7 +186,8 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
                 onChange={(e) => setBroadcastForm({ ...broadcastForm, targetAudience: e.target.value })}
                 className="w-full bg-[#141722] border border-[#1E2330] rounded px-3 py-2 text-white focus:outline-none focus:border-slate-600 cursor-pointer"
               >
-                <option value="ALL">All Registered Miners (Global Broadcast)</option>
+                <option value="ALL">All Registered Miners (100% Full Audience)</option>
+                <option value="UNBLOCKED">Reachable Miners Only (Exclude Blocked)</option>
                 <option value="ACTIVE_MINERS">Active Miners Only (Currently Rigged)</option>
                 <option value="INACTIVE_MINERS">Inactive Miners Only (Expired Sessions)</option>
                 <option value="DEPOSITORS_ONLY">Depositors Only (Paid Backers)</option>

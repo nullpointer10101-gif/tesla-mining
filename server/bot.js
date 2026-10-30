@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { AILAB_MATH } from './constants.js';
-import { getUser, calculateLiveTokens, harvestUserTokens, db, saveDb } from './db.js';
+import { getUser, calculateLiveTokens, harvestUserTokens, db, saveDb, initSupabaseSync } from './db.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -519,20 +519,29 @@ export function stopAllActiveBroadcasts() {
  * - 'INACTIVE_MINERS': Inactive miners or no activity > 24h
  * - 'TEST_SINGLE': Single admin/test Telegram ID
  */
-export function getBroadcastTargetIds(targetAudience = 'ALL', testChatId = null) {
+export async function getBroadcastTargetIds(targetAudience = 'ALL', testChatId = null) {
   if (targetAudience === 'TEST_SINGLE' && testChatId) {
     return [String(testChatId)];
   }
+
+  // Real-time synchronization: Re-hydrate from Supabase to capture all newly joined users
+  try {
+    if (typeof initSupabaseSync === 'function') {
+      await initSupabaseSync();
+    }
+  } catch (err) {
+    console.warn('[Broadcast] Re-hydrating users from Supabase warning:', err.message);
+  }
+
   const allUsers = Object.values(db.users || {});
-  return allUsers.filter(u => {
+  const filtered = allUsers.filter(u => {
     const chatId = String(u.telegramId);
     if (!/^\d{6,12}$/.test(chatId)) return false;
-    if (u.botBlocked) return false;
 
     if (targetAudience === 'ACTIVE_MINERS') {
       return Boolean(u.isAgentActive);
     }
-    if (targetAudience === 'PAID_DEPOSITORS' || targetAudience === 'DEPOSITORS') {
+    if (targetAudience === 'PAID_DEPOSITORS' || targetAudience === 'DEPOSITORS' || targetAudience === 'DEPOSITORS_ONLY') {
       return (Number(u.totalDepositedUsd) || 0) > 0;
     }
     if (targetAudience === 'NON_DEPOSITORS') {
@@ -542,9 +551,14 @@ export function getBroadcastTargetIds(targetAudience = 'ALL', testChatId = null)
       const lastActive = u.lastHarvestAt || u.agentStartedAt || u.createdAt || 0;
       return !u.isAgentActive || (Date.now() - lastActive > 24 * 3600 * 1000);
     }
-    // 'ALL' targets all registered miners with valid Telegram IDs
+    if (targetAudience === 'UNBLOCKED') {
+      return !u.botBlocked;
+    }
+    // 'ALL' targets 100% of all registered Telegram users (never skip any user!)
     return true;
   }).map(u => String(u.telegramId));
+
+  return Array.from(new Set(filtered));
 }
 
 /**
@@ -659,8 +673,10 @@ export async function broadcastTelegramMessage(payload) {
     }
   }
 
-  // Filter recipient chat IDs
-  const targetIds = getBroadcastTargetIds(targetAudience, testChatId);
+  // Filter recipient chat IDs (use passed array or re-fetch with latest Supabase sync)
+  const targetIds = Array.isArray(payload?.targetIds) && payload.targetIds.length > 0
+    ? payload.targetIds
+    : await getBroadcastTargetIds(targetAudience, testChatId);
 
   let sent = 0;
   let failed = 0;
