@@ -862,3 +862,153 @@ ${note ? `📝 <b>Note:</b> ${note}\n` : ''}
   }
 }
 
+let sessionAlertCachedFileId = null;
+const SESSION_ALERT_PHOTO = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1000&auto=format&fit=crop&q=80';
+const SESSION_ALERT_CAPTION = 
+`⚠️ <b>MINING SESSION EXPIRED</b> 🔋⏸️
+
+Your 6-hour mining cycle has finished!
+
+💰 <b>Mined tokens are waiting to be claimed!</b>
+⚡️ Tap <b>CLAIM</b> to harvest your earnings.
+🚀 Tap <b>START (6h)</b> to begin your next 6-hour cycle at 100% speed!
+
+👉 <b>Claim tokens & restart miner:</b>`;
+
+const SESSION_ALERT_KEYBOARD = {
+  inline_keyboard: [
+    [
+      { text: '⚡ Claim & Restart Miner (6h) ➔', url: 'https://t.me/teslaFarmbot/app?startapp=mode_mine' }
+    ],
+    [
+      { text: '📊 View My Hashrate', url: 'https://t.me/teslaFarmbot/app?startapp=mode_stats' }
+    ]
+  ]
+};
+
+let isCheckingExpiredSessions = false;
+
+/**
+ * Dispatch 6-hour session expiration alert to a single user
+ */
+export async function sendSessionExpiryAlertToUser(telegramId) {
+  try {
+    const photoPayload = sessionAlertCachedFileId || SESSION_ALERT_PHOTO;
+    let res = await tgRequest('sendPhoto', {
+      chat_id: telegramId,
+      photo: photoPayload,
+      caption: SESSION_ALERT_CAPTION,
+      parse_mode: 'HTML',
+      reply_markup: SESSION_ALERT_KEYBOARD,
+    });
+
+    if (res?.ok && !sessionAlertCachedFileId && Array.isArray(res?.result?.photo) && res.result.photo.length > 0) {
+      sessionAlertCachedFileId = res.result.photo[res.result.photo.length - 1].file_id;
+    }
+
+    if (!res || !res.ok) {
+      if (res?.error_code === 403) {
+        if (db.users[telegramId]) db.users[telegramId].botBlocked = true;
+        return { ok: false, error: 'User blocked bot' };
+      }
+      res = await tgRequest('sendMessage', {
+        chat_id: telegramId,
+        text: SESSION_ALERT_CAPTION,
+        parse_mode: 'HTML',
+        reply_markup: SESSION_ALERT_KEYBOARD,
+      });
+    }
+
+    return res;
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+/**
+ * Background Engine: Detects when a user's 6-hour mining session ends,
+ * and delivers the session-expired alert individually to THAT user via the bot.
+ * 
+ * Strict Anti-Spam & Precautionary Guardrails:
+ * 1. Single Alert Per Session: Tracks sessionExpiryAlertSentFor = agentExpiresAt.
+ * 2. Freshness Window: Only fires if session expired within the last 20 minutes (never spams historical users).
+ * 3. 5.5-Hour User Cooldown: Minimum interval between alerts for the same user.
+ * 4. Active Override: If user has already restarted mining, alert is suppressed.
+ * 5. Bot Blocked Filter: Skips users who stopped the bot; marks 403 blocks instantly.
+ * 6. Rate-Safe Pacing: Dispatches maximum 10 users per run with a 200ms pause between messages.
+ */
+export async function checkAndNotifyExpiredSessions() {
+  if (isCheckingExpiredSessions) return;
+  if (db.settings?.sessionExpiryNotifications === false) return;
+
+  isCheckingExpiredSessions = true;
+
+  try {
+    if (!db || !db.users) return;
+    const now = Date.now();
+
+    const candidateIds = [];
+
+    for (const [id, user] of Object.entries(db.users)) {
+      if (!user || user.botBlocked) continue;
+      if (!/^\d{6,12}$/.test(String(id))) continue;
+
+      const expiresAt = Number(user.agentExpiresAt) || 0;
+      if (!expiresAt) continue;
+
+      // Condition 1: Must be currently expired
+      if (now < expiresAt) continue;
+
+      // Condition 2: Anti-Spam Freshness Window (expired in the last 20 minutes)
+      const elapsedSinceExpiry = now - expiresAt;
+      if (elapsedSinceExpiry > 20 * 60 * 1000) continue;
+
+      // Condition 3: Must not have been sent for this specific session expiration
+      if (user.sessionExpiryAlertSentFor && Number(user.sessionExpiryAlertSentFor) === expiresAt) continue;
+
+      // Condition 4: Cooldown of 5.5 hours minimum between session alerts
+      if (user.lastSessionAlertSentAt && (now - Number(user.lastSessionAlertSentAt)) < 5.5 * 3600 * 1000) continue;
+
+      // Condition 5: Skip if user has already restarted mining
+      if (user.isAgentActive && expiresAt > now) continue;
+
+      candidateIds.push(id);
+      if (candidateIds.length >= 10) break;
+    }
+
+    if (candidateIds.length === 0) return;
+
+    for (const tgId of candidateIds) {
+      const user = db.users[tgId];
+      if (!user) continue;
+
+      const expiresAt = Number(user.agentExpiresAt) || 0;
+      if (!expiresAt || now < expiresAt) continue;
+      if (user.sessionExpiryAlertSentFor && Number(user.sessionExpiryAlertSentFor) === expiresAt) continue;
+
+      // Pre-mark to prevent race conditions
+      user.sessionExpiryAlertSentFor = expiresAt;
+      user.lastSessionAlertSentAt = Date.now();
+
+      try {
+        const res = await sendSessionExpiryAlertToUser(tgId);
+        if (res?.ok) {
+          console.log(`[Session Alert Engine] Delivered 6h session expired notification to miner ${tgId}`);
+        }
+      } catch (err) {
+        console.error(`[Session Alert Engine] Failed delivery to ${tgId}:`, err.message);
+      }
+
+      // Safe precaution delay between individual user notifications
+      await new Promise(r => setTimeout(r, 200));
+    }
+
+    saveDb();
+  } catch (err) {
+    console.error('[Session Alert Engine] Background check error:', err.message);
+  } finally {
+    isCheckingExpiredSessions = false;
+  }
+}
+
+

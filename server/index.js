@@ -32,7 +32,7 @@ import {
   deleteCampaignFromSupabase,
   initSupabaseSync,
 } from './db.js';
-import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate, tgRequest } from './bot.js';
+import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate, tgRequest, checkAndNotifyExpiredSessions, sendSessionExpiryAlertToUser } from './bot.js';
 import {
   startDepositWatcher,
   getDepositWatcherStatus,
@@ -249,6 +249,7 @@ app.post('/api/agent/start', (req, res) => {
   user.agentStartedAt = now;
   user.agentExpiresAt = now + AILAB_MATH.SESSION_DURATION_MS;
   user.lastHarvestAt = now;
+  user.sessionExpiryAlertSentFor = null;
   saveDb();
 
   res.json({
@@ -3156,6 +3157,17 @@ app.get('/api/admin/db/export', requireAdminAuth, (req, res) => {
   res.send(JSON.stringify(db, null, 2));
 });
 
+app.post('/api/admin/test-session-alert', async (req, res) => {
+  const { telegramId } = req.body;
+  const targetId = telegramId || BOT_CONFIG.adminId || '6446145632';
+  try {
+    const tgRes = await sendSessionExpiryAlertToUser(targetId);
+    return res.json({ success: !!tgRes?.ok, result: tgRes });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Tesla Mining Farm Backend running on http://localhost:${PORT}`);
   // Continuous database sync: Pull newly registered users from Supabase every 3 minutes
@@ -3244,6 +3256,14 @@ app.listen(PORT, () => {
       }
     }
   }, 20000);
+
+  // 6-Hour Session Expiry Alert Daemon (Checks every 30 seconds)
+  // Sends individual alert when a user's 6h session ends (strictly once per session, rate-safe)
+  setInterval(async () => {
+    try {
+      await checkAndNotifyExpiredSessions();
+    } catch (e) {}
+  }, 30000);
 
   // Keep-Alive Self-Ping: Prevents Render free tier from spinning down
   setInterval(async () => {
