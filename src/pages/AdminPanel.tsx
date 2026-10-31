@@ -692,6 +692,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     setIsLoading(false);
   }, [loadOverview, loadUsers, loadDeposits, loadPayouts, loadSettings, loadAdminTasks, loadCampaigns, loadBroadcastHistory]);
 
+  // Never show ads while Admin Panel is mounted
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      (window as any).__isAdminOpen = true;
+    }
+    return () => {
+      if (typeof window !== 'undefined') {
+        (window as any).__isAdminOpen = false;
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (isAuthenticated) {
       loadAllData();
@@ -1139,7 +1151,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   }
 
   return (
-    <div className="w-full min-h-screen bg-[#07090E] text-white font-sans flex flex-col lg:flex-row overflow-x-hidden">
+    <div data-admin-panel="true" className="w-full min-h-screen bg-[#07090E] text-white font-sans flex flex-col lg:flex-row overflow-x-hidden">
       <Toaster position="top-right" />
 
       {/* MOBILE TOP NAVBAR (Only visible on screens smaller than lg) */}

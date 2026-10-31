@@ -62,6 +62,19 @@ export function getAdexiumWidget() {
 export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
   if (typeof window === 'undefined') return false;
 
+  // STRICT RULE: Never show ads on Admin Panel
+  try {
+    const loc = window.location;
+    const isPathAdmin = loc.pathname?.toLowerCase().includes('admin');
+    const isHashAdmin = loc.hash?.toLowerCase().includes('admin');
+    const isSearchAdmin = loc.search?.toLowerCase().includes('admin');
+    const isAdminActive = (window as any).__isAdminOpen || !!document.querySelector('[data-admin-panel="true"]');
+    if (isPathAdmin || isHashAdmin || isSearchAdmin || isAdminActive) {
+      console.log('[Adexium] Ad permanently suppressed on Tesla Admin Panel.');
+      return false;
+    }
+  } catch (e) {}
+
   // Anti-Spam Check 1: Do not show if document is hidden / backgrounded
   if (typeof document !== 'undefined' && document.hidden) {
     return false;

@@ -33,6 +33,19 @@ export function getAdsgramBlockId(): string {
  * @param blockId Optional blockId override
  */
 export async function showAdsgramAd(blockId?: string): Promise<{ success: boolean; error?: string }> {
+  // STRICT RULE: Never show ads on Admin Panel
+  try {
+    const loc = window.location;
+    const isPathAdmin = loc.pathname?.toLowerCase().includes('admin');
+    const isHashAdmin = loc.hash?.toLowerCase().includes('admin');
+    const isSearchAdmin = loc.search?.toLowerCase().includes('admin');
+    const isAdminActive = (window as any).__isAdminOpen || !!document.querySelector('[data-admin-panel="true"]');
+    if (isPathAdmin || isHashAdmin || isSearchAdmin || isAdminActive) {
+      console.log('[Adsgram] Ad suppressed on Tesla Admin Panel.');
+      return { success: false, error: 'ADMIN_PANEL_SUPPRESSED' };
+    }
+  } catch (e) {}
+
   const targetBlockId = blockId || currentBlockId;
   if (!targetBlockId) {
     console.warn('[Adsgram] No Block ID configured yet. Create a block in partner.adsgram.ai/platforms/53868');
