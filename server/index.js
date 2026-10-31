@@ -3192,11 +3192,12 @@ app.post('/api/admin/test-session-alert', async (req, res) => {
 app.listen(PORT, () => {
   console.log(`Tesla Mining Farm Backend running on http://localhost:${PORT}`);
   // Continuous database sync: Pull newly registered users from Supabase every 3 minutes
+  // Passive sync: Pull newly registered users from Supabase every 60 minutes
   setInterval(async () => {
     try {
       await initSupabaseSync();
     } catch (_) {}
-  }, 3 * 60 * 1000);
+  }, 60 * 60 * 1000);
 
   // Start Telegram bot long-polling
   startBot();
@@ -3218,7 +3219,7 @@ app.listen(PORT, () => {
     } catch (e) {
       // background watcher non-blocking
     }
-  }, 15000);
+  }, 60000);
 
   // Background Worker: Check and trigger scheduled Telegram broadcasts
   setInterval(async () => {

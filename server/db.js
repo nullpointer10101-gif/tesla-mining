@@ -713,9 +713,8 @@ export function saveDb(targetUser = null) {
 
       // Async write-through to Supabase if configured
       if (isSupabaseConfigured()) {
-        const usersToSync = pendingUsersToSync.size > 0 
-          ? Array.from(pendingUsersToSync) 
-          : Object.values(db.users || {});
+        if (pendingUsersToSync.size === 0) return;
+        const usersToSync = Array.from(pendingUsersToSync);
         pendingUsersToSync.clear();
 
         const validUsers = usersToSync.filter(u => u && u.telegramId && /^\d{6,12}$/.test(String(u.telegramId)));

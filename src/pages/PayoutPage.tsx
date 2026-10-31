@@ -371,6 +371,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     let isPolling = false;
 
     const checkDepositStatus = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       if (isPolling) return;
       isPolling = true;
       try {
@@ -397,7 +398,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     };
 
     checkDepositStatus();
-    const interval = setInterval(checkDepositStatus, 3500);
+    const interval = setInterval(checkDepositStatus, 10000);
     return () => clearInterval(interval);
   }, [activeMode, selectedNetwork, depositAmount, activeTelegramId, onSuccess]);
 

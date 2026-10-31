@@ -695,7 +695,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   useEffect(() => {
     if (isAuthenticated) {
       loadAllData();
-      const interval = setInterval(loadOverview, 15000);
+      const interval = setInterval(loadOverview, 60000);
       return () => clearInterval(interval);
     }
   }, [isAuthenticated, loadAllData, loadOverview]);
