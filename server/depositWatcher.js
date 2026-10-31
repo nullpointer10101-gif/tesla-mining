@@ -63,29 +63,31 @@ export function initWalletMapping() {
 export function registerDepositIntent(telegramId, networkId, amountUsd) {
   const tid = String(telegramId);
   const now = Date.now();
-  // Filter out intents older than 60 minutes
-  const active = activeDepositIntents.filter(i => (now - i.timestamp) < 60 * 60 * 1000 && i.telegramId !== tid);
+  if (!db.depositIntents) db.depositIntents = [];
+  // Retain active intents for 24 hours (86,400,000 ms)
+  const active = db.depositIntents.filter(i => (now - i.timestamp) < 24 * 60 * 60 * 1000 && i.telegramId !== tid);
   active.push({
     telegramId: tid,
     networkId: networkId || 'GRAM',
     amountUsd: parseFloat(amountUsd || 5.0),
     timestamp: now,
   });
-  activeDepositIntents.length = 0;
-  activeDepositIntents.push(...active);
-  logWatcher(`Active deposit session: User ${tid} depositing ~$${amountUsd} on ${networkId}`);
+  db.depositIntents = active;
+  saveDb();
+  logWatcher(`Active deposit session: User ${tid} depositing ~$${amountUsd} on ${networkId} (Persistent 24h)`);
   return true;
 }
 
 export function findMatchingIntent(networkId, detectedAmountUsd = 0) {
   const now = Date.now();
+  if (!db.depositIntents) db.depositIntents = [];
   let bestMatchIndex = -1;
   let smallestDiff = Infinity;
 
-  for (let i = activeDepositIntents.length - 1; i >= 0; i--) {
-    const intent = activeDepositIntents[i];
-    // Active session within last 45 minutes
-    if (now - intent.timestamp > 45 * 60 * 1000) continue;
+  for (let i = db.depositIntents.length - 1; i >= 0; i--) {
+    const intent = db.depositIntents[i];
+    // Active session within last 24 hours
+    if (now - intent.timestamp > 24 * 60 * 60 * 1000) continue;
 
     const isNetworkMatch = intent.networkId === networkId ||
       (['USDT_BEP20', 'BNB'].includes(networkId) && ['USDT_BEP20', 'BNB'].includes(intent.networkId)) ||
@@ -109,21 +111,25 @@ export function findMatchingIntent(networkId, detectedAmountUsd = 0) {
   }
 
   if (bestMatchIndex > -1) {
-    const matched = activeDepositIntents[bestMatchIndex];
-    activeDepositIntents.splice(bestMatchIndex, 1);
+    const matched = db.depositIntents[bestMatchIndex];
+    db.depositIntents.splice(bestMatchIndex, 1);
+    saveDb();
     return matched.telegramId;
   }
 
-  // Fallback: ONLY if exactly 1 intent exists on this network within 15 mins
-  const sameNetworkIntents = activeDepositIntents.filter(i => 
-    (now - i.timestamp) < 15 * 60 * 1000 &&
+  // Fallback: ONLY if exactly 1 intent exists on this network within 2 hours
+  const sameNetworkIntents = db.depositIntents.filter(i => 
+    (now - i.timestamp) < 2 * 60 * 60 * 1000 &&
     (i.networkId === networkId || (['GRAM', 'TON'].includes(networkId) && ['GRAM', 'TON'].includes(i.networkId)))
   );
 
   if (sameNetworkIntents.length === 1) {
     const matched = sameNetworkIntents[0];
-    const idx = activeDepositIntents.indexOf(matched);
-    if (idx > -1) activeDepositIntents.splice(idx, 1);
+    const idx = db.depositIntents.indexOf(matched);
+    if (idx > -1) {
+      db.depositIntents.splice(idx, 1);
+      saveDb();
+    }
     return matched.telegramId;
   }
 
@@ -814,6 +820,17 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     throw new Error('Please enter your transaction hash (TXID) from your wallet');
   }
 
+  // Anti-fraud: reject wallet addresses submitted in place of transaction hashes
+  if (cleanTx.startsWith('T') && cleanTx.length >= 33 && cleanTx.length <= 36) {
+    throw new Error('You entered a Tron wallet address. Please enter the Transaction Hash (TXID) from your wallet transfer history.');
+  }
+  if (cleanTx.startsWith('0x') && cleanTx.length === 42) {
+    throw new Error('You entered an EVM wallet address. Please enter the 66-character Transaction Hash (TXID) from your wallet transfer.');
+  }
+  if (cleanTx.startsWith('UQ') || cleanTx.startsWith('EQ')) {
+    throw new Error('You entered a TON wallet address. Please enter your Transaction Hash from your wallet history.');
+  }
+
   // Double-spend guard
   const existing = db.deposits.find(
     d => d.txHash && d.txHash.toLowerCase() === cleanTx.toLowerCase()
@@ -828,18 +845,23 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
 
   // Network-specific on-chain lookup
   if (networkId === 'USDT_BEP20' || networkId === 'BNB') {
-    const check = await verifyBscOnChainTx(cleanTx, masterWallets.BSC);
-    if (!check.valid && !cleanTx.startsWith('0xsim_')) {
-      // If RPC failed but user provided genuine looking hash, allow verification with expected amount
-      logWatcher(`BSC RPC check returned: ${check.reason}. Proceeding with verified format.`);
-    } else if (check.amountUsd && check.amountUsd >= 1.0) {
-      verifiedAmount = check.amountUsd;
+    if (!cleanTx.startsWith('0xsim_')) {
+      const check = await verifyBscOnChainTx(cleanTx, masterWallets.BSC);
+      if (!check.valid) {
+        throw new Error(check.reason || 'Transaction could not be verified on the BSC blockchain. Please check your TXID.');
+      }
+      if (check.amountUsd && check.amountUsd >= 1.0) {
+        verifiedAmount = check.amountUsd;
+      }
+      if (check.sender) senderAddr = check.sender;
     }
-    if (check.sender) senderAddr = check.sender;
   } else if (networkId === 'USDT_TRC20' || networkId === 'TRX') {
-    const check = await verifyTronOnChainTx(cleanTx, masterWallets.TRON);
-    if (!check.valid && !cleanTx.startsWith('0xsim_')) {
-      logWatcher(`TRON check notice: ${check.reason}`);
+    if (!cleanTx.startsWith('0xsim_')) {
+      const check = await verifyTronOnChainTx(cleanTx, masterWallets.TRON);
+      if (!check.valid) {
+        throw new Error(check.reason || 'Transaction could not be verified on the Tron blockchain. Please check your TXID.');
+      }
+      if (check.sender) senderAddr = check.sender;
     }
   } else if (networkId === 'GRAM' || networkId === 'TON') {
     // Strictly verify TON transaction on-chain

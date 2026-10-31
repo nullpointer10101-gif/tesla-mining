@@ -59,3 +59,4 @@ export async function showAdsgramAd(blockId?: string): Promise<{ success: boolea
     return { success: false, error: err?.description || err?.message || 'AD_FAILED' };
   }
 }
+

@@ -42673,9 +42673,9 @@
       "telegramId": "8908644769",
       "username": "Yasser",
       "fullName": "Yasser @BlueberryBearOfficialBotGaber",
-      "usdBalance": 0.064127,
-      "tokens": 593.248941,
-      "power": 8200,
+      "usdBalance": 0,
+      "tokens": 0,
+      "power": 8250,
       "isAgentActive": false,
       "agentStartedAt": 1793359830965,
       "agentExpiresAt": 0,
@@ -42690,7 +42690,9 @@
       "hasStartedBot": true,
       "createdAt": 1793132613271,
       "verifiedDepositNow": 0,
-      "withdrawalUnlocked": false
+      "withdrawalUnlocked": false,
+      "isSuspended": true,
+      "suspendReason": "Exploited fake wallet address submissions for free hashrate"
     },
     "8157058288": {
       "telegramId": "8157058288",
