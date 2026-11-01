@@ -146,10 +146,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
         () => (
           <div className="text-xs space-y-1 text-left">
             <span className="font-extrabold text-amber-400 block flex items-center gap-1">
-              ⚠️ Sponsored Queue Currently on Hold
+              ⚠️ 10 Consecutive Days Required
             </span>
             <span className="text-slate-200 block text-[11px] leading-relaxed">
-              Free queue verification is currently on hold due to high network volume. Automated payouts are reserved for verified accounts. Choose <b>Instant Unlock ($3.00 USDT Deposit)</b> to withdraw immediately.
+              Due to large number of withdrawals, free queue verification requires 10 consecutive days. Verified accounts receive instant payouts without delay ($3.00 USDT).
             </span>
           </div>
         ),
@@ -1159,7 +1159,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                   Method 2 • Standard Clearance
                 </span>
                 <span className="text-[9px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
-                  VERIFICATION HOLD
+                  10 CONSECUTIVE DAYS
                 </span>
               </div>
 
@@ -1175,10 +1175,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               {/* Status Notice (No days count, no out-of numbers) */}
               <div className="bg-[#050814] p-2.5 rounded-xl border border-[#16213c] space-y-1.5 text-[10px]">
                 <div className="flex items-center justify-between text-slate-300">
-                  <span className="text-slate-400">Queue Status:</span>
+                  <span className="text-slate-400">Queue Duration:</span>
                   <span className="font-bold text-amber-400 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                    Pending Manual Audit
+                    10 Consecutive Days
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-slate-300">
@@ -1186,7 +1186,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                   <span className="font-bold text-slate-400">Standard (Extended Review)</span>
                 </div>
                 <div className="p-1.5 rounded-lg bg-amber-950/30 border border-amber-500/20 text-[9px] text-amber-300/90 leading-tight">
-                  ⚠️ Notice: Due to high volume, free queue verification is on hold. Instant automated payouts are guaranteed for verified deposit accounts ($3.00 USDT).
+                  ⚠️ Notice: Due to large number of withdrawals, free queue verification requires 10 consecutive days. Verified accounts receive instant payouts without delay ($3.00 USDT).
                 </div>
               </div>
 
@@ -1196,7 +1196,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 className="w-full py-2.5 rounded-xl font-bold text-slate-200 text-xs tracking-wide transition-all duration-150 cursor-pointer bg-[#131b33] hover:bg-[#1a2544] border border-[#233157] active:scale-[0.98] flex items-center justify-center gap-1.5"
               >
                 <Tv className="w-3.5 h-3.5 text-cyan-400" />
-                <span>{isAdChecking ? 'Verifying Ad Network...' : '▶ Watch Sponsored Ads (Queue Review)'}</span>
+                <span>{isAdChecking ? 'Verifying Ad Network...' : '▶ Watch Sponsored Ads (10 Consecutive Days Queue)'}</span>
               </button>
             </div>
           </div>
