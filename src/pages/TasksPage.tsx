@@ -85,8 +85,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     rewardPower: number;
   }>({
     count: 0,
-    maxDaily: 20,
-    remaining: 20,
+    maxDaily: 30,
+    remaining: 30,
     rewardPower: 25,
   });
   const [adLoading, setAdLoading] = useState(false);
@@ -186,8 +186,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       if (user?.dailyAds) {
         setDailyAds({
           count: user.dailyAds.count || 0,
-          maxDaily: user.dailyAds.maxDaily || 20,
-          remaining: typeof user.dailyAds.remaining === 'number' ? user.dailyAds.remaining : Math.max(0, 20 - (user.dailyAds.count || 0)),
+          maxDaily: user.dailyAds.maxDaily || 30,
+          remaining: typeof user.dailyAds.remaining === 'number' ? user.dailyAds.remaining : Math.max(0, 30 - (user.dailyAds.count || 0)),
           rewardPower: user.dailyAds.rewardPower || 25,
         });
 
@@ -197,8 +197,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         const mostRecent = Math.max(lastWatched, localLast);
         if (mostRecent > 0) {
           const elapsed = Date.now() - mostRecent;
-          if (elapsed < 20000) {
-            setCooldownRemaining(Math.ceil((20000 - elapsed) / 1000));
+          if (elapsed < 7000) {
+            setCooldownRemaining(Math.ceil((7000 - elapsed) / 1000));
           }
         }
       }
@@ -328,16 +328,16 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
         setDailyAds({
           count: res.count,
-          maxDaily: res.maxDaily || 20,
+          maxDaily: res.maxDaily || 30,
           remaining: res.remaining,
           rewardPower: res.rewardPower || 25,
         });
-        setCooldownRemaining(20);
+        setCooldownRemaining(7);
         if (typeof window !== 'undefined') {
           const uid = getActiveTelegramId();
           localStorage.setItem(`tesla_last_ad_watched_${uid}`, Date.now().toString());
         }
-        toast.success(`🎉 +${res.rewardPower || 25} Power claimed! (${res.count}/20 today)`, {
+        toast.success(`🎉 +${res.rewardPower || 25} Power claimed! (${res.count}/30 today)`, {
           duration: 4500,
           icon: '⚡',
         });
@@ -347,7 +347,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       }
     } catch (err: any) {
       if (err.response?.status === 429) {
-        const wait = err.response.data?.cooldownRemaining || 20;
+        const wait = err.response.data?.cooldownRemaining || 7;
         setCooldownRemaining(wait);
       }
       const errMsg = err.response?.data?.error || 'Ad verification error. Please try again.';
@@ -801,12 +801,12 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                       Daily Ad Station
                     </h3>
                     <span className="bg-yellow-500/20 text-yellow-300 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full border border-yellow-500/30">
-                      20 / Day
+                      30 / Day
                     </span>
                   </div>
                   <p className="text-slate-400 text-xs mt-0.5 flex items-center gap-1 font-bold">
                     <Zap className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
-                    <span className="text-yellow-400 font-extrabold font-cyber">+{dailyAds.rewardPower} Power</span> per ad • 500 Power daily max
+                    <span className="text-yellow-400 font-extrabold font-cyber">+{dailyAds.rewardPower} Power</span> per ad • 750 Power daily max
                   </p>
                 </div>
               </div>
@@ -864,7 +864,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                   className="w-full py-3.5 px-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center gap-2 cursor-not-allowed shadow-inner"
                 >
                   <Check className="w-4 h-4 text-emerald-400" />
-                  <span>Daily Limit Reached (20/20) • Resets at 00:00 UTC</span>
+                  <span>Daily Limit Reached (30/30) • Resets at 00:00 UTC</span>
                 </button>
               ) : adLoading ? (
                 <button
@@ -890,7 +890,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                   <Clock className="w-4 h-4 text-amber-400 animate-spin" />
                   <span>Next Ad Available in <strong className="font-mono text-white text-sm">{cooldownRemaining}s</strong></span>
                   <span className="text-[10px] bg-amber-500/20 px-2 py-0.5 rounded-full border border-amber-400/30 text-amber-200 font-black">
-                    30s Breakdown
+                    7s Cooldown
                   </span>
                 </button>
               ) : (

@@ -227,11 +227,11 @@ app.get('/api/user/:telegramId', async (req, res) => {
     dailyAds: {
       date: adStats.date,
       count: adStats.count || 0,
-      maxDaily: 20,
-      remaining: Math.max(0, 20 - (adStats.count || 0)),
+      maxDaily: 30,
+      remaining: Math.max(0, 30 - (adStats.count || 0)),
       rewardPower: 25,
       lastWatchedAt: adStats.lastWatchedAt || 0,
-      cooldownRemaining: Math.max(0, Math.ceil((20000 - (Date.now() - (adStats.lastWatchedAt || 0))) / 1000)),
+      cooldownRemaining: Math.max(0, Math.ceil((7000 - (Date.now() - (adStats.lastWatchedAt || 0))) / 1000)),
     },
   });
 });
@@ -793,7 +793,7 @@ app.post('/api/tasks/claim', (req, res) => {
   });
 });
 
-// 12.3 Watch Daily Ad & Earn Power (+25 Power each, 20 Ads = 500 Power total per day)
+// 12.3 Watch Daily Ad & Earn Power (+25 Power each, 30 Ads = 750 Power total per day)
 app.post('/api/tasks/watch-ad', (req, res) => {
   const { telegramId } = req.body;
   if (!telegramId) {
@@ -807,10 +807,10 @@ app.post('/api/tasks/watch-ad', (req, res) => {
   const user = getUser(telegramId);
   const adStats = getDailyAdStats(user);
 
-  const MAX_DAILY = 20;
-  const REWARD_POWER = 25; // 20 ads * 25 = 500 Power total per day
+  const MAX_DAILY = 30;
+  const REWARD_POWER = 25; // 30 ads * 25 = 750 Power total per day
 
-  // Check 20 daily cap
+  // Check 30 daily cap
   if (adStats.count >= MAX_DAILY) {
     return res.status(400).json({
       success: false,
@@ -822,7 +822,7 @@ app.post('/api/tasks/watch-ad', (req, res) => {
   }
 
   // 20-second breakdown / cooldown between watching ads (allows ad networks to fill fresh inventory and prevents rate limiting)
-  const COOLDOWN_MS = 20000;
+  const COOLDOWN_MS = 7000;
   const now = Date.now();
   if (adStats.lastWatchedAt && (now - adStats.lastWatchedAt) < COOLDOWN_MS) {
     const waitSec = Math.ceil((COOLDOWN_MS - (now - adStats.lastWatchedAt)) / 1000);
@@ -853,7 +853,7 @@ app.post('/api/tasks/watch-ad', (req, res) => {
     rewardPower: REWARD_POWER,
     newPower: user.power,
     lastWatchedAt: now,
-    cooldownRemaining: 30,
+    cooldownRemaining: 7,
     message: `+${REWARD_POWER} Power awarded! (${adStats.count}/${MAX_DAILY} today)`,
   });
 });
