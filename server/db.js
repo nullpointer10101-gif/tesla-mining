@@ -913,7 +913,6 @@ export function getUser(telegramId) {
       user.isAgentActive = false;
       user.agentExpiresAt = 0;
       user.lastHarvestAt = now;
-    user.sessionExpiryAlertSentFor = null;
       saveDb(user);
     }
   }

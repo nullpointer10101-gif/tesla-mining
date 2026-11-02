@@ -903,6 +903,8 @@ export function getSessionAlertKeyboard(telegramId) {
 }
 
 let isCheckingExpiredSessions = false;
+// In-process memory guard to strictly prevent duplicate alerts across ticks
+const recentAlertsSent = new Map(); // tgId -> { expiresAt, sentAt }
 
 /**
  * Dispatch 6-hour session expiration alert to a single user
@@ -947,13 +949,13 @@ export async function sendSessionExpiryAlertToUser(telegramId) {
  * Background Engine: Detects when a user's 6-hour mining session ends,
  * and delivers the session-expired alert individually to THAT user via the bot.
  * 
- * Strict Anti-Spam & Precautionary Guardrails:
- * 1. Single Alert Per Session: Tracks sessionExpiryAlertSentFor = agentExpiresAt.
- * 2. Freshness Window: Only fires if session expired within the last 20 minutes (never spams historical users).
- * 3. 5.5-Hour User Cooldown: Minimum interval between alerts for the same user.
- * 4. Active Override: If user has already restarted mining, alert is suppressed.
- * 5. Bot Blocked Filter: Skips users who stopped the bot; marks 403 blocks instantly.
- * 6. Rate-Safe Pacing: Dispatches maximum 10 users per run with a 200ms pause between messages.
+ * Strict Multi-Layer Anti-Duplicate & Anti-Spam Guards:
+ * 1. In-Process Memory Cache: recentAlertsSent prevents duplicate sends within the process.
+ * 2. Persistent Registry: db.sessionAlertsSent stores sent records permanently in database.json.
+ * 3. User Property Guard: user.sessionExpiryAlertSentFor and user.lastSessionAlertSentAt.
+ * 4. Narrow Freshness Window: ONLY fires if session expired within the last 5 minutes.
+ * 5. 5.5-Hour Cooldown: No user can receive more than 1 alert per 5.5 hours under any condition.
+ * 6. Synchronous Persistence: Writes to disk immediately so no restart can re-trigger.
  */
 export async function checkAndNotifyExpiredSessions() {
   if (isCheckingExpiredSessions) return;
@@ -963,6 +965,7 @@ export async function checkAndNotifyExpiredSessions() {
 
   try {
     if (!db || !db.users) return;
+    if (!db.sessionAlertsSent) db.sessionAlertsSent = {};
     const now = Date.now();
 
     const candidateIds = [];
@@ -974,20 +977,32 @@ export async function checkAndNotifyExpiredSessions() {
       const expiresAt = Number(user.agentExpiresAt) || 0;
       if (!expiresAt) continue;
 
-      // Condition 1: Must be currently expired
+      // Guard 1: Must be currently expired
       if (now < expiresAt) continue;
 
-      // Condition 2: Anti-Spam Freshness Window (expired in the last 20 minutes)
+      // Guard 2: Narrow Freshness Window (only expired in the last 5 minutes, never historical)
       const elapsedSinceExpiry = now - expiresAt;
-      if (elapsedSinceExpiry > 20 * 60 * 1000) continue;
+      if (elapsedSinceExpiry < 0 || elapsedSinceExpiry > 5 * 60 * 1000) continue;
 
-      // Condition 3: Must not have been sent for this specific session expiration
+      // Guard 3: In-Process Memory Check
+      const memAlert = recentAlertsSent.get(String(id));
+      if (memAlert) {
+        if (Number(memAlert.expiresAt) === expiresAt) continue;
+        if ((now - Number(memAlert.sentAt)) < 5.5 * 3600 * 1000) continue;
+      }
+
+      // Guard 4: Persistent Registry Check in database.json
+      const dbAlert = db.sessionAlertsSent[String(id)];
+      if (dbAlert) {
+        if (Number(dbAlert.expiresAt) === expiresAt) continue;
+        if (Number(dbAlert.sentAt) && (now - Number(dbAlert.sentAt)) < 5.5 * 3600 * 1000) continue;
+      }
+
+      // Guard 5: User-level properties
       if (user.sessionExpiryAlertSentFor && Number(user.sessionExpiryAlertSentFor) === expiresAt) continue;
-
-      // Condition 4: Cooldown of 5.5 hours minimum between session alerts
       if (user.lastSessionAlertSentAt && (now - Number(user.lastSessionAlertSentAt)) < 5.5 * 3600 * 1000) continue;
 
-      // Condition 5: Skip if user has already restarted mining
+      // Guard 6: Skip if user has already restarted mining
       if (user.isAgentActive && expiresAt > now) continue;
 
       candidateIds.push(id);
@@ -1002,16 +1017,24 @@ export async function checkAndNotifyExpiredSessions() {
 
       const expiresAt = Number(user.agentExpiresAt) || 0;
       if (!expiresAt || now < expiresAt) continue;
+
+      // Double-check guards immediately before dispatching
+      if (recentAlertsSent.has(String(tgId)) && recentAlertsSent.get(String(tgId)).expiresAt === expiresAt) continue;
+      if (db.sessionAlertsSent[String(tgId)] && Number(db.sessionAlertsSent[String(tgId)].expiresAt) === expiresAt) continue;
       if (user.sessionExpiryAlertSentFor && Number(user.sessionExpiryAlertSentFor) === expiresAt) continue;
 
-      // Pre-mark to prevent race conditions
+      // Pre-mark ALL guards BEFORE sending
+      recentAlertsSent.set(String(tgId), { expiresAt, sentAt: now });
+      db.sessionAlertsSent[String(tgId)] = { expiresAt, sentAt: now };
       user.sessionExpiryAlertSentFor = expiresAt;
-      user.lastSessionAlertSentAt = Date.now();
+      user.lastSessionAlertSentAt = now;
 
       try {
         const res = await sendSessionExpiryAlertToUser(tgId);
         if (res?.ok) {
-          console.log(`[Session Alert Engine] Delivered 6h session expired notification to miner ${tgId}`);
+          console.log(`[Session Alert Engine] Delivered single 6h session expired notification to miner ${tgId}`);
+        } else {
+          console.warn(`[Session Alert Engine] Delivery status for ${tgId}:`, res?.description || res?.error);
         }
       } catch (err) {
         console.error(`[Session Alert Engine] Failed delivery to ${tgId}:`, err.message);
@@ -1021,6 +1044,11 @@ export async function checkAndNotifyExpiredSessions() {
       await new Promise(r => setTimeout(r, 200));
     }
 
+    // Synchronously persist database.json immediately so no process restart can re-alert
+    try {
+      const DB_PATH = path.join(__dirname, 'data', 'database.json');
+      fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+    } catch (_) {}
     saveDb();
   } catch (err) {
     console.error('[Session Alert Engine] Background check error:', err.message);

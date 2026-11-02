@@ -3299,13 +3299,13 @@ app.listen(PORT, () => {
     }
   }, 20000);
 
-  // 6-Hour Session Expiry Alert Daemon (Checks every 30 seconds)
+  // 6-Hour Session Expiry Alert Daemon (Checks every 60 seconds)
   // Sends individual alert when a user's 6h session ends (strictly once per session, rate-safe)
   setInterval(async () => {
     try {
       await checkAndNotifyExpiredSessions();
     } catch (e) {}
-  }, 30000);
+  }, 60000);
 
   // Keep-Alive Self-Ping: Prevents Render free tier from spinning down
   setInterval(async () => {
