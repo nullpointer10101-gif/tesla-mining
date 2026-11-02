@@ -567,8 +567,9 @@ export async function getBroadcastTargetIds(targetAudience = 'ALL', testChatId =
 async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, retryCount = 0) {
   try {
     let res;
-    if (photoUrl && (broadcastCachedPhotoFileId || photoUrl.trim().startsWith('http'))) {
-      const photoPayload = broadcastCachedPhotoFileId || photoUrl.trim();
+    const cleanPhoto = (photoUrl || '').trim();
+    if (cleanPhoto) {
+      const photoPayload = broadcastCachedPhotoFileId || cleanPhoto;
       res = await tgRequest('sendPhoto', {
         chat_id: chatId,
         photo: photoPayload,

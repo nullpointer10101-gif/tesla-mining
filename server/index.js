@@ -757,6 +757,7 @@ app.post('/api/tasks/click', (req, res) => {
   if (task) {
     task.clicks = (task.clicks || 0) + 1;
     saveDb();
+    syncTaskToSupabase(task);
     return res.json({ success: true, clicks: task.clicks, maxClicks: task.maxClicks || 0 });
   }
   res.status(404).json({ error: 'Task not found' });
@@ -779,8 +780,10 @@ app.post('/api/tasks/claim', (req, res) => {
     const task = (db.tasks || []).find(t => t.id === taskId);
     if (task) {
       task.clicks = (task.clicks || 0) + 1;
+      syncTaskToSupabase(task);
     }
     saveDb(user);
+    syncUserImmediatelyToSupabase(user);
     addAuditLog('TASK_CLAIM', `User ${telegramId} claimed task ${taskId} (+${rewardPower} Power awarded)`, String(telegramId));
   }
   res.json({
