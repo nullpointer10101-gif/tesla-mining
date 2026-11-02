@@ -870,7 +870,8 @@ ${note ? `📝 <b>Note:</b> ${note}\n` : ''}
 }
 
 let sessionAlertCachedFileId = null;
-const SESSION_ALERT_PHOTO = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1000&auto=format&fit=crop&q=80';
+// Tesla Mining themed image — GPU mining rig / crypto mining farm
+const SESSION_ALERT_PHOTO = 'https://images.unsplash.com/photo-1622630998477-20aa696ecb05?w=1000&auto=format&fit=crop&q=80';
 const SESSION_ALERT_CAPTION = 
 `⚠️ <b>MINING SESSION EXPIRED</b> 🔋⏸️
 
