@@ -72,6 +72,14 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
         badge: '🔥 VIP WHALE (25% BONUS)',
       };
     }
+    if (amt >= 15) {
+      return {
+        instantBonus: 5.0,
+        dailyYield: 1.5,
+        monthlyTotal: 50.0,
+        badge: '🎁 MEGA GIFT (+$5 FREE BONUS)',
+      };
+    }
     if (amt >= 10) {
       return {
         instantBonus: 2.0,
@@ -834,8 +842,8 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                           </span>
                           <span className="text-[10px] text-emerald-400 font-bold">Min: $1.00</span>
                         </div>
-                        <div className="grid grid-cols-5 gap-1.5 pt-1">
-                          {[1, 3, 5, 10, 50].map((amt) => (
+                        <div className="grid grid-cols-6 gap-1.5 pt-1">
+                          {[1, 3, 5, 10, 15, 50].map((amt) => (
                             <button
                               key={amt}
                               onClick={() => {
@@ -852,6 +860,11 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                               {amt === 10 && (
                                 <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1 py-0.5 bg-gradient-to-r from-amber-400 to-orange-500 text-black text-[7px] font-black rounded-full shadow leading-none uppercase whitespace-nowrap">
                                   +2$ GIFT
+                                </span>
+                              )}
+                              {amt === 15 && (
+                                <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1 py-0.5 bg-gradient-to-r from-emerald-400 to-green-500 text-black text-[7px] font-black rounded-full shadow leading-none uppercase whitespace-nowrap">
+                                  +$5 GIFT
                                 </span>
                               )}
                               {amt === 50 && (
