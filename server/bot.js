@@ -10,7 +10,7 @@ const __dirname = path.dirname(__filename);
 export const BOT_CONFIG = {
   token: process.env.TELEGRAM_BOT_TOKEN || '8725805191:AAGndyVEP3BJ5eBmGDwJI7SUT0Nth7g1uAE',
   webAppUrl: process.env.WEBAPP_URL || 'https://tesla-mini-app.vercel.app',
-  photoUrl: process.env.BOT_PHOTO_URL || 'https://tesla-mini-app.vercel.app/assets/tesla_broadcast_banner.jpg',
+  photoUrl: process.env.BOT_PHOTO_URL || 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E',
   payoutChannelUrl: process.env.PAYOUT_CHANNEL_URL || 'https://t.me/TeslaMiningPayouts',
   infoChannelUrl: process.env.INFO_CHANNEL_URL || 'https://t.me/tesla_news',
   adminId: process.env.ADMIN_TELEGRAM_ID || process.env.ADMIN_CHAT_ID || '6446145632',
