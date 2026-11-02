@@ -48,6 +48,14 @@ export async function getLiveTonPrice() {
 // Active user deposit intents (zero hash, zero memo needed)
 export const activeDepositIntents = [];
 
+// ============================================================================
+// GLOBAL IN-MEMORY PROCESSING LOCK
+// Prevents race conditions where two concurrent scanner cycles both pass the
+// "already credited?" DB check before either has finished writing.
+// Once a txHash is added here, no other concurrent call can process it.
+// ============================================================================
+const _processingTxHashes = new Set();
+
 
 export function initWalletMapping() {
   if (!db.walletToUser) db.walletToUser = {};
@@ -180,7 +188,19 @@ export async function creditUserDeposit({
     throw new Error('Invalid deposit amount');
   }
 
-  // Strict double-spend prevention
+  // ── LAYER 1: In-memory processing lock (race-condition guard) ─────────────
+  // Prevents two concurrent scanner cycles from crediting the same tx at once.
+  if (cleanTx) {
+    const lockKey = cleanTx.toLowerCase();
+    if (_processingTxHashes.has(lockKey)) {
+      throw new Error(`Transaction ${cleanTx.slice(0, 10)}... is already being processed (concurrent request rejected)`);
+    }
+    _processingTxHashes.add(lockKey);
+  }
+
+  try {
+
+  // ── LAYER 2: DB double-spend prevention ───────────────────────────────────
   if (cleanTx) {
     const existing = db.deposits.find(
       d => d.txHash && d.txHash.toLowerCase() === cleanTx.toLowerCase()
@@ -424,6 +444,18 @@ export async function creditUserDeposit({
     timestamp: Date.now(),
   };
 
+  // ── LAYER 3: Final synchronous re-check before writing ────────────────────
+  // Re-check after all async awaits (referral processing etc.) to catch any
+  // concurrent write that slipped through during the async gaps above.
+  if (cleanTx) {
+    const finalCheck = db.deposits.find(
+      d => d.txHash && d.txHash.toLowerCase() === cleanTx.toLowerCase()
+    );
+    if (finalCheck) {
+      throw new Error(`Transaction ${cleanTx.slice(0, 10)}... was credited by a concurrent process — duplicate blocked.`);
+    }
+  }
+
   db.deposits.push(depositRecord);
   saveDb(user);
   await syncDepositToSupabase(depositRecord);
@@ -488,6 +520,13 @@ export async function creditUserDeposit({
     powerGained,
     referralBonusGiven,
   };
+
+  } finally {
+    // Always release the processing lock so future legitimate deposits can be processed
+    if (cleanTx) {
+      _processingTxHashes.delete(cleanTx.toLowerCase());
+    }
+  }
 }
 
 // ============================================================================
