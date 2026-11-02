@@ -61,6 +61,12 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
 
   const photoPresets = [
     {
+      id: 'tesla_ai',
+      title: 'Tesla AI Mining (Real)',
+      url: 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E',
+      badge: 'Permanent Telegram 8K',
+    },
+    {
       id: 'supercluster',
       title: 'Tesla Datacenter',
       url: '/assets/tesla_broadcast_banner.jpg',

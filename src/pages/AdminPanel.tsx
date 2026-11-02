@@ -97,6 +97,20 @@ export const LOCKED_MASTER_WALLETS = [
 
 export const PREBUILT_TEMPLATES = [
   {
+    "id": "bonus_5usdt_gift",
+    "title": "🎁 Special Promo: Deposit $15 ➔ Get +$5.00 USDT GIFT FREE",
+    "category": "BONUS PROMO",
+    "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
+    "photoUrl": "AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E",
+    "message": "🎁 <b>SPECIAL GIFT PROMO: +$5.00 USDT BONUS</b> ⚡️💵\n\nUpgrade your Tesla Mining Rig with our exclusive limited-time package:\n\n💎 <b>Deposit:</b> $15.00 USDT\n🎁 <b>Instant Cash Bonus:</b> <b>+$5.00 USDT FREE</b> (Spendable & Withdrawable!)\n⚡️ <b>Power Granted:</b> <b>+150,000 GH/s Hashrate</b>\n💰 <b>Daily Mining Earnings:</b> <b>$1.50 USD / Day (10% Daily)</b>\n🔓 <b>Permanent Cashout:</b> All future withdrawals permanently unlocked!\n💸 <b>Min Withdrawal:</b> Just $0.10 USD (Instant on-chain)\n\n👉 <b>Deposit $15 & claim your +$5 GIFT bonus now:</b>",
+    "button1Text": "🎁 Deposit $15 (Get +$5 GIFT) ➔",
+    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button2Text": "🛡️ Live Payout Proofs",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "🎁 Deposit $15 (Get +$5 GIFT) ➔",
+    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+  },
+  {
     "id": "withdraw_proof_010",
     "title": "💸 Fast Cashouts Live ($0.10 Min)",
     "category": "PAYOUTS",
@@ -338,6 +352,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   // Telegram Broadcast Form State
   const [hypeTemplate, setHypeTemplate] = useState(PREBUILT_TEMPLATES[0].id);
   const [hypeContent, setHypeContent] = useState(PREBUILT_TEMPLATES[0].message);
+  const [hypePhotoUrl, setHypePhotoUrl] = useState((PREBUILT_TEMPLATES[0] as any).photoUrl || "AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E");
   const [hypeButtonText, setHypeButtonText] = useState(PREBUILT_TEMPLATES[0].button1Text || PREBUILT_TEMPLATES[0].buttonText);
   const [hypeButtonUrl, setHypeButtonUrl] = useState(PREBUILT_TEMPLATES[0].button1Url || PREBUILT_TEMPLATES[0].buttonUrl);
   const [hypeButton2Text, setHypeButton2Text] = useState((PREBUILT_TEMPLATES[0] as any).button2Text || '');
@@ -743,6 +758,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       }
       const res: any = await adminApi.sendTestBroadcast({
         message: hypeContent,
+        photoUrl: hypePhotoUrl || undefined,
         buttons,
         testChatId: testTelegramId.trim(),
       });
@@ -852,6 +868,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     if (tmpl) {
       setHypeTemplate(tmplId);
       setHypeContent(tmpl.message);
+      setHypePhotoUrl(tmpl.photoUrl || "");
       setHypeButtonText(tmpl.button1Text || tmpl.buttonText || '');
       setHypeButtonUrl(tmpl.button1Url || tmpl.buttonUrl || '');
       setHypeButton2Text(tmpl.button2Text || '');
@@ -2844,6 +2861,42 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     <option value="ACTIVE_MINERS">Active Miners Only ({activeMinersCount} nodes)</option>
                     <option value="DEPOSITORS">Depositors Only</option>
                   </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
+                    ATTACH PHOTO / BANNER (OPTIONAL)
+                  </label>
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    <button
+                      type="button"
+                      onClick={() => setHypePhotoUrl('AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E')}
+                      className={`px-2.5 py-1 rounded text-[11px] font-bold border cursor-pointer transition-colors ${
+                        hypePhotoUrl === 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E'
+                          ? 'bg-amber-400/20 text-amber-300 border-amber-400'
+                          : 'bg-[#181B22] text-zinc-400 border-zinc-700 hover:text-white'
+                      }`}
+                    >
+                      ⚡ Tesla AI Mining (Official)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHypePhotoUrl('')}
+                      className={`px-2.5 py-1 rounded text-[11px] font-bold border cursor-pointer transition-colors ${
+                        !hypePhotoUrl
+                          ? 'bg-zinc-700 text-white border-zinc-500'
+                          : 'bg-[#181B22] text-zinc-400 border-zinc-700 hover:text-white'
+                      }`}
+                    >
+                      Text Only (No Photo)
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Telegram file_id or HTTPS image URL..."
+                    value={hypePhotoUrl}
+                    onChange={(e) => setHypePhotoUrl(e.target.value)}
+                    className="w-full bg-[#181B22] border border-zinc-700 rounded-lg px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-amber-400"
+                  />
                 </div>
 
                 {/* Optional Test Dispatch Input */}
