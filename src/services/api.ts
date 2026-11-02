@@ -137,9 +137,9 @@ export const api = {
   },
 
   // Track link click on promoter/community tasks
-  clickTask: async (taskId: string) => {
+  clickTask: async (taskId: string, telegramId: string = getActiveTelegramId()) => {
     try {
-      const res = await axios.post(`${API_BASE}/tasks/click`, { taskId });
+      const res = await axios.post(`${API_BASE}/tasks/click`, { taskId, telegramId });
       return res.data;
     } catch {
       return null;

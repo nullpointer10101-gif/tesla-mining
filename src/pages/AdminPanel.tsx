@@ -552,7 +552,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       rewardPower: 1000,
       target: 1.0,
       current: 0,
-      maxClicks: 100,
+      maxClicks: 0,
       clicks: 0,
       active: true,
       icon: 'megaphone',
@@ -3201,6 +3201,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                             </span>
                           </div>
 
+                          {t.target > 0 && (t.category === 'deposit' || t.category === 'referral' || t.category === 'other') && (
+                            <div className="text-[10px] text-cyan-400 font-bold flex items-center justify-between border-t border-zinc-800/60 pt-1">
+                              <span>Miner Goal Target:</span>
+                              <span className="font-mono text-white">
+                                {t.category === 'deposit' ? `${t.target} USDT` : `${t.target} Friends`}
+                              </span>
+                            </div>
+                          )}
+
                           <div className="h-1.5 w-full bg-[#161822] rounded-full overflow-hidden">
                             <div
                               className={isLimitReached ? "bg-purple-500 h-full" : "bg-gradient-to-r from-amber-500 to-emerald-400 h-full"}
@@ -3296,15 +3305,40 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                       </div>
                     </div>
 
+                    {/* User Goal Target Requirement for In-App Quests & Referrals */}
+                    {(taskForm.category === 'deposit' || taskForm.category === 'referral' || taskForm.category === 'other') && (
+                      <div>
+                        <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">
+                          {taskForm.category === 'deposit'
+                            ? 'Deposit Requirement ($ USDT)'
+                            : taskForm.category === 'referral'
+                            ? 'Required Direct Referrals (Friends Count)'
+                            : 'Miner Target Goal Requirement'}
+                        </label>
+                        <input
+                          type="number"
+                          step={taskForm.category === 'deposit' ? '0.5' : '1'}
+                          min="0"
+                          value={taskForm.target}
+                          onChange={(e) => setTaskForm({ ...taskForm, target: parseFloat(e.target.value) || 0 })}
+                          placeholder={taskForm.category === 'deposit' ? '5.00' : '3'}
+                          className="w-full bg-[#181B22] border border-cyan-500/50 rounded-lg p-2 text-white font-bold text-xs"
+                        />
+                        <span className="text-[10px] text-cyan-400 mt-0.5 block">
+                          Goal that each individual miner must achieve to unlock & claim the reward.
+                        </span>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Target Clicks Budget (Max Clicks)</label>
+                        <label className="text-zinc-400 block mb-1 text-[11px] font-bold uppercase">Platform Click Budget (Max Clicks)</label>
                         <input
                           type="number"
                           min="0"
                           value={taskForm.maxClicks}
                           onChange={(e) => setTaskForm({ ...taskForm, maxClicks: parseInt(e.target.value) || 0 })}
-                          placeholder="e.g. 100 or 500 (0 = unlimited)"
+                          placeholder="0 = Unlimited platform-wide"
                           className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2 text-white font-bold text-xs"
                         />
                         <span className="text-[10px] text-zinc-500 mt-0.5 block">0 = unlimited clicks</span>

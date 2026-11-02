@@ -750,14 +750,26 @@ app.get('/api/tasks', (req, res) => {
 });
 
 // 12.1b Track task click / link visit
+// 12.1b Track task click / link visit (unique user delivery tracking)
 app.post('/api/tasks/click', (req, res) => {
-  const { taskId } = req.body;
+  const { taskId, telegramId } = req.body;
   if (!taskId) return res.status(400).json({ error: 'taskId required' });
   const task = (db.tasks || []).find(t => t.id === taskId);
   if (task) {
-    task.clicks = (task.clicks || 0) + 1;
-    saveDb();
-    syncTaskToSupabase(task);
+    if (!task.deliveredUsers) task.deliveredUsers = [];
+    const uid = telegramId ? String(telegramId) : null;
+    if (uid) {
+      if (!task.deliveredUsers.includes(uid)) {
+        task.deliveredUsers.push(uid);
+        task.clicks = task.deliveredUsers.length;
+        saveDb();
+        syncTaskToSupabase(task);
+      }
+    } else {
+      task.clicks = (task.clicks || 0) + 1;
+      saveDb();
+      syncTaskToSupabase(task);
+    }
     return res.json({ success: true, clicks: task.clicks, maxClicks: task.maxClicks || 0 });
   }
   res.status(404).json({ error: 'Task not found' });
@@ -776,11 +788,16 @@ app.post('/api/tasks/claim', (req, res) => {
     if (Number(rewardPower) > 0) {
       user.power = (user.power || 100) + Number(rewardPower);
     }
-    // Increment clicks counter on the task if present
+    // Track unique user delivery for promoter / campaign task
     const task = (db.tasks || []).find(t => t.id === taskId);
     if (task) {
-      task.clicks = (task.clicks || 0) + 1;
-      syncTaskToSupabase(task);
+      if (!task.deliveredUsers) task.deliveredUsers = [];
+      const uid = String(telegramId);
+      if (!task.deliveredUsers.includes(uid)) {
+        task.deliveredUsers.push(uid);
+        task.clicks = task.deliveredUsers.length;
+        syncTaskToSupabase(task);
+      }
     }
     saveDb(user);
     syncUserImmediatelyToSupabase(user);
