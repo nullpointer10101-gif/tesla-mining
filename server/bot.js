@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { AILAB_MATH } from './constants.js';
 import { getUser, calculateLiveTokens, harvestUserTokens, db, saveDb, initSupabaseSync } from './db.js';
+import { supabase, isSupabaseConfigured } from './supabase.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -907,6 +908,74 @@ let isCheckingExpiredSessions = false;
 const recentAlertsSent = new Map(); // tgId -> { expiresAt, sentAt }
 
 /**
+ * Atomic Supabase lock: Attempt to claim a session alert slot for this user+expiry.
+ * Returns true if THIS process won the lock (i.e., no other instance already sent it).
+ * Uses the settings table with a unique key to act as a distributed mutex.
+ */
+async function claimSessionAlertLock(telegramId, expiresAt) {
+  if (!isSupabaseConfigured() || !supabase) return true; // fallback: allow (rely on local guards)
+  try {
+    const lockKey = `session_alert_${telegramId}_${expiresAt}`;
+    // Try to insert a lock row; if it already exists, another instance already claimed it
+    const { data, error } = await supabase
+      .from('tasks')
+      .upsert(
+        { key: lockKey, value: JSON.stringify({ sentAt: Date.now(), telegramId, expiresAt }) },
+        { onConflict: 'key', ignoreDuplicates: true }
+      )
+      .select();
+    
+    if (error) {
+      // If unique constraint violation, another instance already claimed this
+      if (error.code === '23505') return false;
+      console.warn('[Session Alert Lock] Supabase lock check error:', error.message);
+      return true; // fallback: allow (rely on local guards)
+    }
+    return true;
+  } catch (err) {
+    console.warn('[Session Alert Lock] Lock claim error:', err.message);
+    return true; // fallback: allow
+  }
+}
+
+/**
+ * Check if a session alert was already sent via Supabase (cross-instance check).
+ * Returns true if already sent (should skip).
+ */
+async function wasSessionAlertAlreadySent(telegramId, expiresAt) {
+  if (!isSupabaseConfigured() || !supabase) return false;
+  try {
+    const lockKey = `session_alert_${telegramId}_${expiresAt}`;
+    const { data, error } = await supabase
+      .from('tasks').select('type').eq('id', lockKey)
+      .maybeSingle();
+    
+    if (data && data.type) return true; // Already sent by another instance
+    return false;
+  } catch (err) {
+    return false; // On error, rely on local guards
+  }
+}
+
+/**
+ * Mark a session alert as sent in Supabase (cross-instance persistence).
+ */
+async function markSessionAlertSent(telegramId, expiresAt) {
+  if (!isSupabaseConfigured() || !supabase) return;
+  try {
+    const lockKey = `session_alert_${telegramId}_${expiresAt}`;
+    await supabase
+      .from('tasks')
+      .upsert(
+        { key: lockKey, value: JSON.stringify({ sentAt: Date.now(), telegramId, expiresAt }) },
+        { onConflict: 'key' }
+      );
+  } catch (err) {
+    console.warn('[Session Alert Lock] Mark sent error:', err.message);
+  }
+}
+
+/**
  * Dispatch 6-hour session expiration alert to a single user
  */
 export async function sendSessionExpiryAlertToUser(telegramId) {
@@ -1023,11 +1092,27 @@ export async function checkAndNotifyExpiredSessions() {
       if (db.sessionAlertsSent[String(tgId)] && Number(db.sessionAlertsSent[String(tgId)].expiresAt) === expiresAt) continue;
       if (user.sessionExpiryAlertSentFor && Number(user.sessionExpiryAlertSentFor) === expiresAt) continue;
 
-      // Pre-mark ALL guards BEFORE sending
+      // CRITICAL: Cross-instance Supabase deduplication check
+      // If another Render container already sent this alert, skip immediately
+      const alreadySent = await wasSessionAlertAlreadySent(tgId, expiresAt);
+      if (alreadySent) {
+        // Mark local guards too so we never check Supabase again for this
+        recentAlertsSent.set(String(tgId), { expiresAt, sentAt: Date.now() });
+        db.sessionAlertsSent[String(tgId)] = { expiresAt, sentAt: Date.now() };
+        user.sessionExpiryAlertSentFor = expiresAt;
+        user.lastSessionAlertSentAt = Date.now();
+        console.log(`[Session Alert Engine] Skipped ${tgId} — already sent by another instance (Supabase lock)`);
+        continue;
+      }
+
+      // Pre-mark ALL guards BEFORE sending (local + Supabase)
       recentAlertsSent.set(String(tgId), { expiresAt, sentAt: now });
       db.sessionAlertsSent[String(tgId)] = { expiresAt, sentAt: now };
       user.sessionExpiryAlertSentFor = expiresAt;
       user.lastSessionAlertSentAt = now;
+
+      // Mark in Supabase BEFORE sending to prevent any other container from sending
+      await markSessionAlertSent(tgId, expiresAt);
 
       try {
         const res = await sendSessionExpiryAlertToUser(tgId);

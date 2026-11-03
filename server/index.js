@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import compression from 'compression';
 import { AILAB_MATH } from './constants.js';
+import { supabase, isSupabaseConfigured } from './supabase.js';
 import {
   db,
   saveDb,
@@ -2772,6 +2773,80 @@ app.get('/api/admin/audit-logs', requireAdminAuth, (req, res) => {
 
 // 15.19 PAYOUTS CHANNEL AUTO-MIRROR (LIVE TELEGRAM PROOFS SCRAPER & DISPATCHER)
 let isMirroringRunning = false;
+
+/**
+ * Supabase-backed dedup: Check if a mirror post was already sent by another container.
+ */
+async function wasMirrorPostAlreadySent(postFormattedId) {
+  if (!isSupabaseConfigured()) return false;
+  try {
+    const lockKey = `mirror_post_${postFormattedId}`;
+    const { data } = await supabase
+      .from('tasks').select('type').eq('id', lockKey)
+      .maybeSingle();
+    return Boolean(data && data.type);
+  } catch (_) { return false; }
+}
+
+/**
+ * Mark a mirror post as sent in Supabase (cross-instance dedup).
+ */
+async function markMirrorPostSent(postFormattedId) {
+  if (!isSupabaseConfigured()) return;
+  try {
+    const lockKey = `mirror_post_${postFormattedId}`;
+    await supabase
+      .from('tasks')
+      .upsert({ key: lockKey, value: JSON.stringify({ sentAt: Date.now() }) }, { onConflict: 'key' });
+  } catch (_) {}
+}
+
+/**
+ * Sync autoMirror config to Supabase (persists across container restarts).
+ */
+async function syncAutoMirrorConfigToSupabase(config) {
+  if (!isSupabaseConfigured()) return;
+  try {
+    await supabase
+      .from('tasks')
+      .upsert({
+        key: 'autoMirrorState',
+        value: JSON.stringify({
+          lastPostId: config.lastPostId,
+          mirroredPostIds: (config.mirroredPostIds || []).slice(-200),
+          lastSent: config.lastSent,
+          totalMirrored: config.totalMirrored || 0,
+          updatedAt: Date.now(),
+        })
+      }, { onConflict: 'key' });
+  } catch (_) {}
+}
+
+/**
+ * Load autoMirror state from Supabase on boot.
+ */
+async function loadAutoMirrorStateFromSupabase(config) {
+  if (!isSupabaseConfigured()) return config;
+  try {
+    const { data } = await supabase
+      .from('tasks').select('type').eq('id', 'autoMirrorState')
+      .maybeSingle();
+    if (data && data.type) {
+      const state = typeof data.type === 'string' ? JSON.parse(data.type) : data.type;
+      const localNum = parseInt((config.lastPostId || '#0').replace('#', ''), 10) || 0;
+      const remoteNum = parseInt((state.lastPostId || '#0').replace('#', ''), 10) || 0;
+      if (remoteNum > localNum) config.lastPostId = state.lastPostId;
+      const mergedIds = new Set([...(config.mirroredPostIds || []), ...(state.mirroredPostIds || [])]);
+      config.mirroredPostIds = [...mergedIds].slice(-200);
+      if (state.totalMirrored && (!config.totalMirrored || state.totalMirrored > config.totalMirrored)) {
+        config.totalMirrored = state.totalMirrored;
+      }
+      console.log(`[AutoMirror] Loaded Supabase state: lastPostId=${config.lastPostId}, mirroredIds=${config.mirroredPostIds.length}`);
+    }
+  } catch (_) {}
+  return config;
+}
+
 export async function mirrorLatestPayoutProof(force = false) {
   if (isMirroringRunning && !force) {
     return { success: false, reason: 'Auto-Mirror already in progress' };
@@ -2785,6 +2860,9 @@ export async function mirrorLatestPayoutProof(force = false) {
       autoCheck: true,
     };
     if (!config.enabled && !force) return { success: false, reason: 'Auto-Mirror is disabled' };
+
+    // Load persisted state from Supabase (survives container restarts)
+    await loadAutoMirrorStateFromSupabase(config);
 
     let rawSource = (config.sourceChannel || 'https://t.me/OilPumpWithdrawals').trim();
     // Normalize source url to always include /s/ web preview format
@@ -2947,6 +3025,17 @@ export async function mirrorLatestPayoutProof(force = false) {
         ]
       ];
 
+      // CRITICAL: Cross-instance Supabase deduplication check
+      const alreadyMirrored = await wasMirrorPostAlreadySent(post.formattedId);
+      if (alreadyMirrored && !force) {
+        console.log(`[AutoMirror] Skipped ${post.formattedId} — already sent by another instance`);
+        if (!config.mirroredPostIds.includes(post.formattedId)) config.mirroredPostIds.push(post.formattedId);
+        continue;
+      }
+
+      // Mark in Supabase BEFORE sending to block other containers
+      await markMirrorPostSent(post.formattedId);
+
       const sendRes = await sendChannelPost(targetChannel, message, buttons);
       if (sendRes && sendRes.ok) {
         lastMirrored = post;
@@ -2963,6 +3052,7 @@ export async function mirrorLatestPayoutProof(force = false) {
         db.settings.autoMirror = config;
         saveDb();
         addAuditLog('AUTO_MIRROR', `Mirrored payout proof ${post.formattedId} to ${targetChannel} (${post.amount})`, 'AutoMirror');
+        await syncAutoMirrorConfigToSupabase(config);
         // Slight pause between sends
         await new Promise(r => setTimeout(r, 1200));
       }
@@ -3227,9 +3317,7 @@ app.listen(PORT, () => {
 
   // Auto-Mirror Rapid Background Watcher daemon (polls every 15s with cache-busting)
   // Immediate trigger on boot
-  setTimeout(() => {
-    mirrorLatestPayoutProof(false).catch(() => {});
-  }, 3000);
+  // Boot-time mirror trigger REMOVED — prevents duplicate posts on Render zero-downtime deploys
 
   setInterval(async () => {
     try {
@@ -3247,6 +3335,25 @@ app.listen(PORT, () => {
     const now = Date.now();
     for (const job of db.scheduledBroadcasts) {
       if (job.status === 'PENDING' && Number(job.scheduledFor) <= now) {
+        // Cross-instance dedup: Check if another container already started this job
+        if (isSupabaseConfigured()) {
+          try {
+            const lockKey = `scheduled_broadcast_${job.id}_${job.scheduledFor}`;
+            const { data: existing } = await supabase
+              .from('tasks').select('type').eq('id', lockKey)
+              .maybeSingle();
+            if (existing && existing.type) {
+              console.log(`[Scheduler] Skipped job ${job.id} — already claimed by another instance`);
+              job.status = 'SENT';
+              saveDb();
+              continue;
+            }
+            // Claim the lock
+            await supabase
+              .from('tasks')
+              .upsert({ key: lockKey, value: JSON.stringify({ claimedAt: Date.now() }) }, { onConflict: 'key' });
+          } catch (_) {}
+        }
         console.log(`[Scheduler] Firing scheduled broadcast job "${job.title}" (${job.id})...`);
         job.status = 'SENDING';
         try {
