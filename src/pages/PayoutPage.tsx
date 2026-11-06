@@ -536,6 +536,49 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
         </div>
       </div>
 
+      {/* Deposit User Clearance Progress (for users who deposited < $15) */}
+      {activeMode === 'payout' && userTotalDeposited > 0 && userTotalDeposited < 15 && (
+        <div
+          onClick={() => {
+            playFeedback('select');
+            triggerHaptic('medium');
+            setActiveMode('deposit');
+            setSelectedNetwork('USDT_BEP20');
+            setDepositAmount(Math.max(1, Number((15 - userTotalDeposited).toFixed(2))));
+            toast.success(`Deposit ${(15 - userTotalDeposited).toFixed(2)} USDT more to reach VIP instant tier!`);
+          }}
+          className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 p-3 xs:p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/15 via-[#10172d] to-cyan-500/15 border border-amber-400/40 shadow-[0_4px_20px_rgba(245,158,11,0.18)] relative overflow-hidden cursor-pointer group active:scale-[0.98] transition-all select-none"
+        >
+          <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center gap-1.5">
+              <ShieldAlert className="w-4 h-4 text-amber-400 animate-pulse" />
+              <span className="text-white font-extrabold text-xs tracking-wide">
+                VIP On-Chain Clearance
+              </span>
+            </div>
+            <span className="font-cyber font-black text-xs text-amber-300">
+              ${userTotalDeposited.toFixed(2)} <span className="text-slate-400 font-normal">/ $15.00 USDT</span>
+            </span>
+          </div>
+
+          <div className="w-full bg-[#070b16] h-2 rounded-full overflow-hidden border border-[#1b2645] my-2">
+            <div
+              className="bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 h-full rounded-full transition-all duration-500"
+              style={{ width: `${Math.min(100, Math.max(8, (userTotalDeposited / 15) * 100))}%` }}
+            />
+          </div>
+
+          <div className="flex items-center justify-between text-[10px] text-slate-300">
+            <span className="text-slate-400 font-medium">
+              Progress: <strong className="text-amber-300 font-bold font-mono">{Math.round((userTotalDeposited / 15) * 100)}%</strong>
+            </span>
+            <span className="text-cyan-300 font-bold group-hover:underline flex items-center gap-0.5">
+              Deposit +${(15 - userTotalDeposited).toFixed(2)} more ➔
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* 3. Mode Switcher (1:1 with Screenshot) */}
       <div className="w-full max-w-sm sm:max-w-md flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3 xs:mb-3.5">
         <button
@@ -737,6 +780,30 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                           </button>
                         </div>
                       </div>
+
+                      {/* Progress Bar inside Withdraw Drawer for deposit < 15 */}
+                      {userTotalDeposited > 0 && userTotalDeposited < 15 && (
+                        <div className="p-2.5 rounded-xl bg-[#090e1f] border border-amber-400/30 text-left space-y-1.5">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="text-amber-300 font-extrabold flex items-center gap-1">
+                              <Zap className="w-3 h-3 text-amber-400" /> VIP Payout Clearance
+                            </span>
+                            <span className="font-cyber font-black text-white text-xs">
+                              ${userTotalDeposited.toFixed(2)} <span className="text-slate-400 text-[10px]">/ $15.00</span>
+                            </span>
+                          </div>
+                          <div className="w-full bg-[#060a14] h-1.5 rounded-full overflow-hidden border border-[#16203a]">
+                            <div
+                              className="bg-gradient-to-r from-amber-400 to-emerald-400 h-full rounded-full transition-all duration-500"
+                              style={{ width: `${Math.min(100, Math.max(6, (userTotalDeposited / 15) * 100))}%` }}
+                            />
+                          </div>
+                          <div className="text-[9.5px] text-slate-400 flex items-center justify-between">
+                            <span>${(15 - userTotalDeposited).toFixed(2)} remaining for priority clearance</span>
+                            <span className="text-emerald-400 font-bold font-mono">{Math.round((userTotalDeposited / 15) * 100)}%</span>
+                          </div>
+                        </div>
+                      )}
 
                       <button
                         onClick={() => handleWithdrawSubmit(net.id)}
