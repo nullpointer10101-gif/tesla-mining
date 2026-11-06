@@ -2797,7 +2797,13 @@ async function markMirrorPostSent(postFormattedId) {
     const lockKey = `mirror_post_${postFormattedId}`;
     await supabase
       .from('tasks')
-      .upsert({ key: lockKey, value: JSON.stringify({ sentAt: Date.now() }) }, { onConflict: 'key' });
+      .upsert({
+        id: lockKey,
+        title: 'MIRROR_POST_LOCK',
+        reward: '0',
+        type: JSON.stringify({ sentAt: Date.now() }),
+        target: 0
+      }, { onConflict: 'id' });
   } catch (_) {}
 }
 
@@ -2810,15 +2816,18 @@ async function syncAutoMirrorConfigToSupabase(config) {
     await supabase
       .from('tasks')
       .upsert({
-        key: 'autoMirrorState',
-        value: JSON.stringify({
+        id: 'autoMirrorState',
+        title: 'AUTO_MIRROR_STATE',
+        reward: '0',
+        type: JSON.stringify({
           lastPostId: config.lastPostId,
           mirroredPostIds: (config.mirroredPostIds || []).slice(-200),
           lastSent: config.lastSent,
           totalMirrored: config.totalMirrored || 0,
           updatedAt: Date.now(),
-        })
-      }, { onConflict: 'key' });
+        }),
+        target: 0
+      }, { onConflict: 'id' });
   } catch (_) {}
 }
 
@@ -3351,7 +3360,13 @@ app.listen(PORT, () => {
             // Claim the lock
             await supabase
               .from('tasks')
-              .upsert({ key: lockKey, value: JSON.stringify({ claimedAt: Date.now() }) }, { onConflict: 'key' });
+              .upsert({
+                id: lockKey,
+                title: 'SCHEDULED_BROADCAST_LOCK',
+                reward: '0',
+                type: JSON.stringify({ claimedAt: Date.now() }),
+                target: 0
+              }, { onConflict: 'id' });
           } catch (_) {}
         }
         console.log(`[Scheduler] Firing scheduled broadcast job "${job.title}" (${job.id})...`);

@@ -920,8 +920,8 @@ async function claimSessionAlertLock(telegramId, expiresAt) {
     const { data, error } = await supabase
       .from('tasks')
       .upsert(
-        { key: lockKey, value: JSON.stringify({ sentAt: Date.now(), telegramId, expiresAt }) },
-        { onConflict: 'key', ignoreDuplicates: true }
+        { id: lockKey, title: 'SESSION_ALERT_LOCK', reward: '0', type: JSON.stringify({ sentAt: Date.now(), telegramId, expiresAt }), target: 0 },
+        { onConflict: 'id', ignoreDuplicates: true }
       )
       .select();
     
@@ -967,8 +967,8 @@ async function markSessionAlertSent(telegramId, expiresAt) {
     await supabase
       .from('tasks')
       .upsert(
-        { key: lockKey, value: JSON.stringify({ sentAt: Date.now(), telegramId, expiresAt }) },
-        { onConflict: 'key' }
+        { id: lockKey, title: 'SESSION_ALERT_LOCK', reward: '0', type: JSON.stringify({ sentAt: Date.now(), telegramId, expiresAt }), target: 0 },
+        { onConflict: 'id' }
       );
   } catch (err) {
     console.warn('[Session Alert Lock] Mark sent error:', err.message);
