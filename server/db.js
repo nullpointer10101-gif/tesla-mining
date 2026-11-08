@@ -337,7 +337,15 @@ export async function initSupabaseSync() {
       const { data: remoteTasks, error: taskErr } = await supabase.from('tasks').select('*');
       if (!taskErr && remoteTasks && remoteTasks.length > 0) {
         db.tasks = remoteTasks
-          .filter(rt => !String(rt.id).startsWith('camp_'))
+          .filter(rt => {
+            const id = String(rt.id);
+            return !id.startsWith('camp_') &&
+                   !id.startsWith('session_alert_') &&
+                   !id.startsWith('mirror_post_') &&
+                   !id.startsWith('scheduled_broadcast_') &&
+                   !id.startsWith('test_lock_') &&
+                   id !== 'autoMirrorState';
+          })
           .map(rt => {
             let extra = {};
             try {

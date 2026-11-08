@@ -776,33 +776,46 @@ app.post('/api/tasks/click', (req, res) => {
   res.status(404).json({ error: 'Task not found' });
 });
 
-// 12.2 Claim Task Reward & Permanently Hide
+// 12.2 Claim Task Reward & Permanently Hide (Secured against arbitrary rewardPower injection)
 app.post('/api/tasks/claim', (req, res) => {
-  const { telegramId, taskId, rewardPower = 0 } = req.body;
+  const { telegramId, taskId } = req.body;
   if (!telegramId || !taskId) {
     return res.status(400).json({ error: 'Missing telegramId or taskId' });
   }
+
+  // Reject any internal lock, campaign, or non-task keys
+  const tid = String(taskId);
+  if (tid.startsWith('session_alert_') || tid.startsWith('mirror_post_') || tid.startsWith('camp_') || tid.startsWith('test_') || tid === 'autoMirrorState') {
+    return res.status(400).json({ error: 'Invalid task ID' });
+  }
+
+  // Verify task exists in official active tasks
+  const task = (db.tasks || []).find(t => t.id === tid && t.active !== false);
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found or expired' });
+  }
+
+  // Strictly enforce server-verified reward (ignore client rewardPower input)
+  const officialReward = Number(task.rewardPower || task.reward || 0);
+
   const user = getUser(telegramId);
   if (!user.claimedTasks) user.claimedTasks = [];
-  if (!user.claimedTasks.includes(taskId)) {
-    user.claimedTasks.push(taskId);
-    if (Number(rewardPower) > 0) {
-      user.power = (user.power || 100) + Number(rewardPower);
+  if (!user.claimedTasks.includes(tid)) {
+    user.claimedTasks.push(tid);
+    if (officialReward > 0) {
+      user.power = (user.power || 100) + officialReward;
     }
     // Track unique user delivery for promoter / campaign task
-    const task = (db.tasks || []).find(t => t.id === taskId);
-    if (task) {
-      if (!task.deliveredUsers) task.deliveredUsers = [];
-      const uid = String(telegramId);
-      if (!task.deliveredUsers.includes(uid)) {
-        task.deliveredUsers.push(uid);
-        task.clicks = task.deliveredUsers.length;
-        syncTaskToSupabase(task);
-      }
+    if (!task.deliveredUsers) task.deliveredUsers = [];
+    const uid = String(telegramId);
+    if (!task.deliveredUsers.includes(uid)) {
+      task.deliveredUsers.push(uid);
+      task.clicks = task.deliveredUsers.length;
+      syncTaskToSupabase(task);
     }
     saveDb(user);
     syncUserImmediatelyToSupabase(user);
-    addAuditLog('TASK_CLAIM', `User ${telegramId} claimed task ${taskId} (+${rewardPower} Power awarded)`, String(telegramId));
+    addAuditLog('TASK_CLAIM', `User ${telegramId} claimed task ${tid} (+${officialReward} Power awarded)`, String(telegramId));
   }
   res.json({
     success: true,
