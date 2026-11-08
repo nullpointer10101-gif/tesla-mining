@@ -272,12 +272,8 @@ interface AdminPanelProps {
 export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   // Authentication
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('pass') === 'tesla2026' || params.get('adminKey') === 'tesla2026') {
-      localStorage.setItem('tesla_admin_token', 'tesla2026');
-      return true;
-    }
-    return Boolean(localStorage.getItem('tesla_admin_token'));
+    const token = localStorage.getItem('tesla_admin_token');
+    return Boolean(token && token !== 'tesla2026' && token !== 'tesla_admin_session_valid');
   });
   const [passwordInput, setPasswordInput] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);

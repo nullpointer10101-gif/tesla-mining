@@ -15,7 +15,7 @@ export const API_BASE = getApiBaseUrl();
 
 // Auth helper for admin headers
 const getAdminHeaders = () => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('tesla_admin_token') || 'tesla2026' : 'tesla2026';
+  const token = typeof window !== 'undefined' ? localStorage.getItem('tesla_admin_token') || '' : '';
   return {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -488,7 +488,7 @@ export const adminApi = {
   },
 
   exportDatabaseUrl: () => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('tesla_admin_token') || 'tesla2026' : 'tesla2026';
+    const token = typeof window !== 'undefined' ? localStorage.getItem('tesla_admin_token') || '' : '';
     return `${API_BASE}/admin/db/export?adminKey=${token}`;
   },
 

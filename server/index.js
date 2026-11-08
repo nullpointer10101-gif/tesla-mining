@@ -1597,7 +1597,8 @@ app.get('/api/bot/config', (req, res) => {
 // 15. COMPREHENSIVE TESLA MINING ADMIN PANEL API SUITE
 // ============================================================================
 
-const ADMIN_SECRET = process.env.ADMIN_SECRET || process.env.ADMIN_PASSWORD || 'tesla2026';
+const ADMIN_SECRET = process.env.ADMIN_SECRET || process.env.ADMIN_PASSWORD || 'Tesla@Admin#2026!MasterSecure_99x';
+const ADMIN_SESSION_TOKEN = process.env.ADMIN_SESSION_TOKEN || 'tesla_session_sec_8f93e1a0b7c2d4e5f6';
 
 // Middleware for Admin Protection
 function requireAdminAuth(req, res, next) {
@@ -1605,7 +1606,7 @@ function requireAdminAuth(req, res, next) {
   const adminKey = req.headers['x-admin-key'] || req.query.adminKey;
   const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : adminKey;
 
-  if (token === ADMIN_SECRET || token === 'tesla_admin_session_valid') {
+  if (token && (token === ADMIN_SECRET || token === ADMIN_SESSION_TOKEN)) {
     return next();
   }
   return res.status(401).json({ error: 'Unauthorized: Invalid Admin Token or Credentials' });
@@ -1614,11 +1615,11 @@ function requireAdminAuth(req, res, next) {
 // 15.1 Admin Authentication & Session
 app.post('/api/admin/auth', (req, res) => {
   const { password } = req.body;
-  if (password === ADMIN_SECRET || password === 'tesla2026') {
+  if (password === ADMIN_SECRET) {
     addAuditLog('ADMIN_LOGIN', 'Master Admin successfully authenticated', 'SuperAdmin');
     return res.json({
       success: true,
-      token: 'tesla_admin_session_valid',
+      token: ADMIN_SESSION_TOKEN,
       role: 'SUPER_ADMIN',
       adminUser: 'Master Admin',
       timestamp: Date.now(),
