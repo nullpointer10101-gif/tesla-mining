@@ -258,7 +258,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       network: 'Solana Network',
       badgeColor: 'from-[#9945FF] via-[#8752F3] to-[#14F195]',
       glowColor: 'rgba(153, 69, 255, 0.4)',
-      address: '6eHJw7BNCETq3TKJx4TPUGpGhBPVGRVxqDhsod9nnp1Z',
+      address: 'Bpq8Z5oYmXMvu33aLGC8M9dBrj9AdX8qXZxXgtzYnXT2',
       symbol: 'SOL',
       minDeposit: '$1.00',
       minPayout: '$0.10',

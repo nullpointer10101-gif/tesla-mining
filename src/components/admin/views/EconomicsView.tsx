@@ -46,7 +46,7 @@ export const EconomicsView: React.FC<EconomicsViewProps> = ({
           TON: 'UQA64uUd0dZ1J1ywxethYliOPj0WEMPAE15N5zq73IamtcW6',
           BSC: '0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910',
           TRON: 'TY5nbCJXr6odDsXa1gE5uJv2ikDHvtPU2z',
-          SOLANA: '6eHJw7BNCETq3TKJx4TPUGpGhBPVGRVxqDhsod9nnp1Z',
+          SOLANA: 'Bpq8Z5oYmXMvu33aLGC8M9dBrj9AdX8qXZxXgtzYnXT2',
           BASE: '0x29eAB5c1565E2C1e8e03981D2BDEdeE873aa7910',
         },
         depositNetworks: [],

@@ -81,7 +81,7 @@ export const LOCKED_MASTER_WALLETS = [
     id: 'SOLANA',
     network: 'Solana Network',
     symbol: 'SOL / USDT',
-    address: '6eHJw7BNCETq3TKJx4TPUGpGhBPVGRVxqDhsod9nnp1Z',
+    address: 'Bpq8Z5oYmXMvu33aLGC8M9dBrj9AdX8qXZxXgtzYnXT2',
     badge: 'bg-purple-500/10 text-purple-400 border-purple-500/30',
     memoRequired: false,
   },

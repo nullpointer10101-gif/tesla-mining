@@ -128,7 +128,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       symbol: 'SOL / USDT',
       status: 'LOCKED',
       volume: '$0.00',
-      address: '6eHJw7BNCETq3TKJx4TPUGpGhBPVGRVxqDhsod9nnp1Z',
+      address: 'Bpq8Z5oYmXMvu33aLGC8M9dBrj9AdX8qXZxXgtzYnXT2',
       badge: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
     },
     {
