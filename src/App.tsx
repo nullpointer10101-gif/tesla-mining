@@ -25,18 +25,9 @@ export const App: React.FC = () => {
   // Zustand UI store for active tab navigation
   const { currentTab, setTab, isCrateModalOpen, setCrateModalOpen } = useUiStore();
 
-  // Admin Panel Open State (detect from URL ?admin=true or hash #admin or path /admin)
-  const [isAdminOpen, setIsAdminOpen] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      return (
-        params.get('admin') === 'true' ||
-        window.location.hash === '#admin' ||
-        window.location.pathname.startsWith('/admin')
-      );
-    }
-    return false;
-  });
+  // Admin Panel Open State - STRICTLY disabled for mini app users.
+  // Only accessible via secure standalone login or by authorized admin ID
+  const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false);
 
   // System Status: Maintenance & Announcements
   const [systemStatus, setSystemStatus] = useState<{
@@ -66,26 +57,6 @@ export const App: React.FC = () => {
     }, 60000);
     return () => clearInterval(interval);
   }, [checkSystemStatus]);
-
-  // URL Hash/Query listener for admin navigation
-  useEffect(() => {
-    const handleUrlCheck = () => {
-      const params = new URLSearchParams(window.location.search);
-      if (
-        params.get('admin') === 'true' ||
-        window.location.hash === '#admin' ||
-        window.location.pathname.startsWith('/admin')
-      ) {
-        setIsAdminOpen(true);
-      }
-    };
-    window.addEventListener('popstate', handleUrlCheck);
-    window.addEventListener('hashchange', handleUrlCheck);
-    return () => {
-      window.removeEventListener('popstate', handleUrlCheck);
-      window.removeEventListener('hashchange', handleUrlCheck);
-    };
-  }, []);
 
   // Initialize Telegram WebApp & Automated Adexium Engine (Startup + Every 2 Min, Anti-Spam)
   useEffect(() => {
@@ -179,7 +150,15 @@ export const App: React.FC = () => {
     }
   };
 
-  if (isAdminOpen) {
+  // Dedicated Standalone Admin Route Checker
+  const isAdminDirectRoute = typeof window !== 'undefined' && (
+    window.location.pathname === '/admin' || 
+    window.location.pathname.startsWith('/admin/') ||
+    window.location.hash === '#/admin' ||
+    window.location.hash === '#admin'
+  );
+
+  if (isAdminDirectRoute || isAdminOpen) {
     return (
       <div className="w-screen h-screen overflow-y-auto bg-[#0D0E12] text-white">
         <Toaster
@@ -195,7 +174,12 @@ export const App: React.FC = () => {
             },
           }}
         />
-        <AdminPanel onClose={() => setIsAdminOpen(false)} />
+        <AdminPanel onClose={() => {
+          setIsAdminOpen(false);
+          if (typeof window !== 'undefined' && isAdminDirectRoute) {
+            window.location.href = '/';
+          }
+        }} />
       </div>
     );
   }
@@ -253,7 +237,6 @@ export const App: React.FC = () => {
           usdBalance={usdBalance}
           onOpenDeposit={() => handleTabChange('payout')}
           onRefresh={refreshUserData}
-          onOpenAdmin={() => setIsAdminOpen(true)}
           onOpenCrates={() => setCrateModalOpen(true)}
           announcement={systemStatus.announcement}
         />
@@ -362,11 +345,6 @@ export const App: React.FC = () => {
         <BottomNav currentTab={currentTab} onChangeTab={handleTabChange} />
 
       </div>
-
-      {/* 5. Enterprise Tesla Mining Admin Panel (Full Desktop / Laptop Viewport) */}
-      {isAdminOpen && (
-        <AdminPanel onClose={() => setIsAdminOpen(false)} />
-      )}
     </div>
   );
 };

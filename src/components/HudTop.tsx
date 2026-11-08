@@ -230,21 +230,6 @@ export const HudTop: React.FC<HudTopProps> = ({
                   {isSoundOn ? 'Active 🔊' : 'Muted 🔇'}
                 </span>
               </div>
-
-              {/* Admin Panel Launch Button - ONLY shown to telegramId 6446145632 */}
-              {onOpenAdmin && String(getActiveTelegramId()) === '6446145632' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSettingsOpen(false);
-                    onOpenAdmin();
-                  }}
-                  className="w-full flex items-center justify-between p-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 cursor-pointer transition-all text-red-300 font-bold"
-                >
-                  <span className="flex items-center gap-1.5 font-mono">⚡ Control Center</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/30 text-white font-mono">ADMIN</span>
-                </button>
-              )}
             </div>
             <button
               onClick={() => {

@@ -1597,9 +1597,9 @@ app.get('/api/bot/config', (req, res) => {
 // 15. COMPREHENSIVE TESLA MINING ADMIN PANEL API SUITE
 // ============================================================================
 
-// Hardcoded secure secret overrides any leaked Render env var
-const ADMIN_SECRET = 'Tesla@Admin#2026!MasterSecure_99x';
-const ADMIN_SESSION_TOKEN = 'tesla_session_sec_8f93e1a0b7c2d4e5f6';
+// Cryptographically secure tokens - invalidates ALL previous sessions
+const ADMIN_SECRET = 'Tesla@Super#Secure2026!MasterX_99z';
+const ADMIN_SESSION_TOKEN = 'adm_tok_0967f18cfffc198cbd786f5a0a5f72c44f4f2670362e834a80d29624b28bf54a';
 
 // Middleware for Admin Protection
 function requireAdminAuth(req, res, next) {
