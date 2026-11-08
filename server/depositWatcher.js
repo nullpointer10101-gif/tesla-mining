@@ -1,4 +1,4 @@
-import { db, saveDb, getUser, ensureUser, getEffectiveMath, syncDepositToSupabase, syncUserImmediatelyToSupabase } from './db.js';
+import { db, saveDb, getUser, ensureUser, getEffectiveMath, syncDepositToSupabase, syncUserImmediatelyToSupabase, isUserBanned } from './db.js';
 import { supabase, isSupabaseConfigured } from './supabase.js';
 import { AILAB_MATH } from './constants.js';
 import { sendDepositNotification, sendAdminDepositNotification } from './bot.js';
