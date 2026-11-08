@@ -200,14 +200,34 @@ export async function creditUserDeposit({
 
   try {
 
-  // ── LAYER 2: DB double-spend prevention ───────────────────────────────────
+  // ── LAYER 2: DB & Supabase cross-instance double-spend prevention ─────────
   if (cleanTx) {
-    const existing = db.deposits.find(
+    const existing = (db.deposits || []).find(
       d => d.txHash && d.txHash.toLowerCase() === cleanTx.toLowerCase()
     );
     if (existing) {
       throw new Error(`Transaction ${cleanTx.slice(0, 10)}... has already been credited!`);
     }
+
+    if (isSupabaseConfigured()) {
+      try {
+        const { data: remoteDep } = await supabase
+          .from('deposits')
+          .select('id, tx_hash')
+          .eq('tx_hash', cleanTx)
+          .maybeSingle();
+        if (remoteDep) {
+          throw new Error(`Transaction ${cleanTx.slice(0, 10)}... has already been credited in Supabase!`);
+        }
+      } catch (err) {
+        if (err.message && err.message.includes('already been credited')) throw err;
+      }
+    }
+  }
+
+  // Reject deposits for banned users
+  if (telegramId && isUserBanned(telegramId)) {
+    throw new Error(`User ${telegramId} is banned. Deposit rejected.`);
   }
 
   // BACKFILL-ONLY MODE: Create deposit record without crediting user balance/power.
