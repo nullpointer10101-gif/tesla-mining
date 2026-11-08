@@ -753,6 +753,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         buttons.push({ text: hypeButton2Text, url: hypeButton2Url });
       }
       const res: any = await adminApi.sendTestBroadcast({
+        templateId: hypeTemplate,
         message: hypeContent,
         photoUrl: hypePhotoUrl || undefined,
         buttons,
@@ -782,6 +783,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         buttons.push({ text: hypeButton2Text, url: hypeButton2Url });
       }
       const res: any = await adminApi.broadcast({
+        templateId: hypeTemplate,
         title: 'Telegram Announcement',
         message: hypeContent,
         photoUrl: '',
@@ -2778,15 +2780,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
-                    MESSAGE CONTENT (MARKDOWN SUPPORTED)
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[10px] font-bold text-zinc-400 uppercase">
+                      MESSAGE CONTENT (PRE-APPROVED OFFICIAL TEMPLATE)
+                    </label>
+                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono">
+                      🔒 TEMPLATE LOCKED
+                    </span>
+                  </div>
                   <textarea
                     rows={8}
+                    readOnly
                     value={hypeContent}
-                    onChange={(e) => setHypeContent(e.target.value)}
-                    className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-3 text-white text-xs font-mono leading-relaxed focus:outline-none focus:border-amber-400"
+                    className="w-full bg-[#14161C] border border-zinc-800 rounded-lg p-3 text-zinc-300 text-xs font-mono leading-relaxed focus:outline-none cursor-not-allowed select-text opacity-90"
                   />
+                  <p className="text-[10px] text-zinc-500 mt-1">
+                    🛡️ Security Policy: Custom free-text broadcasts are permanently disabled to prevent unauthorized phishing or spam. Select an authorized template above.
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

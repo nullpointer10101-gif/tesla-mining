@@ -43,6 +43,7 @@ import {
   registerDepositIntent,
   verifyDepositOnDemand,
 } from './depositWatcher.js';
+import { PREBUILT_TEMPLATES } from './templates.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -2555,12 +2556,41 @@ app.post('/api/admin/maintenance', requireAdminAuth, (req, res) => {
   res.json({ success: true, maintenance: db.maintenance });
 });
 
-// 15.15 Broadcast Message (Telegram + In-App)
-app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
-  const { title, message, photoUrl, buttons, targetAudience = 'ALL', sendToTelegram = true, setAsBanner } = req.body;
-  if (!message || !message.trim()) {
-    return res.status(400).json({ error: 'Message cannot be empty' });
+// Helper: Enforce that broadcast messages match an authorized pre-approved template
+function getApprovedTemplate(templateId, message) {
+  if (templateId) {
+    const t = PREBUILT_TEMPLATES.find((tpl) => tpl.id === templateId);
+    if (t) return t;
   }
+  // Fallback: check if exact message matches any authorized pre-approved template
+  if (message) {
+    const trimmed = message.trim();
+    const t = PREBUILT_TEMPLATES.find((tpl) => tpl.message.trim() === trimmed);
+    if (t) return t;
+  }
+  return null;
+}
+
+// 15.15 Broadcast Message (Telegram + In-App) - ONLY Pre-Approved Templates Permitted
+app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
+  const { templateId, title, message, photoUrl, buttons, targetAudience = 'ALL', sendToTelegram = true, setAsBanner } = req.body;
+  
+  // Enforce Pre-Approved Template Only (Zero Arbitrary/Custom Text Permitted)
+  const approvedTemplate = getApprovedTemplate(templateId, message);
+  if (!approvedTemplate) {
+    return res.status(403).json({
+      error: 'Security Policy Violation: Arbitrary custom text is forbidden. Only official pre-approved templates can be broadcast.',
+    });
+  }
+
+  // Force approved template message text & official buttons to prevent tampering
+  const safeMessage = approvedTemplate.message;
+  const safeTitle = approvedTemplate.title || title || 'Instant Broadcast';
+  const safePhotoUrl = approvedTemplate.photoUrl || photoUrl || '';
+  const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
+    { text: approvedTemplate.button1Text || approvedTemplate.buttonText || 'Open App ➔', url: approvedTemplate.button1Url || approvedTemplate.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true },
+    ...(approvedTemplate.button2Text ? [{ text: approvedTemplate.button2Text, url: approvedTemplate.button2Url || 'https://t.me/TeslaMiningPayouts' }] : [])
+  ];
 
   const targetIds = await getBroadcastTargetIds(targetAudience);
   const totalAudience = targetIds.length;
@@ -2568,19 +2598,19 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
   if (setAsBanner) {
     db.announcement = {
       active: true,
-      message,
+      message: safeMessage,
       type: 'promo',
-      link: buttons?.[0]?.url || '',
+      link: safeButtons?.[0]?.url || '',
       updatedAt: Date.now(),
     };
     saveDb();
   }
 
   const historyEntry = recordBroadcastHistory({
-    title: title || 'Instant Broadcast',
-    message,
-    photoUrl,
-    buttons,
+    title: safeTitle,
+    message: safeMessage,
+    photoUrl: safePhotoUrl,
+    buttons: safeButtons,
     targetAudience,
     sentCount: 0,
     totalCount: totalAudience,
@@ -2589,12 +2619,12 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
     adminUser: 'SuperAdmin',
   });
 
-  addAuditLog('BROADCAST_SENT', `Broadcast "${(title || message).slice(0, 40)}" dispatched (${targetAudience}, ${totalAudience} miners)`, 'SuperAdmin');
+  addAuditLog('BROADCAST_SENT', `Template Broadcast "${safeTitle.slice(0, 40)}" dispatched (${targetAudience}, ${totalAudience} miners)`, 'SuperAdmin');
 
   // Immediately respond to client to guarantee ZERO timeouts or network errors
   res.json({
     success: true,
-    message: `Broadcast initiated! Transmitting to ${totalAudience} miners in background.`,
+    message: `Broadcast initiated using approved template "${safeTitle}"! Transmitting to ${totalAudience} miners in background.`,
     tgResult: { sent: 0, total: totalAudience, failed: 0 },
     historyEntry,
     status: 'DISPATCHING',
@@ -2605,9 +2635,9 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
     (async () => {
       try {
         const tgResult = await broadcastTelegramMessage({
-          messageText: message,
-          photoUrl,
-          buttons,
+          messageText: safeMessage,
+          photoUrl: safePhotoUrl,
+          buttons: safeButtons,
           targetAudience,
           targetIds,
           onProgress: (sent, failed, total) => {
@@ -2632,18 +2662,28 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
 
 // 15.15.1 Send Test Broadcast to Specific Admin Telegram ID
 app.post('/api/admin/broadcast/test', requireAdminAuth, async (req, res) => {
-  const { message, photoUrl, buttons, testChatId } = req.body;
-  if (!message || !message.trim()) {
-    return res.status(400).json({ error: 'Message cannot be empty' });
-  }
+  const { templateId, message, photoUrl, buttons, testChatId } = req.body;
   if (!testChatId) {
     return res.status(400).json({ error: 'Please provide your Telegram ID for the test send' });
   }
 
+  const approvedTemplate = getApprovedTemplate(templateId, message);
+  if (!approvedTemplate) {
+    return res.status(403).json({
+      error: 'Security Policy Violation: Arbitrary custom text is forbidden. Only official pre-approved templates can be broadcast.',
+    });
+  }
+
+  const safeMessage = approvedTemplate.message;
+  const safePhotoUrl = approvedTemplate.photoUrl || photoUrl || '';
+  const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
+    { text: approvedTemplate.button1Text || approvedTemplate.buttonText || 'Open App ➔', url: approvedTemplate.button1Url || approvedTemplate.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true }
+  ];
+
   const tgResult = await broadcastTelegramMessage({
-    messageText: message,
-    photoUrl,
-    buttons,
+    messageText: safeMessage,
+    photoUrl: safePhotoUrl,
+    buttons: safeButtons,
     targetAudience: 'TEST_SINGLE',
     testChatId: String(testChatId).trim(),
   });
@@ -2671,20 +2711,31 @@ app.get('/api/admin/broadcast/scheduled', requireAdminAuth, (req, res) => {
 });
 
 app.post('/api/admin/broadcast/schedule', requireAdminAuth, (req, res) => {
-  const { title, message, photoUrl, buttons, targetAudience = 'ALL', scheduledFor, recurrence = 'NONE' } = req.body;
-  if (!message || !message.trim()) {
-    return res.status(400).json({ error: 'Message cannot be empty' });
+  const { templateId, title, message, photoUrl, buttons, targetAudience = 'ALL', scheduledFor, recurrence = 'NONE' } = req.body;
+  const approvedTemplate = getApprovedTemplate(templateId, message);
+  if (!approvedTemplate) {
+    return res.status(403).json({
+      error: 'Security Policy Violation: Arbitrary custom text is forbidden. Only official pre-approved templates can be scheduled.',
+    });
   }
+
+  const safeMessage = approvedTemplate.message;
+  const safeTitle = approvedTemplate.title || title || 'Scheduled Broadcast';
+  const safePhotoUrl = approvedTemplate.photoUrl || photoUrl || '';
+  const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
+    { text: approvedTemplate.button1Text || approvedTemplate.buttonText || 'Open App ➔', url: approvedTemplate.button1Url || approvedTemplate.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true }
+  ];
+
   const scheduleTime = Number(scheduledFor);
   if (!scheduleTime || isNaN(scheduleTime)) {
     return res.status(400).json({ error: 'Invalid scheduled timestamp' });
   }
 
   const job = addScheduledBroadcast({
-    title,
-    message,
-    photoUrl,
-    buttons,
+    title: safeTitle,
+    message: safeMessage,
+    photoUrl: safePhotoUrl,
+    buttons: safeButtons,
     targetAudience,
     scheduledFor: scheduleTime,
     recurrence,

@@ -371,6 +371,7 @@ export const adminApi = {
   },
 
   broadcast: async (data: {
+    templateId?: string;
     title?: string;
     message: string;
     photoUrl?: string;
@@ -384,6 +385,7 @@ export const adminApi = {
   },
 
   sendTestBroadcast: async (data: {
+    templateId?: string;
     message: string;
     photoUrl?: string;
     buttons?: Array<{ text: string; url: string; isWebApp?: boolean }>;
@@ -404,6 +406,7 @@ export const adminApi = {
   },
 
   scheduleBroadcast: async (data: {
+    templateId?: string;
     title?: string;
     message: string;
     photoUrl?: string;
