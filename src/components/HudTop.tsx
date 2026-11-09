@@ -45,7 +45,7 @@ export const HudTop: React.FC<HudTopProps> = ({
 
   const handleOpenSupport = () => {
     playFeedback('tap');
-    TelegramService.openLink('https://t.me/TeslaCs99');
+    TelegramService.openLink('https://t.me/TeslaOfficalSupport');
   };
 
   const handleOpenLanguage = () => {
@@ -135,7 +135,7 @@ export const HudTop: React.FC<HudTopProps> = ({
 
         {/* Right: Rounded-square dark translucent buttons (Support care + Language flag + Settings gear) */}
         <div className="flex items-center gap-1 xs:gap-1.5 sm:gap-2">
-          {/* Support Care Button (@TeslaCs99) */}
+          {/* Support Care Button (@TeslaOfficalSupport) */}
           <button
             type="button"
             onClick={handleOpenSupport}
@@ -146,7 +146,7 @@ export const HudTop: React.FC<HudTopProps> = ({
               border: '1px solid rgba(239, 68, 68, 0.35)',
               boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
             }}
-            title="Customer Support (@TeslaCs99)"
+            title="Customer Support (@TeslaOfficalSupport)"
           >
             <Headphones className="w-3.5 h-3.5 xs:w-4 xs:h-4 text-slate-300 group-hover:text-cyan-400 group-hover:scale-110 transition-all duration-150" />
           </button>
