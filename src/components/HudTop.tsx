@@ -230,6 +230,24 @@ export const HudTop: React.FC<HudTopProps> = ({
                   {isSoundOn ? 'Active 🔊' : 'Muted 🔇'}
                 </span>
               </div>
+
+              {/* Official 24/7 Support Desk */}
+              <div
+                onClick={() => {
+                  playFeedback('tap');
+                  setIsSettingsOpen(false);
+                  TelegramService.openLink('https://t.me/TeslaOfficalSupport');
+                }}
+                className="flex items-center justify-between p-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 cursor-pointer transition-all"
+              >
+                <div className="flex items-center gap-2">
+                  <Headphones className="w-4 h-4 text-cyan-400" />
+                  <span className="text-white font-medium">Customer Support</span>
+                </div>
+                <span className="font-mono text-[10px] text-cyan-300 font-bold bg-cyan-500/20 px-2 py-0.5 rounded">
+                  @TeslaOfficalSupport
+                </span>
+              </div>
             </div>
             <button
               onClick={() => {
