@@ -34,9 +34,9 @@ export const AiPage: React.FC<AiPageProps> = ({
   const [isSellModalOpen, setIsSellModalOpen] = useState(false);
   const [isSelling, setIsSelling] = useState(false);
 
-  // Sync token balance from props
+  // Sync token balance from props (never overwrite with a lower value during an active session)
   useEffect(() => {
-    setLiveTokens(tokens);
+    setLiveTokens(prev => Math.max(prev, tokens));
   }, [tokens]);
 
   // Countdown calculation (seconds remaining)
