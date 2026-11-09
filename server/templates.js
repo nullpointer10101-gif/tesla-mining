@@ -1,5 +1,18 @@
 export const PREBUILT_TEMPLATES = [
   {
+  "id": "official_support_update",
+  "title": "💬 Official Support Channel Updated (@TeslaOfficalSupport)",
+  "category": "SUPPORT",
+  "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
+  "message": "🛡️ <b>OFFICIAL TESLA MINING SUPPORT DESK</b> 💬⚡️\n\nNeed assistance with deposits, withdrawals, or hashrate upgrades? Our official dedicated customer service is online 24/7!\n\n👨‍💻 <b>Official Telegram CS:</b> @TeslaOfficalSupport\n⚠️ <i>Beware of fake impersonators! Tesla Mining admins will NEVER DM you first or ask for private keys/seed phrases.</i>\n\n👉 <b>Contact verified support or open the mining app:</b>",
+  "button1Text": "💬 Contact Support (@TeslaOfficalSupport)",
+  "button1Url": "https://t.me/TeslaOfficalSupport",
+  "button2Text": "⚡ Open Tesla Mining App",
+  "button2Url": "https://tesla-mini-app.vercel.app",
+  "buttonText": "💬 Contact Support (@TeslaOfficalSupport)",
+  "buttonUrl": "https://t.me/TeslaOfficalSupport"
+},
+  {
     "id": "bonus_5usdt_gift",
     "title": "🎁 Special Promo: Deposit $15 ➔ Get +$5.00 USDT GIFT FREE",
     "category": "BONUS PROMO",
