@@ -97,18 +97,18 @@ export const LOCKED_MASTER_WALLETS = [
 
 export const PREBUILT_TEMPLATES = [
   {
-  "id": "official_support_update",
-  "title": "💬 Official Support Channel Updated (@TeslaOfficalSupport)",
-  "category": "SUPPORT",
-  "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
-  "message": "🛡️ <b>OFFICIAL TESLA MINING SUPPORT DESK</b> 💬⚡️\n\nNeed assistance with deposits, withdrawals, or hashrate upgrades? Our official dedicated customer service is online 24/7!\n\n👨‍💻 <b>Official Telegram CS:</b> @TeslaOfficalSupport\n⚠️ <i>Beware of fake impersonators! Tesla Mining admins will NEVER DM you first or ask for private keys/seed phrases.</i>\n\n👉 <b>Contact verified support or open the mining app:</b>",
-  "button1Text": "💬 Contact Support (@TeslaOfficalSupport)",
-  "button1Url": "https://t.me/TeslaOfficalSupport",
-  "button2Text": "⚡ Open Tesla Mining App",
-  "button2Url": "https://tesla-mini-app.vercel.app",
-  "buttonText": "💬 Contact Support (@TeslaOfficalSupport)",
-  "buttonUrl": "https://t.me/TeslaOfficalSupport"
-},
+    "id": "official_support_update",
+    "title": "💬 Need Help? Contact Customer Support (@TeslaOfficalSupport)",
+    "category": "SUPPORT",
+    "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
+    "message": "⚡️ <b>TESLA MINING 24/7 CUSTOMER SUPPORT</b> 💬\n\nDear miners, if you are facing any kind of problem with your account, deposits, withdrawals, or mining hashrate, our official customer support team is always ready to assist you!\n\n👨‍💻 <b>Official 24/7 Support:</b> @TeslaOfficalSupport\n\n📌 <b>We are here to help with:</b>\n• Uncredited or pending deposits\n• Payout & withdrawal inquiries\n• Hashrate boost & mining rig activation\n• Account verification & questions\n\n⚠️ <i>Safety Notice: Our support will NEVER ask for your wallet seed phrase or private keys.</i>\n\n👉 <b>Click below to contact our support team directly:</b>",
+    "button1Text": "💬 Contact CS Support (@TeslaOfficalSupport)",
+    "button1Url": "https://t.me/TeslaOfficalSupport",
+    "button2Text": "⚡ Open Tesla Mining App",
+    "button2Url": "https://tesla-mini-app.vercel.app",
+    "buttonText": "💬 Contact CS Support (@TeslaOfficalSupport)",
+    "buttonUrl": "https://t.me/TeslaOfficalSupport"
+  },
   {
     "id": "bonus_5usdt_gift",
     "title": "🎁 Special Promo: Deposit $15 ➔ Get +$5.00 USDT GIFT FREE",
