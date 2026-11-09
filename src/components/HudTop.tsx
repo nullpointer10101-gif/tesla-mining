@@ -135,11 +135,11 @@ export const HudTop: React.FC<HudTopProps> = ({
 
         {/* Right: Rounded-square dark translucent buttons (Support care + Language flag + Settings gear) */}
         <div className="flex items-center gap-1 xs:gap-1.5 sm:gap-2">
-          {/* Support Care Button (@TeslaOfficalSupport) */}
+          {/* Support Care Button (@TeslaOfficalSupport) with Attention Red Dot */}
           <button
             type="button"
             onClick={handleOpenSupport}
-            className="w-8 h-8 xs:w-8.5 xs:h-8.5 sm:w-9 sm:h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md group"
+            className="w-8 h-8 xs:w-8.5 xs:h-8.5 sm:w-9 sm:h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md group relative"
             style={{
               backgroundColor: 'rgba(24, 6, 14, 0.88)',
               borderRadius: '12px',
@@ -149,6 +149,11 @@ export const HudTop: React.FC<HudTopProps> = ({
             title="Customer Support (@TeslaOfficalSupport)"
           >
             <Headphones className="w-3.5 h-3.5 xs:w-4 xs:h-4 text-slate-300 group-hover:text-cyan-400 group-hover:scale-110 transition-all duration-150" />
+            {/* Pulsing Red Attention Dot */}
+            <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 border border-[#060207] shadow-[0_0_6px_rgba(239,68,68,0.9)]" />
+            </span>
           </button>
 
           {/* Flag Button */}
