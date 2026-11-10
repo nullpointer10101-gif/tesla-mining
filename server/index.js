@@ -32,6 +32,7 @@ import {
   syncCampaignToSupabase,
   deleteCampaignFromSupabase,
   initSupabaseSync,
+  syncUserImmediatelyToSupabase,
 } from './db.js';
 import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate, tgRequest, checkAndNotifyExpiredSessions, sendSessionExpiryAlertToUser } from './bot.js';
 import {
@@ -240,9 +241,10 @@ app.get('/api/user/:telegramId', async (req, res) => {
 
 
 // 3. Agent: Start / Stop cycle (6 Hours Session)
-app.post('/api/agent/start', (req, res) => {
+app.post('/api/agent/start', async (req, res) => {
   const { telegramId } = req.body;
-  const user = getUser(telegramId);
+  if (!telegramId) return res.status(400).json({ error: 'telegramId is required' });
+  const user = await ensureUser(telegramId);
 
   // Harvest existing tokens first
   harvestUserTokens(user);
@@ -252,7 +254,8 @@ app.post('/api/agent/start', (req, res) => {
   user.agentExpiresAt = now + AILAB_MATH.SESSION_DURATION_MS;
   user.lastHarvestAt = now;
   user.sessionExpiryAlertSentFor = null;
-  saveDb();
+  saveDb(user);
+  syncUserImmediatelyToSupabase(user).catch(() => {});
 
   res.json({
     success: true,
@@ -264,11 +267,11 @@ app.post('/api/agent/start', (req, res) => {
 });
 
 // 3.1 One-time channel verification & 500 Power bonus claim
-app.post('/api/user/claim-channels', (req, res) => {
+app.post('/api/user/claim-channels', async (req, res) => {
   const { telegramId } = req.body;
   if (!telegramId) return res.status(400).json({ success: false, error: 'telegramId is required' });
 
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   if (user.claimedChannelBonus) {
     return res.status(400).json({
       success: false,
@@ -337,6 +340,7 @@ app.post('/api/user/claim-channels', (req, res) => {
   }
 
   saveDb(user);
+  syncUserImmediatelyToSupabase(user).catch(() => {});
 
   addAuditLog(
     'CHANNEL_BONUS_CLAIMED',
@@ -355,7 +359,7 @@ app.post('/api/user/claim-channels', (req, res) => {
 
 // 4. Power Store: Buy Power with USD balance
 // Math: 1 USD = 10,000 Power
-app.post('/api/power/buy', (req, res) => {
+app.post('/api/power/buy', async (req, res) => {
   const { telegramId, usdAmount } = req.body;
   const amount = parseFloat(usdAmount);
 
@@ -363,7 +367,7 @@ app.post('/api/power/buy', (req, res) => {
     return res.status(400).json({ error: 'Invalid USD amount' });
   }
 
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   if (user.usdBalance < amount) {
     return res.status(400).json({
       error: `Insufficient USD balance. You have $${user.usdBalance.toFixed(4)}, but need $${amount.toFixed(2)}. Please deposit first.`,
@@ -386,7 +390,8 @@ app.post('/api/power/buy', (req, res) => {
     powerGained,
     timestamp: Date.now(),
   });
-  saveDb();
+  saveDb(user);
+  syncUserImmediatelyToSupabase(user).catch(() => {});
 
   res.json({
     success: true,
@@ -398,9 +403,9 @@ app.post('/api/power/buy', (req, res) => {
 
 // 5. Swap: Sell Tokens to USD balance
 // Math: 100 Tokens = 0.01 USD (1 Token = 0.0001 USD)
-app.post('/api/tokens/sell', (req, res) => {
+app.post('/api/tokens/sell', async (req, res) => {
   const { telegramId, tokenAmount } = req.body;
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   harvestUserTokens(user);
 
   let amount = tokenAmount ? parseFloat(tokenAmount) : user.tokens;
@@ -429,7 +434,8 @@ app.post('/api/tokens/sell', (req, res) => {
     usdGained,
     timestamp: Date.now(),
   });
-  saveDb();
+  saveDb(user);
+  syncUserImmediatelyToSupabase(user).catch(() => {});
 
   res.json({
     success: true,
@@ -440,9 +446,9 @@ app.post('/api/tokens/sell', (req, res) => {
 });
 
 // 6. Reinvest USD balance to Power (+5% bonus, 0% commission, min 1 USDT)
-app.post('/api/reinvest', (req, res) => {
+app.post('/api/reinvest', async (req, res) => {
   const { telegramId, amountUsd } = req.body;
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   harvestUserTokens(user);
 
   const amount = amountUsd ? parseFloat(amountUsd) : user.usdBalance;
@@ -475,7 +481,8 @@ app.post('/api/reinvest', (req, res) => {
     bonusPower,
     timestamp: Date.now(),
   });
-  saveDb();
+  saveDb(user);
+  syncUserImmediatelyToSupabase(user).catch(() => {});
 
   res.json({
     success: true,
@@ -870,6 +877,7 @@ app.post('/api/tasks/watch-ad', (req, res) => {
   user.power = (user.power || 100) + REWARD_POWER;
 
   saveDb(user);
+  syncUserImmediatelyToSupabase(user).catch(() => {});
 
   addAuditLog(
     'WATCH_AD_REWARD',
@@ -1571,6 +1579,7 @@ app.post('/api/referral-crates/open', (req, res) => {
   });
 
   saveDb(user);
+  syncUserImmediatelyToSupabase(user).catch(() => {});
   addAuditLog('REFERRAL_CRATE_CLAIM', `User ${telegramId} unboxed Tier ${tierId} (${targetTier.tierName}): +${reward.rewardPower} Power, $${reward.rewardUsdt} USDT, ${reward.rewardGram} GRAM`, String(telegramId));
 
   res.json({

@@ -99,8 +99,13 @@ export const App: React.FC = () => {
         setTokens(prev => Math.max(prev, incomingTokens));
         // Never downgrade power — keep the highest value seen
         setPower(prev => Math.max(prev, data.power ?? 100));
-        const active = Boolean(data.isAgentActive && data.agentExpiresAt && data.agentExpiresAt > Date.now());
-        setIsAgentActive(active);
+        const serverActive = Boolean(data.isAgentActive && data.agentExpiresAt && data.agentExpiresAt > Date.now());
+        setIsAgentActive(prev => {
+          if (prev && agentExpiresAt > Date.now() && !serverActive) {
+            return true;
+          }
+          return serverActive;
+        });
         setTotalDepositedUsd(data.totalDepositedUsd ?? 0);
         setTotalReinvestedUsd(data.totalReinvestedUsd ?? 0);
         const uid = data.telegramId || getActiveTelegramId();
@@ -111,9 +116,9 @@ export const App: React.FC = () => {
         } else {
           setShowVerification(true);
         }
-        if (active && data.agentExpiresAt) {
+        if (serverActive && data.agentExpiresAt) {
           setAgentExpiresAt(data.agentExpiresAt);
-        } else {
+        } else if (!serverActive && (!agentExpiresAt || agentExpiresAt <= Date.now())) {
           setAgentExpiresAt(0);
         }
       }

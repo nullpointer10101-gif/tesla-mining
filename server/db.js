@@ -249,12 +249,13 @@ export async function initSupabaseSync() {
         const totalWithdrawnUsd = Math.max(Number(u.total_withdrawn_usd) || 0, existing.totalWithdrawnUsd || 0);
         const totalReinvestedUsd = Math.max(Number(u.total_reinvested_usd) || 0, existing.totalReinvestedUsd || 0);
 
-        let agentStartedAt = Number(u.agent_started_at) || existing.agentStartedAt || now;
+        let agentStartedAt = Math.max(Number(u.agent_started_at) || 0, existing.agentStartedAt || 0) || now;
         let agentExpiresAt = Math.max(Number(u.agent_expires_at) || 0, existing.agentExpiresAt || 0);
-        let lastHarvestAt = Number(u.last_harvest_at) || existing.lastHarvestAt || now;
+        let lastHarvestAt = Math.max(Number(u.last_harvest_at) || 0, existing.lastHarvestAt || 0) || now;
 
         // Manual 6h mining session: if expired, harvest and stop
-        let isAgentActive = Boolean(u.is_agent_active && agentExpiresAt && agentExpiresAt > now);
+        // Preserves active session if EITHER Supabase OR in-memory was active
+        let isAgentActive = Boolean((u.is_agent_active || existing.isAgentActive) && agentExpiresAt && agentExpiresAt > now);
         if (agentExpiresAt && agentExpiresAt <= now) {
           const effectiveEnd = Math.min(now, agentExpiresAt);
           if (effectiveEnd > lastHarvestAt) {
@@ -301,6 +302,18 @@ export async function initSupabaseSync() {
           verifiedDepositNow,
           withdrawalUnlocked,
         };
+
+        // Self-Healing writeback: if local/merged values are higher than Supabase, queue for Supabase update
+        if (
+          power > (Number(u.power) || 0) ||
+          tokens > (Number(u.tokens) || 0) ||
+          usdBalance > (Number(u.usd_balance) || 0) ||
+          totalReinvestedUsd > (Number(u.total_reinvested_usd) || 0) ||
+          totalDepositedUsd > (Number(u.total_deposited_usd) || 0) ||
+          isAgentActive !== Boolean(u.is_agent_active)
+        ) {
+          pendingUsersToSync.add(db.users[tgIdStr]);
+        }
       }
       console.log(`[Supabase] Loaded ${Object.keys(db.users).length} real miners into cache.`);
 
@@ -893,7 +906,7 @@ export function getUser(telegramId) {
       createdAt: now,
       lastSeenAt: now,
     };
-    saveDb(db.users[id]);
+    // Do NOT write immediately to Supabase if it's an unhydrated blank user
   } else {
     const user = db.users[id];
     user.lastSeenAt = now;
