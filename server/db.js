@@ -347,40 +347,44 @@ export async function initSupabaseSync() {
 
     // Hydrate & persist tasks from Supabase so admin tasks never reset on redeploy
     try {
-      const { data: remoteTasks, error: taskErr } = await supabase.from('tasks').select('*');
+      // Strictly query actual tasks (like 'task_%') to bypass thousands of lock rows and avoid 1000 limit
+      const { data: remoteTasks, error: taskErr } = await supabase
+        .from('tasks')
+        .select('*')
+        .like('id', 'task_%');
       if (!taskErr && remoteTasks && remoteTasks.length > 0) {
-        db.tasks = remoteTasks
-          .filter(rt => {
-            const id = String(rt.id);
-            return !id.startsWith('camp_') &&
-                   !id.startsWith('session_alert_') &&
-                   !id.startsWith('mirror_post_') &&
-                   !id.startsWith('scheduled_broadcast_') &&
-                   !id.startsWith('test_lock_') &&
-                   id !== 'autoMirrorState';
-          })
-          .map(rt => {
-            let extra = {};
-            try {
-              extra = JSON.parse(rt.type);
-            } catch (_) {
-              extra = { category: rt.type };
-            }
-            return {
-              id: rt.id,
-              title: rt.title,
-              rewardPower: Number(rt.reward) || 0,
-              target: Number(rt.target) || 0,
-              current: 0,
-              category: extra.category || 'other',
-              icon: extra.icon || 'chip',
-              link: extra.link || null,
-              active: extra.active !== false,
-              clicks: extra.clicks || 0,
-              maxClicks: extra.maxClicks || Number(rt.target) || 0,
-              completed: false,
-            };
-          });
+        const loadedTasks = remoteTasks.map(rt => {
+          let extra = {};
+          try {
+            extra = typeof rt.type === 'string' ? JSON.parse(rt.type) : (rt.type || {});
+          } catch (_) {
+            extra = { category: rt.type };
+          }
+          return {
+            id: rt.id,
+            title: rt.title,
+            rewardPower: Number(rt.reward) || 0,
+            target: Number(rt.target) || 0,
+            current: 0,
+            category: extra.category || 'promoter',
+            icon: extra.icon || 'megaphone',
+            link: extra.link || null,
+            active: extra.active !== false,
+            clicks: Number(extra.clicks || 0),
+            maxClicks: Number(extra.maxClicks || rt.target || 0),
+            completed: false,
+          };
+        });
+
+        // Merge: Keep all loaded tasks from Supabase and preserve existing memory tasks
+        const taskMap = new Map();
+        for (const t of (db.tasks || [])) {
+          if (t && t.id && t.id.startsWith('task_')) taskMap.set(t.id, t);
+        }
+        for (const t of loadedTasks) {
+          taskMap.set(t.id, t);
+        }
+        db.tasks = Array.from(taskMap.values());
         console.log(`[Supabase Sync] Successfully loaded ${db.tasks.length} tasks from Supabase.`);
       }
     } catch (tErr) {

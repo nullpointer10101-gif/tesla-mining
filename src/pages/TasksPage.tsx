@@ -784,7 +784,32 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       <div className="w-full max-w-sm sm:max-w-md space-y-2.5">
         {/* WATCH ADS TAB: Dedicated Ad Station (20 Ads Daily, +500 Power each) */}
         {activeTab === 'ads' && (
-          <div className="w-full relative overflow-hidden bg-gradient-to-b from-[#10172e] via-[#0b1021] to-[#060a17] border border-yellow-500/40 rounded-3xl p-4 shadow-2xl">
+          <div className="space-y-2.5">
+            {promoterTasksList.length > 0 && (
+              <button
+                type="button"
+                onClick={() => handleTabSwitch('promoter')}
+                className="w-full p-3 rounded-2xl bg-gradient-to-r from-purple-900/60 via-pink-900/40 to-purple-900/60 border border-pink-500/50 text-left flex items-center justify-between shadow-xl active:scale-[0.99] transition-all cursor-pointer group"
+              >
+                <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                  <div className="w-8 h-8 rounded-xl bg-pink-500/20 border border-pink-500/40 flex items-center justify-center text-pink-300 shrink-0">
+                    <Megaphone className="w-4 h-4 text-pink-300" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-white font-extrabold text-xs flex items-center gap-1.5 truncate">
+                      <span>{promoterTasksList.length} Partner Channel Tasks Live!</span>
+                      <span className="text-[9px] bg-pink-500 text-white font-black px-1.5 py-0.2 rounded-full uppercase shrink-0">NEW</span>
+                    </div>
+                    <p className="text-pink-200/90 text-[10px] mt-0.5 truncate">Join channels & claim instant bonus Power →</p>
+                  </div>
+                </div>
+                <div className="px-2.5 py-1 rounded-xl bg-pink-500/30 border border-pink-400/40 text-pink-200 font-extrabold text-[11px] group-hover:bg-pink-500 group-hover:text-white transition-all shrink-0">
+                  Open
+                </div>
+              </button>
+            )}
+
+            <div className="w-full relative overflow-hidden bg-gradient-to-b from-[#10172e] via-[#0b1021] to-[#060a17] border border-yellow-500/40 rounded-3xl p-4 shadow-2xl">
             {/* Background Glow */}
             <div className="absolute -top-10 -right-10 w-40 h-40 bg-yellow-500/10 rounded-full blur-3xl pointer-events-none" />
             <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -906,6 +931,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                 </button>
               )}
             </div>
+          </div>
           </div>
         )}
 
