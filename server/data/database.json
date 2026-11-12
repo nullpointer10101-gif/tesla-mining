@@ -942325,8 +942325,8 @@
     "link": ""
   },
   "maintenance": {
-    "active": true,
-    "message": "Tesla Mining Supercluster is currently undergoing cloud server migration and infrastructure upgrades. All mining balances and hashrates are securely preserved. We will be back online shortly!"
+    "active": false,
+    "message": ""
   },
   "auditLogs": [
     {

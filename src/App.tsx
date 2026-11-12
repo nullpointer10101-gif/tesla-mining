@@ -29,32 +29,23 @@ export const App: React.FC = () => {
   // Only accessible via secure standalone login or by authorized admin ID
   const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false);
 
-  // System Status: Maintenance & Announcements (Engaged during server suspension/migration)
+  // System Status: Maintenance & Announcements
   const [systemStatus, setSystemStatus] = useState<{
     maintenance?: { active: boolean; message: string };
     announcement?: { active: boolean; message: string; type?: string; link?: string };
   }>({
     maintenance: {
-      active: true,
-      message: 'Tesla Mining Supercluster is currently undergoing cloud server migration and infrastructure upgrades. All mining balances and hashrates are securely preserved. We will be back online shortly!',
+      active: false,
+      message: '',
     },
   });
 
   const checkSystemStatus = useCallback(async () => {
     try {
       const data = await api.getSystemStatus();
-      if (data && data.maintenance !== undefined) {
-        setSystemStatus(data);
-      }
+      if (data) setSystemStatus(data);
     } catch (e) {
-      // Backend is suspended or unreachable: keep maintenance mode active
-      setSystemStatus((prev) => ({
-        ...prev,
-        maintenance: {
-          active: true,
-          message: 'Tesla Mining Supercluster is currently undergoing cloud server migration and infrastructure upgrades. All mining balances and hashrates are securely preserved. We will be back online shortly!',
-        },
-      }));
+      console.warn('System status check error:', e);
     }
   }, []);
 
