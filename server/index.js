@@ -595,41 +595,9 @@ app.post('/api/admin/auto-deposit/scan-now', async (req, res) => {
   }
 });
 
-// 8b. Deposit: Simulate / Instant Test Credit
+// 8b. Deposit: Simulate (PERMANENTLY DISABLED FOR SECURITY)
 app.post('/api/deposit/simulate', (req, res) => {
-  const { telegramId, networkId, amountUsd } = req.body;
-  const user = getUser(telegramId);
-  const amount = parseFloat(amountUsd || 5.0);
-
-  const nowMs = Date.now();
-  user.usdBalance += amount;
-  user.totalDepositedUsd = (user.totalDepositedUsd || 0) + amount;
-  user.verifiedDepositNow = Number(((user.verifiedDepositNow || 0) + amount).toFixed(4));
-  user.verifiedDepositAt = nowMs;
-  if (user.verifiedDepositNow >= 3.00) {
-    user.withdrawalUnlocked = true;
-    user.withdrawalUnlockedAt = nowMs;
-  }
-
-  const depositRecord = {
-    id: `dep_${Date.now()}`,
-    telegramId: user.telegramId,
-    network: networkId || 'GRAM',
-    amountUsd: amount,
-    txHash: `0x${Math.random().toString(16).substring(2, 18)}...`,
-    status: 'CONFIRMED',
-    timestamp: Date.now(),
-  };
-
-  db.deposits.push(depositRecord);
-  saveDb();
-
-  res.json({
-    success: true,
-    message: `Deposit of $${amount.toFixed(2)} USD successfully credited!`,
-    depositRecord,
-    user,
-  });
+  return res.status(403).json({ error: 'Endpoint permanently disabled' });
 });
 
 // 9. Deposit history

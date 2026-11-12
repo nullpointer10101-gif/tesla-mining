@@ -762,10 +762,14 @@ async function verifyBscOnChainTx(txHash, expectedRecipient) {
       }
     }
 
+    if (detectedUsd <= 0) {
+      return { valid: false, reason: "Transaction recipient does not match our official BSC deposit address or amount is 0" };
+    }
+
     return {
       valid: true,
       sender: receipt.from,
-      amountUsd: detectedUsd > 0 ? detectedUsd : null,
+      amountUsd: detectedUsd,
     };
   } catch (err) {
     return { valid: false, reason: err.message };
@@ -905,7 +909,7 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
 
   // Network-specific on-chain lookup
   if (networkId === 'USDT_BEP20' || networkId === 'BNB') {
-    if (!cleanTx.startsWith('0xsim_')) {
+    if (cleanTx.startsWith('0xsim_') || cleanTx.startsWith('sim_')) { throw new Error('Simulated hashes not permitted'); } {
       const check = await verifyBscOnChainTx(cleanTx, masterWallets.BSC);
       if (!check.valid) {
         throw new Error(check.reason || 'Transaction could not be verified on the BSC blockchain. Please check your TXID.');
@@ -916,7 +920,7 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
       if (check.sender) senderAddr = check.sender;
     }
   } else if (networkId === 'USDT_TRC20' || networkId === 'TRX') {
-    if (!cleanTx.startsWith('0xsim_')) {
+    if (cleanTx.startsWith('0xsim_') || cleanTx.startsWith('sim_')) { throw new Error('Simulated hashes not permitted'); } {
       const check = await verifyTronOnChainTx(cleanTx, masterWallets.TRON);
       if (!check.valid) {
         throw new Error(check.reason || 'Transaction could not be verified on the Tron blockchain. Please check your TXID.');
@@ -925,7 +929,7 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     }
   } else if (networkId === 'GRAM' || networkId === 'TON') {
     // Strictly verify TON transaction on-chain
-    if (!cleanTx.startsWith('0xsim_')) {
+    if (cleanTx.startsWith('0xsim_') || cleanTx.startsWith('sim_')) { throw new Error('Simulated hashes not permitted'); } {
       try {
         const masterTon = masterWallets.TON;
         const txRes = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${encodeURIComponent(masterTon)}&limit=40`);
