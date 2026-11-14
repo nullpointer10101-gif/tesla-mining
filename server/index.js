@@ -1,3 +1,11 @@
+// Bulletproof Crash Guard: Prevent Node from exiting on unhandled socket errors or API drops
+process.on('uncaughtException', (err) => {
+  console.error('[CRITICAL CRASH GUARD] Uncaught Exception trapped, server kept online:', err?.message || err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('[CRITICAL CRASH GUARD] Unhandled Rejection trapped, server kept online:', reason?.message || reason);
+});
+
 import express from 'express';
 import cors from 'cors';
 import compression from 'compression';
@@ -3490,6 +3498,6 @@ app.listen(PORT, () => {
     } catch (e) {
       // background pinger non-blocking
     }
-  }, 10 * 60 * 1000); // Ping every 10 minutes
+  }, 5 * 60 * 1000); // Ping every 5 minutes
 });
 
