@@ -2864,7 +2864,7 @@
       "network": "GRAM",
       "address": "UQCXaR-JXEAK1zvEFXUzVljZPLy92k6rSJU1DKhlEOC7PY7X",
       "amountUsd": 1.0561,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794091920460
     },
     {
@@ -2920,7 +2920,7 @@
       "network": "TRX",
       "address": "TFuHmLur39d7jG2EggBSBFfbGNNua2xirn",
       "amountUsd": 9.8865,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794103434573
     },
     {
@@ -2929,7 +2929,7 @@
       "network": "BNB",
       "address": "0x406F820BC74b34b8b0A9709Be8CA6Bbf3BD2C4bD",
       "amountUsd": 9.5042,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794105723527
     },
     {
@@ -2947,7 +2947,7 @@
       "network": "GRAM",
       "address": "UQCXaR-JXEAK1zvEFXUzVljZPLy92k6rSJU1DKhlEOC7PY7X",
       "amountUsd": 9.5042,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794107358068
     },
     {
@@ -2967,7 +2967,7 @@
       "network": "GRAM",
       "address": "UQCXaR-JXEAK1zvEFXUzVljZPLy92k6rSJU1DKhlEOC7PY7X",
       "amountUsd": 9.8831,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794115328472
     },
     {
@@ -2976,7 +2976,7 @@
       "network": "GRAM",
       "address": "UQCXaR-JXEAK1zvEFXUzVljZPLy92k6rSJU1DKhlEOC7PY7X",
       "amountUsd": 1.4114,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794116457492
     },
     {
@@ -3036,7 +3036,7 @@
       "network": "GRAM",
       "address": "UQCXaR-JXEAK1zvEFXUzVljZPLy92k6rSJU1DKhlEOC7PY7X",
       "amountUsd": 1675.067,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794161532168
     },
     {
@@ -3045,7 +3045,7 @@
       "network": "GRAM",
       "address": "UQCXaR-JXEAK1zvEFXUzVljZPLy92k6rSJU1DKhlEOC7PY7X",
       "amountUsd": 1675.067,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794161592272
     },
     {
@@ -3243,7 +3243,7 @@
       "network": "GRAM",
       "address": "UQCXaR-JXEAK1zvEFXUzVljZPLy92k6rSJU1DKhlEOC7PY7X",
       "amountUsd": 3563.6598,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794235698155
     },
     {
@@ -3381,7 +3381,7 @@
       "network": "GRAM",
       "address": "UQCXaR-JXEAK1zvEFXUzVljZPLy92k6rSJU1DKhlEOC7PY7X",
       "amountUsd": 2083.8942,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794329958185
     },
     {
