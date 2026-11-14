@@ -3770,20 +3770,6 @@
       "completed": false
     },
     {
-      "id": "task_promoted_1794413635747",
-      "title": "@javashinfo207",
-      "rewardPower": 1000,
-      "target": 0,
-      "current": 0,
-      "category": "follow",
-      "icon": "telegram",
-      "link": "https://t.me/javashinfo207bot",
-      "active": true,
-      "clicks": 1,
-      "maxClicks": 0,
-      "completed": false
-    },
-    {
       "id": "task_topup_5",
       "title": "Top Up Balance: ",
       "rewardPower": 10000,
