@@ -840,7 +840,7 @@ async function verifyTronOnChainTx(txHash, expectedRecipient) {
   }
 
   try {
-    const res = await fetch(`https://api.trongrid.io/wallet/gettransactionbyid`, {
+    const res = await fetch('https://api.trongrid.io/wallet/gettransactionbyid', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ value: txHash.trim() }),
@@ -852,7 +852,7 @@ async function verifyTronOnChainTx(txHash, expectedRecipient) {
 
     const tx = await res.json();
     if (!tx || !tx.ret || tx.ret.length === 0) {
-      return { valid: false, reason: 'Transaction not found on Tron network yet.' };
+      return { valid: false, reason: 'Transaction not found on Tron network yet. Please wait 30 seconds for block confirmations.' };
     }
 
     const contractRet = tx.ret[0].contractRet;
@@ -860,8 +860,42 @@ async function verifyTronOnChainTx(txHash, expectedRecipient) {
       return { valid: false, reason: `Tron transaction status: ${contractRet}` };
     }
 
+    const contract = tx.raw_data?.contract?.[0];
+    if (!contract || !contract.parameter || !contract.parameter.value) {
+      return { valid: false, reason: 'No contract details found in Tron transaction.' };
+    }
+
+    const val = contract.parameter.value;
+    const masterTronHex = '41f2914d2444d069f66dad3513ab4b7b1a09d25e9c'; // TY5nbCJXr6odDsXa1gE5uJv2ikDHvtPU2z
+    let detectedUsd = 0;
+    let sender = val.owner_address || '';
+
+    if (contract.type === 'TriggerSmartContract') {
+      const data = val.data || '';
+      if (data.startsWith('a9059cbb')) {
+        const toHex = data.slice(8, 72).toLowerCase();
+        if (toHex.includes('f2914d2444d069f66dad3513ab4b7b1a09d25e9c')) {
+          const rawAmountHex = data.slice(72);
+          const rawAmount = parseInt(rawAmountHex, 16);
+          detectedUsd = Number((rawAmount / 1e6).toFixed(2));
+        }
+      }
+    } else if (contract.type === 'TransferContract') {
+      const toAddr = (val.to_address || '').toLowerCase();
+      if (toAddr === masterTronHex) {
+        const trxVal = (Number(val.amount) || 0) / 1e6;
+        detectedUsd = Number((trxVal * 0.20).toFixed(2));
+      }
+    }
+
+    if (detectedUsd <= 0) {
+      return { valid: false, reason: 'Transaction recipient does not match our official Tron master wallet or amount is 0.' };
+    }
+
     return {
       valid: true,
+      amountUsd: detectedUsd,
+      sender,
       txHash,
     };
   } catch (err) {
@@ -878,10 +912,14 @@ async function verifyTronOnChainTx(txHash, expectedRecipient) {
  */
 export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUsd }) {
   const cleanTx = (txHash || '').trim();
-  const expectedAmount = parseFloat(amountUsd || 5.0);
 
   if (!cleanTx) {
     throw new Error('Please enter your transaction hash (TXID) from your wallet');
+  }
+
+  // Anti-fraud: reject simulated hashes
+  if (cleanTx.startsWith('0xsim_') || cleanTx.startsWith('sim_')) {
+    throw new Error('Simulated transaction hashes are strictly prohibited.');
   }
 
   // Anti-fraud: reject wallet addresses submitted in place of transaction hashes
@@ -895,60 +933,76 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     throw new Error('You entered a TON wallet address. Please enter your Transaction Hash from your wallet history.');
   }
 
-  // Double-spend guard
-  const existing = db.deposits.find(
+  // Double-spend guard: Memory
+  const existing = (db.deposits || []).find(
     d => d.txHash && d.txHash.toLowerCase() === cleanTx.toLowerCase()
   );
   if (existing) {
     throw new Error('This transaction hash has already been credited.');
   }
 
+  // Double-spend guard: Supabase cloud
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: remoteDep } = await supabase
+        .from('deposits')
+        .select('id, tx_hash')
+        .eq('tx_hash', cleanTx)
+        .maybeSingle();
+      if (remoteDep) {
+        throw new Error('This transaction hash has already been credited in the blockchain database.');
+      }
+    } catch (e) {
+      if (e.message && e.message.includes('already been credited')) throw e;
+    }
+  }
+
   const masterWallets = getMasterWallets();
-  let verifiedAmount = expectedAmount;
+  let verifiedAmount = 0; // STRICT: Start at 0, NEVER trust user-supplied amount!
   let senderAddr = '';
 
   // Network-specific on-chain lookup
-  if (cleanTx.startsWith('0xsim_') || cleanTx.startsWith('sim_')) {
-    throw new Error('Simulated transaction hashes are not permitted.');
-  }
-
   if (networkId === 'USDT_BEP20' || networkId === 'BNB') {
     const check = await verifyBscOnChainTx(cleanTx, masterWallets.BSC);
-    if (!check.valid) {
-      throw new Error(check.reason || 'Transaction could not be verified on the BSC blockchain. Please check your TXID.');
+    if (!check.valid || !check.amountUsd || check.amountUsd <= 0) {
+      throw new Error(check.reason || 'Transaction could not be verified on the BSC blockchain.');
     }
-    if (check.amountUsd && check.amountUsd >= 1.0) {
-      verifiedAmount = check.amountUsd;
-    }
+    verifiedAmount = check.amountUsd;
     if (check.sender) senderAddr = check.sender;
   } else if (networkId === 'USDT_TRC20' || networkId === 'TRX') {
     const check = await verifyTronOnChainTx(cleanTx, masterWallets.TRON);
-    if (!check.valid) {
-      throw new Error(check.reason || 'Transaction could not be verified on the Tron blockchain. Please check your TXID.');
+    if (!check.valid || !check.amountUsd || check.amountUsd <= 0) {
+      throw new Error(check.reason || 'Transaction could not be verified on the Tron blockchain.');
     }
+    verifiedAmount = check.amountUsd;
     if (check.sender) senderAddr = check.sender;
   } else if (networkId === 'GRAM' || networkId === 'TON') {
-    // Strictly verify TON transaction on-chain
-    try {
-      const masterTon = masterWallets.TON;
-      const txRes = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${encodeURIComponent(masterTon)}&limit=40`);
-      const txData = await txRes.json();
-      let matchedTx = null;
-      if (txData.ok && Array.isArray(txData.result)) {
-        matchedTx = txData.result.find(t => t.transaction_id?.hash === cleanTx || t.in_msg?.hash === cleanTx);
-      }
-      if (!matchedTx) {
-        throw new Error('Transaction hash not found on TON blockchain. Please verify your TXID from your wallet.');
-      } else {
-        const tonVal = (parseFloat(matchedTx.in_msg?.value || 0)) / 1e9;
-        const rate = await getLiveTonPrice();
-        if (tonVal > 0) verifiedAmount = Number((tonVal * rate).toFixed(2));
-        if (matchedTx.in_msg?.source) senderAddr = matchedTx.in_msg.source;
-      }
-    } catch (err) {
-      if (err.message.includes('not found on TON')) throw err;
-      logWatcher(`Toncenter check notice: ${err.message}`);
+    const masterTon = masterWallets.TON;
+    const txRes = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${encodeURIComponent(masterTon)}&limit=40`);
+    const txData = await txRes.json();
+    if (!txData.ok || !Array.isArray(txData.result)) {
+      throw new Error('Unable to contact TON network explorer. Please retry in 30 seconds.');
     }
+    const matchedTx = txData.result.find(t => t.transaction_id?.hash === cleanTx || t.in_msg?.hash === cleanTx);
+    if (!matchedTx) {
+      throw new Error('Transaction hash not found on TON blockchain for master wallet. Please check your TXID.');
+    }
+    const tonVal = (parseFloat(matchedTx.in_msg?.value || 0)) / 1e9;
+    const rate = await getLiveTonPrice();
+    const detectedUsd = Number((tonVal * rate).toFixed(2));
+    if (detectedUsd < 0.2) {
+      throw new Error(`Transaction amount ($${detectedUsd} USD) is below minimum deposit requirement.`);
+    }
+    verifiedAmount = detectedUsd;
+    if (matchedTx.in_msg?.source) senderAddr = matchedTx.in_msg.source;
+  } else {
+    // REJECT ANY OTHER NETWORK (SOL, BASE, etc.)
+    throw new Error(`Automatic on-chain verification is only supported for TON (GRAM), BSC (BEP20 USDT/BNB), and TRON. Network '${networkId}' is not supported.`);
+  }
+
+  // Strict guard: verifiedAmount must be strictly > 0
+  if (!verifiedAmount || verifiedAmount <= 0) {
+    throw new Error('On-chain verification failed: No funds detected transferred to official master wallet.');
   }
 
   return await creditUserDeposit({
@@ -962,11 +1016,6 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
   });
 }
 
-/**
- * Strict On-Chain Deposit Verification
- * Checks the blockchain for actual incoming transactions to the admin address.
- * Strictly throws an error if NO real uncredited transaction was received on-chain!
- */
 export async function verifyDepositOnDemand({ telegramId, networkId, amountUsd, txHash }) {
   const amount = parseFloat(amountUsd || 1.0);
 

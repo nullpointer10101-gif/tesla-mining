@@ -444,17 +444,6 @@
       "timestamp": 1794014720274
     },
     {
-      "id": "dep_1794014791382_482gq",
-      "telegramId": "7632154855",
-      "network": "SOL",
-      "amountUsd": 3,
-      "powerGained": 30000,
-      "txHash": "5407ae2fea8819074b90c616722bdc6c00d14471e551ba82daf06a704deafc4a",
-      "status": "CONFIRMED",
-      "isAuto": true,
-      "timestamp": 1794014791382
-    },
-    {
       "id": "dep_1794079459066_ztobv",
       "telegramId": "98569085",
       "network": "GRAM",
@@ -508,28 +497,6 @@
       "status": "CONFIRMED",
       "isAuto": true,
       "timestamp": 1794158497438
-    },
-    {
-      "id": "dep_1794206948230_ux3uh",
-      "telegramId": "5577601372",
-      "network": "USDT_BEP20",
-      "amountUsd": 15,
-      "powerGained": 150000,
-      "txHash": "0x9c28e86cd50e4fc2d3991f4dec1dd17d0c48a4c97981460bbc56ad3bd1a05542",
-      "status": "CONFIRMED",
-      "isAuto": true,
-      "timestamp": 1794206948230
-    },
-    {
-      "id": "dep_1794292521546_i3i7u",
-      "telegramId": "5577601372",
-      "network": "USDT_BEP20",
-      "amountUsd": 50,
-      "powerGained": 500000,
-      "txHash": "0x3e6037a6dace87772da97045848ef9f07385e141d2aefd76618304fe847ae18c",
-      "status": "CONFIRMED",
-      "isAuto": true,
-      "timestamp": 1794292521546
     },
     {
       "id": "dep_1794406624051_new45",
@@ -2846,7 +2813,7 @@
       "network": "GRAM",
       "address": "UQBGdgDogsxtpbFIvzAFnIByU3E3PlXsdkt_xyuG4S-gzvgR",
       "amountUsd": 37.5,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794087014997
     },
     {
@@ -2938,7 +2905,7 @@
       "network": "GRAM",
       "address": "UQDLcpVPDyvdPTvf1xqYDZqypr1rOuHW5JuInza049nTsSjE",
       "amountUsd": 4.3149,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794106445299
     },
     {
@@ -2996,7 +2963,7 @@
       "network": "GRAM",
       "address": "UQDLcpVPDyvdPTvf1xqYDZqypr1rOuHW5JuInza049nTsSjE",
       "amountUsd": 8.5,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794129640386
     },
     {
@@ -3027,7 +2994,7 @@
       "network": "SOL",
       "address": "DNHbJdgf2REXpmPgXFTrCCjTBCPJSXWNMe6qVS8pFiWt",
       "amountUsd": 13.5289,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794153751757
     },
     {
@@ -3054,7 +3021,7 @@
       "network": "BNB",
       "address": "0x57FA602C354236C8CCbbdcE1D799a6C608a48B19",
       "amountUsd": 5.5361,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794163509362
     },
     {
@@ -3063,7 +3030,7 @@
       "network": "USDT_BEP20",
       "address": "0x57FA602C354236C8CCbbdcE1D799a6C608a48B19",
       "amountUsd": 5.5361,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794163593747
     },
     {
@@ -3072,7 +3039,7 @@
       "network": "BNB",
       "address": "0x57FA602C354236C8CCbbdcE1D799a6C608a48B19",
       "amountUsd": 5.5423,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794164150986
     },
     {
@@ -3092,7 +3059,7 @@
       "network": "BNB",
       "address": "0x57FA602C354236C8CCbbdcE1D799a6C608a48B19",
       "amountUsd": 5.5423,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794168680968
     },
     {
@@ -3101,7 +3068,7 @@
       "network": "BNB",
       "address": "0x57FA602C354236C8CCbbdcE1D799a6C608a48B19",
       "amountUsd": 5.5423,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794168946626
     },
     {
@@ -3110,7 +3077,7 @@
       "network": "BNB",
       "address": "0x9d4FC3C4f759357090Cb5D3DbF89405742200022",
       "amountUsd": 4.9733,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794172741342
     },
     {
@@ -3261,7 +3228,7 @@
       "network": "USDT_BEP20",
       "address": "0x57FA602C354236C8CCbbdcE1D799a6C608a48B19",
       "amountUsd": 5.3835,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794251452488
     },
     {
@@ -3270,7 +3237,7 @@
       "network": "USDT_BEP20",
       "address": "0x57FA602C354236C8CCbbdcE1D799a6C608a48B19",
       "amountUsd": 5.3835,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794251509679
     },
     {
@@ -3279,7 +3246,7 @@
       "network": "GRAM",
       "address": "UQCbRybT_--ZdcH_p33UwB0RgXXHM6TIFE6q_nx1vJrykDvU",
       "amountUsd": 5.3835,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794251606310
     },
     {
@@ -3330,7 +3297,7 @@
       "network": "USDT_BEP20",
       "address": "0x57FA602C354236C8CCbbdcE1D799a6C608a48B19",
       "amountUsd": 100,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794292347798
     },
     {
@@ -3339,7 +3306,7 @@
       "network": "GRAM",
       "address": "UQCbRybT_--ZdcH_p33UwB0RgXXHM6TIFE6q_nx1vJrykDvU",
       "amountUsd": 106.6414,
-      "status": "PROCESSING",
+      "status": "REJECTED",
       "timestamp": 1794292670351
     },
     {
