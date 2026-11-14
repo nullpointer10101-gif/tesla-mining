@@ -1,0 +1,11 @@
+{
+  "folders": [
+    {
+      "name": "Tesla Mining",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "window.title": "Tesla Mining - ${dirty}${activeEditorShort}${separator}${appName}"
+  }
+}

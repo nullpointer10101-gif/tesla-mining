@@ -1,6 +1,6 @@
 # ⚡ TESLA MINING FARM — AI CLUSTER & CRYPTO HASHRATE TYCOON ENGINE
 > **CONFIDENTIAL ARCHITECTURAL & MECHANICS MASTER SPECIFICATION**  
-> **Project Directory**: `d:\antigravity\NeuronFarm`  
+> **Project Name**: **Tesla Mining Farm**  
 > **Strict Rule**: Zero HashBee mechanics. 100% authentic gameloop modeled on **@pumpoilbot** (Oil Pump Tycoon) and **@AiLab_robot** (AI Lab Data Center).
 
 ---
@@ -23,13 +23,13 @@
 
 ## 1. CORE IDENTITY & TYCOON LOOP
 
-**NEURON FARM** is an idle tycoon simulation game where players start in a garage with a single Raspberry Pi and build a multi-million-dollar **Decentralized AI Neural Supercluster**.
+**TESLA MINING FARM** is an idle tycoon simulation game where players start in a garage with a single Raspberry Pi and build a multi-million-dollar **Decentralized AI Neural Supercluster**.
 
 ### The Grand Tycoon Loop (Modeled on Oil Pump & AI Lab):
 ```
           [ ACTIVE TAPPING ]                              [ PASSIVE IDLE ]
       Tap Neural Orb to generate                    Hardware Server Racks produce
-       raw Synaptic Data ($NEURON)                   continuous $NEURON per hour
+       raw Synaptic Data ($TESLA)                   continuous $TESLA per hour
                   │                                                │
                   ▼                                                ▼
          Consumes Energy Bar                            Fills Offline Storage Buffer
@@ -37,7 +37,7 @@
                   │                                                │
                   └───────────────────────┬────────────────────────┘
                                           ▼
-                               [ IN-GAME $NEURON POOL ]
+                               [ IN-GAME $TESLA POOL ]
                                           │
             ┌─────────────────────────────┼─────────────────────────────┐
             ▼                             ▼                             ▼
@@ -55,10 +55,10 @@
 
 ## 2. COMPLETE OIL PUMP & AI LAB MECHANICS BREAKDOWN
 
-| Feature | @pumpoilbot (Oil Pump) | @AiLab_robot (AI Lab) | **NEURON FARM (Our App)** |
+| Feature | @pumpoilbot (Oil Pump) | @AiLab_robot (AI Lab) | **TESLA MINING FARM (Our App)** |
 | :--- | :--- | :--- | :--- |
 | **Theme** | Industrial Oil Drilling | Server Racks & GPU Mining | **Decentralized AI Supercluster** |
-| **Primary Resource** | Crude Oil / Barrels | Compute / AI Tokens | **Synaptic Data ($NEURON)** |
+| **Primary Resource** | Crude Oil / Barrels | Compute / AI Tokens | **Synaptic Data ($TESLA)** |
 | **Active Clicker** | Tap Pumpjack (consumes Energy) | Tap AI Core (consumes Power) | **Tap Neural Sphere (consumes Energy)** |
 | **Energy Mechanism** | 500-2000 max, recharges +3/s | Energy stamina bar with refills | **Max 1,000+ Energy, auto-recharging** |
 | **Free Daily Boosters** | 3x Full Tank, 3x Turbo Pump | 3x Overclock, 3x Power Surge | **3x Neural Refill, 3x Turbo Overclock (5x tap)** |
@@ -74,7 +74,7 @@
 ## 3. COMPONENT 1: ACTIVE NEURAL STIMULATOR (TAP & ENERGY SYSTEM)
 
 ### 3.1 Tap Mechanics
-- Tapping the central 3D/Canvas glowing Neural Orb grants **+$TapPower** $NEURON.
+- Tapping the central 3D/Canvas glowing Neural Orb grants **+$TapPower** $TESLA.
 - Each tap consumes **$TapPower** energy units.
 - Floating `+1`, `+5`, `+20` neon cyan numbers burst from the touch coordinate with micro-haptic impact.
 
@@ -85,7 +85,7 @@
 - When energy hits 0, tapping is disabled until energy recharges.
 
 ### 3.3 Clicker Upgrades
-Purchased using mined `$NEURON`:
+Purchased using mined `$TESLA`:
 1. **Multi-Synapse (Tap Power)**:
    - Level 1: 1 / tap
    - Level 2: 2 / tap (Cost: 100)
@@ -106,16 +106,16 @@ Purchased using mined `$NEURON`:
 
 ## 4. COMPONENT 2: HARDWARE SERVER RACKS (IDLE UPGRADES & LEVELING)
 
-Players construct their AI farm by buying and leveling up 6 classes of compute hardware. Each unit contributes to **Total $NEURON / Hour**:
+Players construct their AI farm by buying and leveling up 6 classes of compute hardware. Each unit contributes to **Total $TESLA / Hour**:
 
 | Rack Tier | Hardware Name | Base Cost | Base Output/hr | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tier 1** | **Raspberry Neural Cluster** | `100 $NEURON` | `+15 / hr` | Modest ARM micro-nodes in your garage. |
-| **Tier 2** | **GeForce RTX 4090 Station** | `750 $NEURON` | `+120 / hr` | Consumer flagship GPU with dual tensor cores. |
-| **Tier 3** | **Tesla A100 Data Pod** | `4,500 $NEURON` | `+850 / hr` | Enterprise cloud rack with 80GB high-bandwidth memory. |
-| **Tier 4** | **Sovereign H100 SuperServer**| `28,000 $NEURON` | `+5,500 / hr` | Next-gen transformer acceleration engine. |
-| **Tier 5** | **Blackwell B200 Superpod** | `180,000 $NEURON`| `+38,000 / hr` | 192GB coherent HBM3e for trillion-parameter models. |
-| **Tier 6** | **Quantum Synapse Matrix** | `1,200,000 $NEURON`| `+280,000 / hr` | Optical quantum qubit processor operating near 0 Kelvin. |
+| **Tier 1** | **Raspberry Neural Cluster** | `100 $TESLA` | `+15 / hr` | Modest ARM micro-nodes in your garage. |
+| **Tier 2** | **GeForce RTX 4090 Station** | `750 $TESLA` | `+120 / hr` | Consumer flagship GPU with dual tensor cores. |
+| **Tier 3** | **Tesla A100 Data Pod** | `4,500 $TESLA` | `+850 / hr` | Enterprise cloud rack with 80GB high-bandwidth memory. |
+| **Tier 4** | **Sovereign H100 SuperServer**| `28,000 $TESLA` | `+5,500 / hr` | Next-gen transformer acceleration engine. |
+| **Tier 5** | **Blackwell B200 Superpod** | `180,000 $TESLA`| `+38,000 / hr` | 192GB coherent HBM3e for trillion-parameter models. |
+| **Tier 6** | **Quantum Synapse Matrix** | `1,200,000 $TESLA`| `+280,000 / hr` | Optical quantum qubit processor operating near 0 Kelvin. |
 
 ### Mathematical Scaling Formula
 ```typescript
@@ -133,17 +133,17 @@ OutputPerHour(tier, level) = tier.baseOutput * level;
 ### The Core Scarcity Mechanic (From Oil Pump)
 - In traditional lazy games, idle rewards accrue forever. In Oil Pump and AI Lab, **rewards stop when the storage tank is full**.
 - **Base Buffer Capacity**: **3 Hours** of idle generation.
-- If player's passive rate is `1,000 $NEURON/hr`, the storage buffer maxes out at `3,000 $NEURON`.
+- If player's passive rate is `1,000 $TESLA/hr`, the storage buffer maxes out at `3,000 $TESLA`.
 - After 3 hours, the farm reaches **MEMORY OVERFLOW (100% Full)** and idle generation halts.
 - A glowing notification banner alerts: **"BUFFER SATURATED — HARVEST COMPUTE TO RESUME"**.
 - Tapping **[HARVEST DATA]** transfers all pending tokens into the main wallet and resets the buffer.
 
-### Buffer Upgrades (In-game $NEURON)
+### Buffer Upgrades (In-game $TESLA)
 - Level 1: 3 Hours (Free default)
-- Level 2: 6 Hours (Cost: 5,000 $NEURON)
-- Level 3: 12 Hours (Cost: 35,000 $NEURON)
-- Level 4: 18 Hours (Cost: 150,000 $NEURON)
-- Level 5: 24 Hours (Cost: 600,000 $NEURON)
+- Level 2: 6 Hours (Cost: 5,000 $TESLA)
+- Level 3: 12 Hours (Cost: 35,000 $TESLA)
+- Level 4: 18 Hours (Cost: 150,000 $TESLA)
+- Level 5: 24 Hours (Cost: 600,000 $TESLA)
 
 ---
 
@@ -174,10 +174,10 @@ Instead of boring passive waiting, players can commit their accumulated compute 
 
 | Workload Contract | Required Compute | Training Duration | Payout Reward | Success Bonus |
 | :--- | :--- | :--- | :--- | :--- |
-| **Speech-To-Text AI** | `2,000 $NEURON` | `45 Minutes` | `3,200 $NEURON` (+60%) | Common Neural Crate |
-| **Vision Transformer** | `10,000 $NEURON` | `3 Hours` | `18,000 $NEURON` (+80%) | Rare Neural Crate |
-| **Multimodal LLM V3** | `50,000 $NEURON` | `8 Hours` | `105,000 $NEURON` (+110%)| Epic Crate + 1 Spin |
-| **Autonomous AGI Core**| `250,000 $NEURON` | `24 Hours` | `600,000 $NEURON` (+140%)| Legendary Crate + 0.1 TON |
+| **Speech-To-Text AI** | `2,000 $TESLA` | `45 Minutes` | `3,200 $TESLA` (+60%) | Common Neural Crate |
+| **Vision Transformer** | `10,000 $TESLA` | `3 Hours` | `18,000 $TESLA` (+80%) | Rare Neural Crate |
+| **Multimodal LLM V3** | `50,000 $TESLA` | `8 Hours` | `105,000 $TESLA` (+110%)| Epic Crate + 1 Spin |
+| **Autonomous AGI Core**| `250,000 $TESLA` | `24 Hours` | `600,000 $TESLA` (+140%)| Legendary Crate + 0.1 TON |
 
 *Mechanics:*
 - Player stakes the required raw compute.
@@ -210,18 +210,18 @@ How both players and the platform generate real financial value:
 ## 9. COMPONENT 7: SOCIAL, TEAM SUPERCLUSTERS & QUESTS
 
 ### 9.1 Neural Sub-Cluster (Affiliate System)
-- Direct Referrals (Tier 1): You receive **10%** of all $NEURON harvested by your friend + 1 Free Lucky Spin.
-- Indirect Referrals (Tier 2): You receive **3%** of all $NEURON harvested.
+- Direct Referrals (Tier 1): You receive **10%** of all $TESLA harvested by your friend + 1 Free Lucky Spin.
+- Indirect Referrals (Tier 2): You receive **3%** of all $TESLA harvested.
 - Referral milestones grant permanent +500 TFLOPS boosts.
 
 ### 9.2 Daily Calibration Streak (7-Day Cycle)
-- Day 1: +500 $NEURON + 1 Energy Refill
-- Day 2: +1,500 $NEURON
-- Day 3: +4,000 $NEURON + 1 Lucky Spin
-- Day 4: +10,000 $NEURON
-- Day 5: +25,000 $NEURON + 1 Lucky Spin
-- Day 6: +60,000 $NEURON
-- Day 7: +150,000 $NEURON + 3 Lucky Spins + Permanent +10% Speed Boost
+- Day 1: +500 $TESLA + 1 Energy Refill
+- Day 2: +1,500 $TESLA
+- Day 3: +4,000 $TESLA + 1 Lucky Spin
+- Day 4: +10,000 $TESLA
+- Day 5: +25,000 $TESLA + 1 Lucky Spin
+- Day 6: +60,000 $TESLA
+- Day 7: +150,000 $TESLA + 3 Lucky Spins + Permanent +10% Speed Boost
 
 ---
 
@@ -232,7 +232,7 @@ How both players and the platform generate real financial value:
    - Floating animated Synaptic Orb.
    - Real-time energy bar and tap counter.
    - 2 Free Boosters buttons: [Full Energy] and [Turbo Overclock].
-   - Live passive yield indicator ($NEURON/hr) and [Harvest Buffer] button with capacity bar.
+   - Live passive yield indicator ($TESLA/hr) and [Harvest Buffer] button with capacity bar.
 2. **🖥️ RACKS (Hardware Farm)**:
    - The 6 tiers of GPU/Quantum server racks.
    - Current Level, Upgrade Button with cost, and +Output/hr preview.
@@ -247,7 +247,7 @@ How both players and the platform generate real financial value:
 5. **🏦 VAULT (Shop & Wallet)**:
    - TON Connect button.
    - Telegram Stars store (Auto-Sync Bot, 2x Permanent Boost, Time Skips).
-   - TON / $NEURON withdrawal portal with progress indicator.
+   - TON / $TESLA withdrawal portal with progress indicator.
 
 ---
 
@@ -259,7 +259,7 @@ export interface UserState {
   telegram_id: number;
   username: string;
   first_name: string;
-  balance: number;              // Current $NEURON tokens
+  balance: number;              // Current $TESLA tokens
   total_mined: number;          // Lifetime mined
   ton_balance: number;
   stars_balance: number;
@@ -317,7 +317,7 @@ export interface UserState {
 
 ## 12. DEVELOPER IMPLEMENTATION ROADMAP
 
-1. **Verify Isolation**: Keep `d:\antigravity\HashBee` 100% untouched. All files in `d:\antigravity\NeuronFarm`.
+1. **Verify Isolation**: Keep `d:\antigravity\HashBee` 100% untouched. All files in `d:\antigravity\TeslaMining`.
 2. **Data & Storage**: Implement `src/types/game.ts` and `src/services/storage.ts` with local state persistence.
 3. **Core Game Loop Context**: Implement `src/context/GameContext.tsx` containing:
    - 100ms interval for Energy regeneration and Storage Buffer accumulation.
