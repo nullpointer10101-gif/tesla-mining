@@ -1683,9 +1683,17 @@ app.get('/api/admin/overview', requireAdminAuth, async (req, res) => {
     .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
     .slice(0, 20);
 
+  let totalUsersCount = users.length;
+  if (isSupabaseConfigured()) {
+    try {
+      const { count } = await supabase.from('users').select('*', { count: 'exact', head: true });
+      if (typeof count === 'number' && count > 0) totalUsersCount = count;
+    } catch (_) {}
+  }
+
   res.json({
     metrics: {
-      totalUsers: users.length,
+      totalUsers: totalUsersCount,
       activeMiners,
       joinedToday,
       onlineLast24h,

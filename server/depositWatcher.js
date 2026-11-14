@@ -908,48 +908,46 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
   let senderAddr = '';
 
   // Network-specific on-chain lookup
+  if (cleanTx.startsWith('0xsim_') || cleanTx.startsWith('sim_')) {
+    throw new Error('Simulated transaction hashes are not permitted.');
+  }
+
   if (networkId === 'USDT_BEP20' || networkId === 'BNB') {
-    if (cleanTx.startsWith('0xsim_') || cleanTx.startsWith('sim_')) { throw new Error('Simulated hashes not permitted'); } {
-      const check = await verifyBscOnChainTx(cleanTx, masterWallets.BSC);
-      if (!check.valid) {
-        throw new Error(check.reason || 'Transaction could not be verified on the BSC blockchain. Please check your TXID.');
-      }
-      if (check.amountUsd && check.amountUsd >= 1.0) {
-        verifiedAmount = check.amountUsd;
-      }
-      if (check.sender) senderAddr = check.sender;
+    const check = await verifyBscOnChainTx(cleanTx, masterWallets.BSC);
+    if (!check.valid) {
+      throw new Error(check.reason || 'Transaction could not be verified on the BSC blockchain. Please check your TXID.');
     }
+    if (check.amountUsd && check.amountUsd >= 1.0) {
+      verifiedAmount = check.amountUsd;
+    }
+    if (check.sender) senderAddr = check.sender;
   } else if (networkId === 'USDT_TRC20' || networkId === 'TRX') {
-    if (cleanTx.startsWith('0xsim_') || cleanTx.startsWith('sim_')) { throw new Error('Simulated hashes not permitted'); } {
-      const check = await verifyTronOnChainTx(cleanTx, masterWallets.TRON);
-      if (!check.valid) {
-        throw new Error(check.reason || 'Transaction could not be verified on the Tron blockchain. Please check your TXID.');
-      }
-      if (check.sender) senderAddr = check.sender;
+    const check = await verifyTronOnChainTx(cleanTx, masterWallets.TRON);
+    if (!check.valid) {
+      throw new Error(check.reason || 'Transaction could not be verified on the Tron blockchain. Please check your TXID.');
     }
+    if (check.sender) senderAddr = check.sender;
   } else if (networkId === 'GRAM' || networkId === 'TON') {
     // Strictly verify TON transaction on-chain
-    if (cleanTx.startsWith('0xsim_') || cleanTx.startsWith('sim_')) { throw new Error('Simulated hashes not permitted'); } {
-      try {
-        const masterTon = masterWallets.TON;
-        const txRes = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${encodeURIComponent(masterTon)}&limit=40`);
-        const txData = await txRes.json();
-        let matchedTx = null;
-        if (txData.ok && Array.isArray(txData.result)) {
-          matchedTx = txData.result.find(t => t.transaction_id?.hash === cleanTx || t.in_msg?.hash === cleanTx);
-        }
-        if (!matchedTx) {
-          throw new Error('Transaction hash not found on TON blockchain. Please verify your TXID from your wallet.');
-        } else {
-          const tonVal = (parseFloat(matchedTx.in_msg?.value || 0)) / 1e9;
-          const rate = await getLiveTonPrice();
-          if (tonVal > 0) verifiedAmount = Number((tonVal * rate).toFixed(2));
-          if (matchedTx.in_msg?.source) senderAddr = matchedTx.in_msg.source;
-        }
-      } catch (err) {
-        if (err.message.includes('not found on TON')) throw err;
-        logWatcher(`Toncenter check notice: ${err.message}`);
+    try {
+      const masterTon = masterWallets.TON;
+      const txRes = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${encodeURIComponent(masterTon)}&limit=40`);
+      const txData = await txRes.json();
+      let matchedTx = null;
+      if (txData.ok && Array.isArray(txData.result)) {
+        matchedTx = txData.result.find(t => t.transaction_id?.hash === cleanTx || t.in_msg?.hash === cleanTx);
       }
+      if (!matchedTx) {
+        throw new Error('Transaction hash not found on TON blockchain. Please verify your TXID from your wallet.');
+      } else {
+        const tonVal = (parseFloat(matchedTx.in_msg?.value || 0)) / 1e9;
+        const rate = await getLiveTonPrice();
+        if (tonVal > 0) verifiedAmount = Number((tonVal * rate).toFixed(2));
+        if (matchedTx.in_msg?.source) senderAddr = matchedTx.in_msg.source;
+      }
+    } catch (err) {
+      if (err.message.includes('not found on TON')) throw err;
+      logWatcher(`Toncenter check notice: ${err.message}`);
     }
   }
 

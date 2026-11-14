@@ -209,7 +209,8 @@ if (fs.existsSync(DB_PATH)) {
     console.error('Error loading DB, initializing default:', e.message);
   }
 } else {
-  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+  const diskDb = { ...db, users: {}, referrals: [] };
+      fs.writeFileSync(DB_PATH, JSON.stringify(diskDb, null, 2));
 }
 
 // Hydrate from Supabase if configured
@@ -219,20 +220,25 @@ export async function initSupabaseSync() {
     // Paginate all users from Supabase to load ALL miners into cache (bypass 1000 limit)
     // IMPORTANT: .order() is required for stable pagination — without it, PostgreSQL can
     // return rows in a different order per page, causing users to be silently skipped.
-    let allUsers = [];
-    let from = 0;
-    const step = 1000;
-    while (true) {
-      const { data: chunk, error } = await supabase
-        .from('users')
-        .select('*')
-        .order('telegram_id', { ascending: true })
-        .range(from, from + step - 1);
-      if (error || !chunk || chunk.length === 0) break;
-      allUsers.push(...chunk);
-      if (chunk.length < step) break;
-      from += step;
+    // Fast-boot hydration: Load active miners (depositors, active mining agents, and recent miners)
+    // All other miners are hydrated on-demand via ensureUser(telegramId) to prevent Render free-tier OOM
+    const [depositorsRes, agentsRes, recentRes] = await Promise.all([
+      supabase.from('users').select('*').gt('total_deposited_usd', 0),
+      supabase.from('users').select('*').eq('is_agent_active', true),
+      supabase.from('users').select('*').order('created_at', { ascending: false }).limit(1000),
+    ]);
+
+    const activeUsersMap = new Map();
+    for (const chunk of [depositorsRes.data, agentsRes.data, recentRes.data]) {
+      if (Array.isArray(chunk)) {
+        for (const u of chunk) {
+          if (u && u.telegram_id && /^\d{6,12}$/.test(String(u.telegram_id))) {
+            activeUsersMap.set(String(u.telegram_id), u);
+          }
+        }
+      }
     }
+    const allUsers = Array.from(activeUsersMap.values());
 
     if (allUsers.length > 0) {
       const now = Date.now();
@@ -722,7 +728,8 @@ export async function reconcileDepositsAndPayouts() {
   }
 
   try {
-    fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+    const diskDb = { ...db, users: {}, referrals: [] };
+      fs.writeFileSync(DB_PATH, JSON.stringify(diskDb, null, 2));
   } catch (e) {}
   console.log(`[Supabase Sync] Reconciled. Live deposits ledger: ${db.deposits.length}, Payouts: ${db.payouts.length}`);
 }
@@ -734,7 +741,8 @@ export function saveDb(targetUser = null) {
   if (saveTimeout) clearTimeout(saveTimeout);
   saveTimeout = setTimeout(async () => {
     try {
-      fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+      const diskDb = { ...db, users: {}, referrals: [] };
+      fs.writeFileSync(DB_PATH, JSON.stringify(diskDb, null, 2));
 
       // Async write-through to Supabase if configured
       if (isSupabaseConfigured()) {
