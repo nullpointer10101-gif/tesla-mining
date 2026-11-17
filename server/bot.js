@@ -610,10 +610,34 @@ export async function getBroadcastTargetIds(targetAudience = 'ALL', testChatId =
   return Array.from(new Set(filtered));
 }
 
+class BroadcastRateLimiter {
+  constructor(maxPerSecond = 28) {
+    this.intervalMs = 1000 / maxPerSecond;
+    this.nextAvailableTime = Date.now();
+  }
+
+  async acquire() {
+    const now = Date.now();
+    const scheduledTime = Math.max(now, this.nextAvailableTime);
+    this.nextAvailableTime = scheduledTime + this.intervalMs;
+    const wait = scheduledTime - now;
+    if (wait > 0) {
+      await new Promise(r => setTimeout(r, wait));
+    }
+  }
+
+  pause(seconds) {
+    const pauseUntil = Date.now() + (seconds * 1000);
+    if (pauseUntil > this.nextAvailableTime) {
+      this.nextAvailableTime = pauseUntil;
+    }
+  }
+}
+
 /**
  * Send single broadcast message or photo with auto-retry on 429 rate limit
  */
-async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, retryCount = 0) {
+async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup) {
   try {
     let res;
     const cleanPhoto = (photoUrl || '').trim();
@@ -627,8 +651,6 @@ async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMark
         reply_markup: replyMarkup,
       });
 
-      // Ultra-speed optimization: Cache Telegram's file_id on first successful delivery!
-      // This eliminates re-uploading and external image fetching across thousands of recipients!
       if (!broadcastCachedPhotoFileId && res?.ok && Array.isArray(res?.result?.photo) && res.result.photo.length > 0) {
         broadcastCachedPhotoFileId = res.result.photo[res.result.photo.length - 1].file_id;
         console.log('[Broadcast Speed Engine] Cached Telegram photo file_id for instant delivery:', broadcastCachedPhotoFileId);
@@ -642,19 +664,8 @@ async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMark
       });
     }
 
-    // Rate Limit (429) Handling: Wait retry_after and retry up to 5 times!
-    if (res?.error_code === 429 && retryCount < 5) {
-      const waitSeconds = Number(res?.parameters?.retry_after) || 2;
-      await new Promise(r => setTimeout(r, (waitSeconds + 0.5) * 1000));
-      return await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, retryCount + 1);
-    }
-
     return res;
   } catch (err) {
-    if (retryCount < 3) {
-      await new Promise(r => setTimeout(r, 500 * (retryCount + 1)));
-      return await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, retryCount + 1);
-    }
     return { ok: false, error: err.message };
   }
 }
@@ -753,75 +764,98 @@ export async function broadcastTelegramMessage(payload) {
     signal = activeBroadcastAbortController.signal;
   }
 
-  // High-performance broadcast throughput: 25 concurrent requests per batch
-  // Telegram Bot API global broadcast limit: 30 msgs/second
-  broadcastCachedPhotoFileId = null;
-  const BATCH_SIZE = 25;
-  const BATCH_DELAY_MS = 50;
+  // High-Speed Pipelined Engine (28 msgs/sec steady rate with 12 continuous workers)
+  const cleanPhoto = (photoUrl || '').trim();
+  if (cleanPhoto && !broadcastCachedPhotoFileId) {
+    try {
+      const adminTarget = BOT_CONFIG.adminId || '6446145632';
+      const warmup = await tgRequest('sendPhoto', {
+        chat_id: adminTarget,
+        photo: cleanPhoto,
+        caption: '⚡ <i>Warming up broadcast cache...</i>',
+        parse_mode: 'HTML',
+      });
+      if (warmup?.ok && Array.isArray(warmup?.result?.photo) && warmup.result.photo.length > 0) {
+        broadcastCachedPhotoFileId = warmup.result.photo[warmup.result.photo.length - 1].file_id;
+        console.log('[Broadcast Speed Engine] Pre-cached Telegram photo file_id:', broadcastCachedPhotoFileId);
+      }
+    } catch (_) {}
+  }
 
-  for (let i = 0; i < targetIds.length; i += BATCH_SIZE) {
-    if (signal?.aborted) {
-      console.warn('[Broadcast] Aborted by emergency stop signal.');
-      break;
-    }
+  const limiter = new BroadcastRateLimiter(28); // Maximum safe Telegram API throughput
+  let currentIndex = 0;
+  const CONCURRENT_WORKERS = 12;
+  let lastProgressUpdate = Date.now();
 
-    const batch = targetIds.slice(i, i + BATCH_SIZE);
-    let hitRateLimitSeconds = 0;
+  async function worker() {
+    while (currentIndex < targetIds.length) {
+      if (signal?.aborted) break;
 
-    await Promise.allSettled(batch.map(async (chatId) => {
-      try {
-        const res = await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup);
+      const idx = currentIndex++;
+      if (idx >= targetIds.length) break;
 
-        if (res && res.ok) {
-          sent++;
-          const u = db.users[chatId];
+      const chatId = targetIds[idx];
+
+      await limiter.acquire();
+      if (signal?.aborted) break;
+
+      const res = await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup);
+
+      if (res && res.ok) {
+        sent++;
+        const u = db.users[chatId];
+        if (u) {
+          u.hasStartedBot = true;
+          u.botBlocked = false;
+        }
+      } else {
+        failed++;
+        if (res?.error_code === 429) {
+          const wait = Number(res?.parameters?.retry_after) || 2;
+          console.warn(`[Broadcast] 429 rate limit for ${chatId}, pausing queue ${wait}s...`);
+          limiter.pause(wait);
+        }
+
+        const desc = res?.description || res?.error || 'Failed';
+        if (errors.length < 5) errors.push(`Chat ${chatId}: ${desc}`);
+        const u = db.users[chatId];
+        const lowerDesc = desc.toLowerCase();
+        if (res?.error_code === 403 || lowerDesc.includes('forbidden') || lowerDesc.includes('blocked')) {
+          blockedCount++;
           if (u) {
-            u.hasStartedBot = true;
-            u.botBlocked = false;
+            u.hasStartedBot = false;
+            u.botBlocked = true;
           }
-        } else {
-          failed++;
-          if (res?.error_code === 429) {
-            const wait = Number(res?.parameters?.retry_after) || 2;
-            if (wait > hitRateLimitSeconds) hitRateLimitSeconds = wait;
-          }
-          const desc = res?.description || res?.error || 'Failed';
-          if (errors.length < 5) errors.push(`Chat ${chatId}: ${desc}`);
-          const u = db.users[chatId];
-          const lowerDesc = desc.toLowerCase();
-          if (res?.error_code === 403 || lowerDesc.includes('forbidden') || lowerDesc.includes('blocked')) {
-            blockedCount++;
-            if (u) {
-              u.hasStartedBot = false;
-              u.botBlocked = true;
-            }
-          } else if (lowerDesc.includes('deactivated') || lowerDesc.includes('chat not found') || res?.error_code === 400) {
-            deactivatedCount++;
-            if (u) {
-              u.hasStartedBot = false;
-            }
+        } else if (lowerDesc.includes('deactivated') || lowerDesc.includes('chat not found') || res?.error_code === 400) {
+          deactivatedCount++;
+          if (u) {
+            u.hasStartedBot = false;
           }
         }
-      } catch (e) {
-        failed++;
-        if (errors.length < 5) errors.push(`Chat ${chatId}: ${e.message}`);
       }
-    }));
 
-    if (typeof payload?.onProgress === 'function') {
-      try {
-        payload.onProgress(sent, failed, targetIds.length);
-      } catch {}
+      const now = Date.now();
+      if (now - lastProgressUpdate > 500 || sent % 25 === 0) {
+        lastProgressUpdate = now;
+        if (typeof payload?.onProgress === 'function') {
+          try {
+            payload.onProgress(sent, failed, targetIds.length);
+          } catch {}
+        }
+      }
     }
+  }
 
-    // Dynamic rate throttling: if 429 received, pause smoothly; else apply 50ms micro-gap
-    if (hitRateLimitSeconds > 0) {
-      console.warn(`[Broadcast] Global 429 rate limit detected. Pausing broadcast for ${hitRateLimitSeconds}s...`);
-      await new Promise(r => setTimeout(r, (hitRateLimitSeconds + 0.5) * 1000));
-    } else if (targetIds.length > BATCH_SIZE) {
-      if (signal?.aborted) break;
-      await new Promise(r => setTimeout(r, BATCH_DELAY_MS));
-    }
+  const workers = [];
+  for (let w = 0; w < CONCURRENT_WORKERS; w++) {
+    workers.push(worker());
+  }
+  await Promise.all(workers);
+
+  if (typeof payload?.onProgress === 'function') {
+    try {
+      payload.onProgress(sent, failed, targetIds.length);
+    } catch {}
   }
 
   if (!isTest && activeBroadcastAbortController?.signal === signal) {
