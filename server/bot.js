@@ -525,15 +525,64 @@ export async function getBroadcastTargetIds(targetAudience = 'ALL', testChatId =
     return [String(testChatId)];
   }
 
-  // Real-time synchronization: Re-hydrate from Supabase to capture all newly joined users
-  try {
-    if (typeof initSupabaseSync === 'function') {
-      await initSupabaseSync();
+  // 1. Fetch directly from Supabase PostgreSQL to reach 100% of all registered miners (~40k+)
+  if (isSupabaseConfigured()) {
+    try {
+      let countQuery = supabase.from('users').select('*', { count: 'exact', head: true });
+      if (targetAudience === 'ACTIVE_MINERS') countQuery = countQuery.eq('is_agent_active', true);
+      else if (targetAudience === 'PAID_DEPOSITORS' || targetAudience === 'DEPOSITORS' || targetAudience === 'DEPOSITORS_ONLY') countQuery = countQuery.gt('total_deposited_usd', 0);
+      else if (targetAudience === 'NON_DEPOSITORS') countQuery = countQuery.or('total_deposited_usd.eq.0,total_deposited_usd.is.null');
+      else if (targetAudience === 'INACTIVE_MINERS') countQuery = countQuery.or('is_agent_active.eq.false,is_agent_active.is.null');
+
+      const { count, error: countErr } = await countQuery;
+      if (!countErr && typeof count === 'number' && count > 0) {
+        console.log(`[Broadcast Audience Engine] targetAudience="${targetAudience}": querying ${count} miners from Supabase...`);
+
+        const step = 1000;
+        const totalPages = Math.ceil(count / step);
+        const pages = [];
+        for (let i = 0; i < totalPages; i++) {
+          pages.push({ from: i * step, to: (i + 1) * step - 1 });
+        }
+
+        const allIds = [];
+        const concurrency = 8;
+        for (let i = 0; i < pages.length; i += concurrency) {
+          const batch = pages.slice(i, i + concurrency);
+          const results = await Promise.all(
+            batch.map(p => {
+              let q = supabase.from('users').select('telegram_id');
+              if (targetAudience === 'ACTIVE_MINERS') q = q.eq('is_agent_active', true);
+              else if (targetAudience === 'PAID_DEPOSITORS' || targetAudience === 'DEPOSITORS' || targetAudience === 'DEPOSITORS_ONLY') q = q.gt('total_deposited_usd', 0);
+              else if (targetAudience === 'NON_DEPOSITORS') q = q.or('total_deposited_usd.eq.0,total_deposited_usd.is.null');
+              else if (targetAudience === 'INACTIVE_MINERS') q = q.or('is_agent_active.eq.false,is_agent_active.is.null');
+              return q.range(p.from, p.to);
+            })
+          );
+
+          for (const res of results) {
+            if (res.data) {
+              for (const row of res.data) {
+                const tid = String(row.telegram_id || '');
+                if (/^\d{6,12}$/.test(tid)) {
+                  allIds.push(tid);
+                }
+              }
+            }
+          }
+        }
+
+        console.log(`[Broadcast Audience Engine] Successfully fetched ${allIds.length} target IDs from Supabase.`);
+        if (allIds.length > 0) {
+          return Array.from(new Set(allIds));
+        }
+      }
+    } catch (err) {
+      console.warn('[Broadcast Audience Engine] Supabase fetch fallback:', err.message);
     }
-  } catch (err) {
-    console.warn('[Broadcast] Re-hydrating users from Supabase warning:', err.message);
   }
 
+  // 2. Fallback to in-memory cache if Supabase is offline
   const allUsers = Object.values(db.users || {});
   const filtered = allUsers.filter(u => {
     const chatId = String(u.telegramId);
@@ -555,7 +604,6 @@ export async function getBroadcastTargetIds(targetAudience = 'ALL', testChatId =
     if (targetAudience === 'UNBLOCKED') {
       return !u.botBlocked;
     }
-    // 'ALL' targets 100% of all registered Telegram users (never skip any user!)
     return true;
   }).map(u => String(u.telegramId));
 
