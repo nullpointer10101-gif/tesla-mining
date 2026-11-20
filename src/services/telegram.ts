@@ -42,6 +42,19 @@ export class TelegramService {
         }
       } catch (e) {}
     }
+    // Try parsing Telegram WebApp data from window.location.hash
+    if (typeof window !== 'undefined' && window.location.hash) {
+      try {
+        const hashStr = window.location.hash.replace(/^#/, '');
+        const hashParams = new URLSearchParams(hashStr);
+        const tgData = hashParams.get('tgWebAppData') || hashStr;
+        const innerParams = new URLSearchParams(tgData);
+        const userStr = innerParams.get('user');
+        if (userStr) {
+          return JSON.parse(decodeURIComponent(userStr));
+        }
+      } catch (e) {}
+    }
     return null;
   }
 
@@ -111,23 +124,33 @@ export const triggerHaptic = (
  */
 export const getActiveTelegramId = (): string => {
   if (typeof window !== 'undefined') {
-    // 1. Check URL query params
+    // 1. Check URL query params (?tgId=..., ?id=..., ?telegramId=...)
     const urlParams = new URLSearchParams(window.location.search);
     const qId = urlParams.get('tgId') || urlParams.get('id') || urlParams.get('telegramId');
-    if (qId && qId.trim().length > 0) {
-      localStorage.setItem('tesla_mining_uid', qId.trim());
-      return qId.trim();
+    if (qId && qId.trim().length > 0 && /^\d{6,12}$/.test(qId.trim())) {
+      const cleanId = qId.trim();
+      localStorage.setItem('tesla_mining_uid', cleanId);
+      localStorage.setItem('tesla_real_telegram_id', cleanId);
+      return cleanId;
     }
 
-    // 2. Check window.Telegram user
+    // 2. Check window.Telegram user object (or location.hash)
     const tgUser = TelegramService.getUser();
-    if (tgUser?.id) {
+    if (tgUser?.id && /^\d{6,12}$/.test(String(tgUser.id))) {
       const realId = String(tgUser.id);
       localStorage.setItem('tesla_mining_uid', realId);
+      localStorage.setItem('tesla_real_telegram_id', realId);
       return realId;
     }
 
-    // 3. Check persistent localStorage
+    // 3. Check persistent verified Telegram ID in localStorage
+    const savedRealId = localStorage.getItem('tesla_real_telegram_id');
+    if (savedRealId && /^\d{6,12}$/.test(savedRealId)) {
+      localStorage.setItem('tesla_mining_uid', savedRealId);
+      return savedRealId;
+    }
+
+    // 4. Fallback to existing stored ID
     let storedId = localStorage.getItem('tesla_mining_uid');
     if (!storedId) {
       storedId = 'user_' + Math.floor(100000 + Math.random() * 900000);

@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { AILAB_MATH } from './constants.js';
-import { getUser, calculateLiveTokens, harvestUserTokens, db, saveDb, initSupabaseSync } from './db.js';
+import { getUser, ensureUser, calculateLiveTokens, harvestUserTokens, db, saveDb, initSupabaseSync } from './db.js';
 import { supabase, isSupabaseConfigured } from './supabase.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -147,7 +147,7 @@ export async function sendReferralJoinNotification(referrerTelegramId, joinerNam
 async function sendWelcome(chatId, fromUser, refCode) {
   const fromId = String(fromUser?.id || chatId);
   const username = fromUser?.username || fromUser?.first_name || 'Miner';
-  const user = getUser(fromId);
+  const user = await ensureUser(fromId);
 
   if (fromUser?.first_name) {
     user.fullName = `${fromUser.first_name} ${fromUser.last_name || ''}`.trim();
@@ -299,7 +299,7 @@ async function handleMessage(msg) {
 
   // Always register sender in database and set hasStartedBot so they count for broadcasts
   const fromId = String(fromUser?.id || chatId);
-  const activeUser = getUser(fromId);
+  const activeUser = await ensureUser(fromId);
   if (fromUser?.first_name) {
     activeUser.fullName = `${fromUser.first_name} ${fromUser.last_name || ''}`.trim();
     activeUser.username = fromUser?.username || activeUser.username;
@@ -371,7 +371,7 @@ Join our community below:`,
   }
 
   if (text.startsWith('/balance')) {
-    const user = getUser(String(fromUser?.id || chatId));
+    const user = await ensureUser(String(fromUser?.id || chatId));
     const pending = calculateLiveTokens(user);
     const totalTokens = (user.tokens + pending).toFixed(4);
     const dailyTokens = (user.power * AILAB_MATH.DAILY_TOKENS_PER_POWER).toFixed(0);

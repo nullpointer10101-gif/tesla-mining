@@ -69,14 +69,26 @@ export const App: React.FC = () => {
     setTab(tab);
   };
 
-  // Clean production state: Every user starts with 0 USD, 0 Tokens, 100 Starter Power
-  const [usdBalance, setUsdBalance] = useState<number>(0.0);
-  const [tokens, setTokens] = useState<number>(0.0);
-  const [power, setPower] = useState<number>(100);
-  const [isAgentActive, setIsAgentActive] = useState<boolean>(false);
-  const [agentExpiresAt, setAgentExpiresAt] = useState<number>(0);
-  const [totalDepositedUsd, setTotalDepositedUsd] = useState<number>(0);
-  const [totalReinvestedUsd, setTotalReinvestedUsd] = useState<number>(0);
+  // Clean production state with persistent local cache to prevent 0 balance / 100 power flash on boot
+  const getCachedState = () => {
+    if (typeof window !== 'undefined') {
+      try {
+        const uid = getActiveTelegramId();
+        const raw = localStorage.getItem(`tesla_user_cache_${uid}`);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+    }
+    return null;
+  };
+  const cachedUser = getCachedState();
+
+  const [usdBalance, setUsdBalance] = useState<number>(() => cachedUser?.usdBalance ?? 0.0);
+  const [tokens, setTokens] = useState<number>(() => cachedUser?.tokens ?? 0.0);
+  const [power, setPower] = useState<number>(() => Math.max(cachedUser?.power ?? 100, 100));
+  const [isAgentActive, setIsAgentActive] = useState<boolean>(() => cachedUser?.isAgentActive ?? false);
+  const [agentExpiresAt, setAgentExpiresAt] = useState<number>(() => cachedUser?.agentExpiresAt ?? 0);
+  const [totalDepositedUsd, setTotalDepositedUsd] = useState<number>(() => cachedUser?.totalDepositedUsd ?? 0);
+  const [totalReinvestedUsd, setTotalReinvestedUsd] = useState<number>(() => cachedUser?.totalReinvestedUsd ?? 0);
 
   // 1-Time Channel Verification Modal State
   const [showVerification, setShowVerification] = useState<boolean>(() => {
@@ -121,9 +133,24 @@ export const App: React.FC = () => {
         } else if (!serverActive && (!agentExpiresAt || agentExpiresAt <= Date.now())) {
           setAgentExpiresAt(0);
         }
+
+        // Cache persistent user data to eliminate any visual flickering
+        try {
+          localStorage.setItem(`tesla_user_cache_${uid}`, JSON.stringify({
+            usdBalance: data.usdBalance ?? 0.0,
+            tokens: incomingTokens,
+            power: Math.max(100, data.power ?? 100),
+            isAgentActive: serverActive,
+            agentExpiresAt: data.agentExpiresAt || 0,
+            totalDepositedUsd: data.totalDepositedUsd ?? 0,
+            totalReinvestedUsd: data.totalReinvestedUsd ?? 0,
+          }));
+        } catch (_) {}
       }
     } catch (e) {
       console.warn('Backend sync error:', e);
+      // Auto-retry once quickly if server was sleeping on Render cold boot
+      setTimeout(() => refreshUserData(), 3000);
     }
   }, []);
 

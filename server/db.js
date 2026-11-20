@@ -222,14 +222,15 @@ export async function initSupabaseSync() {
     // return rows in a different order per page, causing users to be silently skipped.
     // Fast-boot hydration: Load active miners (depositors, active mining agents, and recent miners)
     // All other miners are hydrated on-demand via ensureUser(telegramId) to prevent Render free-tier OOM
-    const [depositorsRes, agentsRes, recentRes] = await Promise.all([
+    const [depositorsRes, agentsRes, highPowerRes, recentRes] = await Promise.all([
       supabase.from('users').select('*').gt('total_deposited_usd', 0),
       supabase.from('users').select('*').eq('is_agent_active', true),
+      supabase.from('users').select('*').gt('power', 100).limit(2000),
       supabase.from('users').select('*').order('created_at', { ascending: false }).limit(1000),
     ]);
 
     const activeUsersMap = new Map();
-    for (const chunk of [depositorsRes.data, agentsRes.data, recentRes.data]) {
+    for (const chunk of [depositorsRes.data, agentsRes.data, highPowerRes.data, recentRes.data]) {
       if (Array.isArray(chunk)) {
         for (const u of chunk) {
           if (u && u.telegram_id && /^\d{6,12}$/.test(String(u.telegram_id))) {
@@ -307,6 +308,8 @@ export async function initSupabaseSync() {
           createdAt: Number(u.created_at) || now,
           verifiedDepositNow,
           withdrawalUnlocked,
+          _isHydrated: true,
+          _isPlaceholder: false,
         };
 
         // Self-Healing writeback: if local/merged values are higher than Supabase, queue for Supabase update
@@ -737,7 +740,12 @@ export async function reconcileDepositsAndPayouts() {
 let saveTimeout = null;
 const pendingUsersToSync = new Set();
 export function saveDb(targetUser = null) {
-  if (targetUser && targetUser.telegramId) pendingUsersToSync.add(targetUser);
+  // CRITICAL ANTI-WIPE SHIELD: Never sync an unhydrated placeholder to Supabase!
+  if (targetUser && targetUser.telegramId) {
+    if (!targetUser._isPlaceholder) {
+      pendingUsersToSync.add(targetUser);
+    }
+  }
   if (saveTimeout) clearTimeout(saveTimeout);
   saveTimeout = setTimeout(async () => {
     try {
@@ -750,30 +758,72 @@ export function saveDb(targetUser = null) {
         const usersToSync = Array.from(pendingUsersToSync);
         pendingUsersToSync.clear();
 
-        const validUsers = usersToSync.filter(u => u && u.telegramId && /^\d{6,12}$/.test(String(u.telegramId)));
+        const validUsers = usersToSync.filter(u => u && u.telegramId && !u._isPlaceholder && /^\d{6,12}$/.test(String(u.telegramId)));
         if (validUsers.length === 0) return;
 
-        // Upsert in batches of 100 to avoid payload limits / timeouts
-        for (let i = 0; i < validUsers.length; i += 100) {
-          const chunk = validUsers.slice(i, i + 100);
-          const rows = chunk.map(u => ({
-            telegram_id: String(u.telegramId),
-            username: u.username || null,
-            full_name: u.fullName || null,
-            usd_balance: Number(u.usdBalance) || 0,
-            tokens: Number(u.tokens) || 0,
-            power: Number(u.power) || 100,
-            is_agent_active: Boolean(u.isAgentActive && u.agentExpiresAt && u.agentExpiresAt > Date.now()),
-            agent_started_at: Number(u.agentStartedAt) || 0,
-            agent_expires_at: Number(u.agentExpiresAt) || 0,
-            last_harvest_at: Number(u.lastHarvestAt) || Date.now(),
-            total_deposited_usd: Number(u.totalDepositedUsd) || 0,
-            total_withdrawn_usd: Number(u.totalWithdrawnUsd) || 0,
-            total_reinvested_usd: Number(u.totalReinvestedUsd) || 0,
-            referral_code: u.referralCode || String(u.telegramId),
-            referred_by: u.referredBy || null,
-            created_at: Number(u.createdAt) || Date.now(),
-          }));
+        // Upsert in batches of 50 to avoid payload limits / timeouts
+        for (let i = 0; i < validUsers.length; i += 50) {
+          const chunk = validUsers.slice(i, i + 50);
+          const chunkIds = chunk.map(u => String(u.telegramId));
+
+          // ANTI-WIPE SHIELD: Fetch current Supabase values to ensure NO value is regressed or wiped!
+          let currentMap = new Map();
+          try {
+            const { data: existingRows } = await supabase.from('users')
+              .select('telegram_id, power, usd_balance, tokens, total_deposited_usd, total_withdrawn_usd, total_reinvested_usd')
+              .in('telegram_id', chunkIds);
+            if (existingRows) {
+              existingRows.forEach(r => currentMap.set(String(r.telegram_id), r));
+            }
+          } catch (fetchErr) {
+            console.warn('[Supabase saveDb fetch error]:', fetchErr.message);
+          }
+
+          const rows = chunk.map(u => {
+            const current = currentMap.get(String(u.telegramId));
+            let safePower = Number(u.power) || 100;
+            let safeUsd = Number(u.usdBalance) || 0;
+            let safeTokens = Number(u.tokens) || 0;
+            let safeDep = Number(u.totalDepositedUsd) || 0;
+            let safeWith = Number(u.totalWithdrawnUsd) || 0;
+            let safeReinv = Number(u.totalReinvestedUsd) || 0;
+
+            if (current) {
+              safePower = Math.max(safePower, Number(current.power) || 0);
+              safeUsd = Math.max(safeUsd, Number(current.usd_balance) || 0);
+              safeTokens = Math.max(safeTokens, Number(current.tokens) || 0);
+              safeDep = Math.max(safeDep, Number(current.total_deposited_usd) || 0);
+              safeWith = Math.max(safeWith, Number(current.total_withdrawn_usd) || 0);
+              safeReinv = Math.max(safeReinv, Number(current.total_reinvested_usd) || 0);
+
+              // Heal in-memory object so local cache reflects the preserved maximum
+              u.power = safePower;
+              u.usdBalance = safeUsd;
+              u.tokens = safeTokens;
+              u.totalDepositedUsd = safeDep;
+              u.totalWithdrawnUsd = safeWith;
+              u.totalReinvestedUsd = safeReinv;
+            }
+
+            return {
+              telegram_id: String(u.telegramId),
+              username: u.username || null,
+              full_name: u.fullName || null,
+              usd_balance: safeUsd,
+              tokens: safeTokens,
+              power: safePower,
+              is_agent_active: Boolean(u.isAgentActive && u.agentExpiresAt && u.agentExpiresAt > Date.now()),
+              agent_started_at: Number(u.agentStartedAt) || 0,
+              agent_expires_at: Number(u.agentExpiresAt) || 0,
+              last_harvest_at: Number(u.lastHarvestAt) || Date.now(),
+              total_deposited_usd: safeDep,
+              total_withdrawn_usd: safeWith,
+              total_reinvested_usd: safeReinv,
+              referral_code: u.referralCode || String(u.telegramId),
+              referred_by: u.referredBy || null,
+              created_at: Number(u.createdAt) || Date.now(),
+            };
+          });
 
           const { error } = await supabase.from('users').upsert(rows, { onConflict: 'telegram_id' });
           if (error) console.error('[Supabase saveDb batch error]:', error.message);
@@ -810,25 +860,55 @@ export function getEffectiveMath() {
   };
 }
 
-// Write a single user record directly to Supabase immediately (zero debounce delay)
+// Write a single user record directly to Supabase immediately (with anti-wipe guard)
 export async function syncUserImmediatelyToSupabase(user) {
-  if (!isSupabaseConfigured() || !user || !user.telegramId) return;
+  if (!isSupabaseConfigured() || !user || !user.telegramId || user._isPlaceholder) return;
   try {
+    const tgId = String(user.telegramId);
+    let safePower = Number(user.power) || 100;
+    let safeUsd = Number(user.usdBalance) || 0;
+    let safeTokens = Number(user.tokens) || 0;
+    let safeDep = Number(user.totalDepositedUsd) || 0;
+    let safeWith = Number(user.totalWithdrawnUsd) || 0;
+    let safeReinv = Number(user.totalReinvestedUsd) || 0;
+
+    try {
+      const { data: existing } = await supabase.from('users')
+        .select('power, usd_balance, tokens, total_deposited_usd, total_withdrawn_usd, total_reinvested_usd')
+        .eq('telegram_id', tgId)
+        .maybeSingle();
+      if (existing) {
+        safePower = Math.max(safePower, Number(existing.power) || 0);
+        safeUsd = Math.max(safeUsd, Number(existing.usd_balance) || 0);
+        safeTokens = Math.max(safeTokens, Number(existing.tokens) || 0);
+        safeDep = Math.max(safeDep, Number(existing.total_deposited_usd) || 0);
+        safeWith = Math.max(safeWith, Number(existing.total_withdrawn_usd) || 0);
+        safeReinv = Math.max(safeReinv, Number(existing.total_reinvested_usd) || 0);
+
+        user.power = safePower;
+        user.usdBalance = safeUsd;
+        user.tokens = safeTokens;
+        user.totalDepositedUsd = safeDep;
+        user.totalWithdrawnUsd = safeWith;
+        user.totalReinvestedUsd = safeReinv;
+      }
+    } catch (_) {}
+
     const row = {
-      telegram_id: String(user.telegramId),
+      telegram_id: tgId,
       username: user.username || null,
       full_name: user.fullName || null,
-      usd_balance: Number(user.usdBalance) || 0,
-      tokens: Number(user.tokens) || 0,
-      power: Number(user.power) || 100,
+      usd_balance: safeUsd,
+      tokens: safeTokens,
+      power: safePower,
       is_agent_active: Boolean(user.isAgentActive && user.agentExpiresAt && user.agentExpiresAt > Date.now()),
       agent_started_at: Number(user.agentStartedAt) || 0,
       agent_expires_at: Number(user.agentExpiresAt) || 0,
       last_harvest_at: Number(user.lastHarvestAt) || Date.now(),
-      total_deposited_usd: Number(user.totalDepositedUsd) || 0,
-      total_withdrawn_usd: Number(user.totalWithdrawnUsd) || 0,
-      total_reinvested_usd: Number(user.totalReinvestedUsd) || 0,
-      referral_code: user.referralCode || String(user.telegramId),
+      total_deposited_usd: safeDep,
+      total_withdrawn_usd: safeWith,
+      total_reinvested_usd: safeReinv,
+      referral_code: user.referralCode || tgId,
       referred_by: user.referredBy || null,
       created_at: Number(user.createdAt) || Date.now(),
     };
@@ -838,52 +918,79 @@ export async function syncUserImmediatelyToSupabase(user) {
   }
 }
 
+// In-flight hydration deduplication map
+const inFlightHydrations = new Map();
+
 // Resilient user loader that fetches from Supabase if not yet in memory cache
 export async function ensureUser(telegramId) {
   const id = String(telegramId || 'guest');
-  if (db.users[id]) return db.users[id];
-  if (isSupabaseConfigured() && /^\d{6,12}$/.test(id)) {
-    try {
-      const { data: u, error } = await supabase.from('users').select('*').eq('telegram_id', id).maybeSingle();
-      if (!error && u) {
-        const now = Date.now();
-        const power = Number(u.power) || 100;
-        const totalDepositedUsd = Number(u.total_deposited_usd) || 0;
-        const verifiedDepositNow = totalDepositedUsd;
-        db.users[id] = {
-          telegramId: id,
-          username: u.username || `user_${id}`,
-          fullName: u.full_name || `Miner #${id.slice(-4)}`,
-          usdBalance: Number(u.usd_balance) || 0,
-          tokens: Number(u.tokens) || 0,
-          power,
-          isAgentActive: Boolean(u.is_agent_active && u.agent_expires_at && Number(u.agent_expires_at) > now),
-          agentStartedAt: Number(u.agent_started_at) || 0,
-          agentExpiresAt: (u.is_agent_active && u.agent_expires_at && Number(u.agent_expires_at) > now) ? Number(u.agent_expires_at) : 0,
-          lastHarvestAt: Number(u.last_harvest_at) || now,
-          totalDepositedUsd,
-          totalWithdrawnUsd: Number(u.total_withdrawn_usd) || 0,
-          totalReinvestedUsd: Number(u.total_reinvested_usd) || 0,
-          referralCode: u.referral_code || id,
-          referredBy: u.referred_by || null,
-          claimedTasks: [],
-          claimedChannelBonus: power > 100 || totalDepositedUsd > 0,
-          dailyAdsWatched: {
-            date: new Date().toISOString().slice(0, 10),
-            count: 0,
-            lastWatchedAt: 0,
-          },
-          hasStartedBot: true,
-          createdAt: Number(u.created_at) || now,
-          lastSeenAt: now,
-          verifiedDepositNow,
-          withdrawalUnlocked: verifiedDepositNow >= 3.0,
-        };
-        return db.users[id];
-      }
-    } catch (_) {}
+  if (db.users[id] && db.users[id]._isHydrated) return db.users[id];
+  if (inFlightHydrations.has(id)) {
+    return inFlightHydrations.get(id);
   }
-  return getUser(id);
+
+  const p = (async () => {
+    try {
+      if (isSupabaseConfigured() && /^\d{6,12}$/.test(id)) {
+        const { data: u, error } = await supabase.from('users').select('*').eq('telegram_id', id).maybeSingle();
+        if (!error && u) {
+          const now = Date.now();
+          const existing = db.users[id] || {};
+          const power = Math.max(Number(u.power) || 0, Number(existing.power) || 0) || 100;
+          const totalDepositedUsd = Math.max(Number(u.total_deposited_usd) || 0, Number(existing.totalDepositedUsd) || 0);
+          const usdBalance = Math.max(Number(u.usd_balance) || 0, Number(existing.usdBalance) || 0);
+          const tokens = Math.max(Number(u.tokens) || 0, Number(existing.tokens) || 0);
+          const totalWithdrawnUsd = Math.max(Number(u.total_withdrawn_usd) || 0, Number(existing.totalWithdrawnUsd) || 0);
+          const totalReinvestedUsd = Math.max(Number(u.total_reinvested_usd) || 0, Number(existing.totalReinvestedUsd) || 0);
+          const verifiedDepositNow = totalDepositedUsd;
+
+          db.users[id] = {
+            ...existing,
+            telegramId: id,
+            username: u.username || existing.username || `user_${id}`,
+            fullName: u.full_name || existing.fullName || `Miner #${id.slice(-4)}`,
+            usdBalance,
+            tokens,
+            power,
+            isAgentActive: Boolean((u.is_agent_active || existing.isAgentActive) && ((u.agent_expires_at && Number(u.agent_expires_at) > now) || (existing.agentExpiresAt && Number(existing.agentExpiresAt) > now))),
+            agentStartedAt: Math.max(Number(u.agent_started_at) || 0, Number(existing.agentStartedAt) || 0),
+            agentExpiresAt: Math.max(Number(u.agent_expires_at) || 0, Number(existing.agentExpiresAt) || 0),
+            lastHarvestAt: Math.max(Number(u.last_harvest_at) || 0, Number(existing.lastHarvestAt) || 0) || now,
+            totalDepositedUsd,
+            totalWithdrawnUsd,
+            totalReinvestedUsd,
+            referralCode: u.referral_code || existing.referralCode || id,
+            referredBy: u.referred_by || existing.referredBy || null,
+            claimedTasks: existing.claimedTasks || [],
+            claimedChannelBonus: power > 100 || totalDepositedUsd > 0 || existing.claimedChannelBonus,
+            dailyAdsWatched: existing.dailyAdsWatched || {
+              date: new Date().toISOString().slice(0, 10),
+              count: 0,
+              lastWatchedAt: 0,
+            },
+            hasStartedBot: true,
+            createdAt: Number(u.created_at) || existing.createdAt || now,
+            lastSeenAt: now,
+            verifiedDepositNow,
+            withdrawalUnlocked: verifiedDepositNow >= 3.0,
+            _isHydrated: true,
+            _isPlaceholder: false,
+          };
+          return db.users[id];
+        }
+      }
+    } catch (err) {
+      console.warn(`[ensureUser] Hydration error for ${id}:`, err.message);
+    }
+    const user = getUser(id);
+    user._isHydrated = true;
+    return user;
+  })().finally(() => {
+    inFlightHydrations.delete(id);
+  });
+
+  inFlightHydrations.set(id, p);
+  return p;
 }
 
 export function getUser(telegramId) {
@@ -917,8 +1024,13 @@ export function getUser(telegramId) {
       hasStartedBot: /^\d{6,12}$/.test(id),
       createdAt: now,
       lastSeenAt: now,
+      _isPlaceholder: true,
+      _isHydrated: false,
     };
-    // Do NOT write immediately to Supabase if it's an unhydrated blank user
+    // If real telegram user, trigger background hydration immediately
+    if (isSupabaseConfigured() && /^\d{6,12}$/.test(id)) {
+      ensureUser(id).catch(() => {});
+    }
   } else {
     const user = db.users[id];
     user.lastSeenAt = now;

@@ -502,9 +502,9 @@ app.post('/api/reinvest', async (req, res) => {
 });
 
 // 7. Deposit: Generate deposit details
-app.post('/api/deposit/create', (req, res) => {
+app.post('/api/deposit/create', async (req, res) => {
   const { telegramId, networkId } = req.body;
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   const network = AILAB_MATH.DEPOSIT_NETWORKS.find(n => n.id === networkId) || AILAB_MATH.DEPOSIT_NETWORKS[0];
 
   res.json({
@@ -617,9 +617,9 @@ app.get('/api/deposit/history/:telegramId', (req, res) => {
 });
 
 // 10. Payout / Withdrawal Request
-app.post('/api/payout/request', (req, res) => {
+app.post('/api/payout/request', async (req, res) => {
   const { telegramId, networkId, address, amountUsd } = req.body;
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   const amount = parseFloat(amountUsd);
 
   if (isNaN(amount) || amount < AILAB_MATH.MIN_PAYOUT_USD) {
@@ -678,9 +678,9 @@ app.get('/api/payout/history/:telegramId', (req, res) => {
 });
 
 // 12. Tasks - Only actual external deposit money shows in Top Up task, filter out claimed tasks
-app.get('/api/tasks/:telegramId', (req, res) => {
+app.get('/api/tasks/:telegramId', async (req, res) => {
   const { telegramId } = req.params;
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   const actualDeposited = user.totalDepositedUsd || 0;
   const actualReinvested = user.totalReinvestedUsd || 0;
   const claimed = user.claimedTasks || [];
@@ -721,13 +721,13 @@ app.get('/api/tasks/:telegramId', (req, res) => {
 });
 
 // 12.1 Public Tasks list (filter out inactive or click-capped tasks)
-app.get('/api/tasks', (req, res) => {
+app.get('/api/tasks', async (req, res) => {
   const tgId = req.query.telegramId;
   const activeTasks = (db.tasks || []).filter(
     t => t.active !== false && (!t.maxClicks || t.maxClicks <= 0 || (t.clicks || 0) < t.maxClicks)
   );
   if (tgId) {
-    const user = getUser(tgId);
+    const user = await ensureUser(tgId);
     const claimed = user.claimedTasks || [];
     return res.json(activeTasks.filter(t => !claimed.includes(t.id)));
   }
@@ -761,7 +761,7 @@ app.post('/api/tasks/click', (req, res) => {
 });
 
 // 12.2 Claim Task Reward & Permanently Hide (Secured against arbitrary rewardPower injection)
-app.post('/api/tasks/claim', (req, res) => {
+app.post('/api/tasks/claim', async (req, res) => {
   const { telegramId, taskId } = req.body;
   if (!telegramId || !taskId) {
     return res.status(400).json({ error: 'Missing telegramId or taskId' });
@@ -782,7 +782,7 @@ app.post('/api/tasks/claim', (req, res) => {
   // Strictly enforce server-verified reward (ignore client rewardPower input)
   const officialReward = Number(task.rewardPower || task.reward || 0);
 
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   if (!user.claimedTasks) user.claimedTasks = [];
   if (!user.claimedTasks.includes(tid)) {
     user.claimedTasks.push(tid);
@@ -809,7 +809,7 @@ app.post('/api/tasks/claim', (req, res) => {
 });
 
 // 12.3 Watch Daily Ad & Earn Power (+25 Power each, 30 Ads = 750 Power total per day)
-app.post('/api/tasks/watch-ad', (req, res) => {
+app.post('/api/tasks/watch-ad', async (req, res) => {
   const { telegramId } = req.body;
   if (!telegramId) {
     return res.status(400).json({ success: false, error: 'telegramId is required' });
@@ -819,7 +819,7 @@ app.post('/api/tasks/watch-ad', (req, res) => {
     return res.status(403).json({ success: false, error: 'User is banned' });
   }
 
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   const adStats = getDailyAdStats(user);
 
   const MAX_DAILY = 30;
@@ -984,9 +984,9 @@ app.post('/api/tasks/promote', async (req, res) => {
 });
 
 // 13. Referrals
-app.get('/api/referrals/:telegramId', (req, res) => {
+app.get('/api/referrals/:telegramId', async (req, res) => {
   const { telegramId } = req.params;
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   if (!db.referrals) db.referrals = [];
 
   const myId = String(telegramId).trim();
@@ -1267,9 +1267,9 @@ function getFreshReferralsCount(telegramId) {
 }
 
 // 13.5a GET /api/referral-crates/:telegramId — Roadmap status & claimed crates
-app.get('/api/referral-crates/:telegramId', (req, res) => {
+app.get('/api/referral-crates/:telegramId', async (req, res) => {
   const { telegramId } = req.params;
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   if (!db.referralCrateClaims) db.referralCrateClaims = [];
   if (!db.campaignSettings) db.campaignSettings = {};
   if (!db.campaignSettings.refCratesEpoch) {
@@ -1336,13 +1336,13 @@ app.get('/api/referral-crates/:telegramId', (req, res) => {
 });
 
 // 13.5b POST /api/referral-crates/open — Unbox Crate
-app.post('/api/referral-crates/open', (req, res) => {
+app.post('/api/referral-crates/open', async (req, res) => {
   const { telegramId, tierId } = req.body;
   if (!telegramId || !tierId) {
     return res.status(400).json({ error: 'telegramId and tierId are required' });
   }
 
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   if (!db.referralCrateClaims) db.referralCrateClaims = [];
 
   const targetTier = BASE_CRATE_TIERS.find(t => t.tierId === Number(tierId));
@@ -2103,10 +2103,10 @@ app.get('/api/admin/users/:telegramId/deep', requireAdminAuth, (req, res) => {
 });
 
 // 15.3c Save Admin Notes & Custom Verification Tag on User
-app.post('/api/admin/users/:telegramId/notes', requireAdminAuth, (req, res) => {
+app.post('/api/admin/users/:telegramId/notes', requireAdminAuth, async (req, res) => {
   const { telegramId } = req.params;
   const { notes, verificationTag } = req.body;
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   if (notes !== undefined) user.adminNotes = notes;
   if (verificationTag !== undefined) user.verificationTag = verificationTag;
   saveDb(user);
@@ -2150,10 +2150,10 @@ app.delete('/api/admin/users/:telegramId', requireAdminAuth, (req, res) => {
 });
 
 // 15.7 Create / Update Test User
-app.post('/api/admin/users/create', requireAdminAuth, (req, res) => {
+app.post('/api/admin/users/create', requireAdminAuth, async (req, res) => {
   const { telegramId, username, fullName, usdBalance, power, tokens, totalDepositedUsd } = req.body;
   if (!telegramId) return res.status(400).json({ error: 'telegramId is required' });
-  const user = getUser(telegramId);
+  const user = await ensureUser(telegramId);
   if (username) user.username = username;
   if (fullName) user.fullName = fullName;
   if (!isNaN(parseFloat(usdBalance))) user.usdBalance = parseFloat(usdBalance);
@@ -2401,7 +2401,7 @@ app.post('/api/admin/payouts/action', requireAdminAuth, async (req, res) => {
     payout.processedAt = Date.now();
     payout.rejectReason = rejectReason || 'Declined by Administrator';
     // Refund USD balance to user!
-    const user = getUser(payout.telegramId);
+    const user = await ensureUser(payout.telegramId);
     user.usdBalance = Number(((user.usdBalance || 0) + payout.amountUsd).toFixed(4));
     user.totalWithdrawnUsd = Math.max(0, Number(((user.totalWithdrawnUsd || 0) - payout.amountUsd).toFixed(4)));
     saveDb(user);
