@@ -106,9 +106,8 @@ export const App: React.FC = () => {
       const data = await api.getUser();
       if (data) {
         setUsdBalance(data.usdBalance ?? 0.0);
-        // Ensure tokens never regress during active session polling
         const incomingTokens = Number(data.totalTokens ?? data.tokens ?? 0.0);
-        setTokens(prev => Math.max(prev, incomingTokens));
+        setTokens(incomingTokens);
         // Never downgrade power — keep the highest value seen
         setPower(prev => Math.max(prev, data.power ?? 100));
         const serverActive = Boolean(data.isAgentActive && data.agentExpiresAt && data.agentExpiresAt > Date.now());

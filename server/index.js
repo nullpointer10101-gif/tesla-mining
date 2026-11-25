@@ -992,22 +992,29 @@ app.get('/api/referrals/:telegramId', async (req, res) => {
   const myId = String(telegramId).trim();
   const myRefCode = String(user.referralCode || '').trim();
 
-  // Self-healing: ensure any user in db.users referred by this user is in db.referrals
+  // O(N) fast indexing to eliminate nested loop lag
+  const refsByReferrer = new Map();
+  const existingRefPairs = new Map();
+  for (const r of db.referrals) {
+    const rId = String(r.referrerId);
+    if (!refsByReferrer.has(rId)) refsByReferrer.set(rId, []);
+    refsByReferrer.get(rId).push(r);
+    existingRefPairs.set(`${rId}_${String(r.referredId)}`, r);
+  }
+
+  const usersByReferrer = new Map();
   for (const u of Object.values(db.users || {})) {
     const refBy = String(u.referredBy || '').trim();
     const uId = String(u.telegramId || '').trim();
-    if (
-      refBy &&
-      (refBy === myId || (myRefCode && refBy === myRefCode)) &&
-      uId !== myId
-    ) {
-      const isVerified = Boolean(u.claimedChannelBonus || (u.power && u.power > 100) || (u.totalDepositedUsd && u.totalDepositedUsd > 0) || u.hasStartedBot);
-      const existingRef = db.referrals.find(
-        r => String(r.referrerId) === myId && String(r.referredId) === uId
-      );
+    if (!refBy || !uId) continue;
+    if (!usersByReferrer.has(refBy)) usersByReferrer.set(refBy, []);
+    usersByReferrer.get(refBy).push(u);
 
+    if ((refBy === myId || (myRefCode && refBy === myRefCode)) && uId !== myId) {
+      const isVerified = Boolean(u.claimedChannelBonus || (u.power && u.power > 100) || (u.totalDepositedUsd && u.totalDepositedUsd > 0) || u.hasStartedBot);
+      const existingRef = existingRefPairs.get(`${myId}_${uId}`);
       if (!existingRef) {
-        db.referrals.push({
+        const newRef = {
           id: `ref_${uId}`,
           referrerId: myId,
           referredId: uId,
@@ -1017,11 +1024,13 @@ app.get('/api/referrals/:telegramId', async (req, res) => {
           commissionEarnedUsd: 0.0,
           verified: isVerified,
           joinedAt: u.createdAt || Date.now(),
-        });
+        };
+        db.referrals.push(newRef);
+        if (!refsByReferrer.has(myId)) refsByReferrer.set(myId, []);
+        refsByReferrer.get(myId).push(newRef);
+        existingRefPairs.set(`${myId}_${uId}`, newRef);
       } else {
-        if (!existingRef.verified && isVerified) {
-          existingRef.verified = true;
-        }
+        if (!existingRef.verified && isVerified) existingRef.verified = true;
         if (!existingRef.name || existingRef.name.startsWith('Miner #')) {
           existingRef.name = u.fullName || u.username || existingRef.name;
         }
@@ -1032,22 +1041,20 @@ app.get('/api/referrals/:telegramId', async (req, res) => {
   // Level 1: direct referrals
   const l1ReferredIds = new Set();
   const level1 = [];
-
-  for (const r of (db.referrals || [])) {
-    if (String(r.referrerId) === myId && String(r.referredId) !== myId) {
-      l1ReferredIds.add(String(r.referredId));
-      const u = db.users[String(r.referredId)];
+  for (const r of (refsByReferrer.get(myId) || [])) {
+    const refId = String(r.referredId);
+    if (refId !== myId && !l1ReferredIds.has(refId)) {
+      l1ReferredIds.add(refId);
+      const u = db.users[refId];
       const isVerified = Boolean(r.verified || (u && (u.claimedChannelBonus || u.power > 100 || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot)));
       const isPaid = Boolean(u && (u.totalDepositedUsd || 0) > 0);
-      const depositUsd = u ? (u.totalDepositedUsd || 0) : 0;
-      
       level1.push({
         ...r,
         level: 1,
-        name: (u && (u.fullName || u.username)) || r.name || `Miner #${String(r.referredId).slice(-4)}`,
+        name: (u && (u.fullName || u.username)) || r.name || `Miner #${refId.slice(-4)}`,
         verified: isVerified,
         isPaid,
-        depositUsd,
+        depositUsd: u ? (u.totalDepositedUsd || 0) : 0,
         power: u ? (u.power || 100) : 100,
         commissionEarnedTokens: r.commissionEarnedTokens ?? Math.floor((r.commissionEarnedUsd || 0) * 10000),
       });
@@ -1058,29 +1065,27 @@ app.get('/api/referrals/:telegramId', async (req, res) => {
   const l2ReferredIds = new Set();
   const level2 = [];
   for (const l1Id of l1ReferredIds) {
-    for (const r of (db.referrals || [])) {
-      if (String(r.referrerId) === l1Id && !l1ReferredIds.has(String(r.referredId)) && String(r.referredId) !== myId) {
-        l2ReferredIds.add(String(r.referredId));
-        const u = db.users[String(r.referredId)];
+    for (const r of (refsByReferrer.get(l1Id) || [])) {
+      const refId = String(r.referredId);
+      if (!l1ReferredIds.has(refId) && !l2ReferredIds.has(refId) && refId !== myId) {
+        l2ReferredIds.add(refId);
+        const u = db.users[refId];
         const isVerified = Boolean(r.verified || (u && (u.claimedChannelBonus || u.power > 100 || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot)));
-        const isPaid = Boolean(u && (u.totalDepositedUsd || 0) > 0);
         level2.push({
           ...r,
           level: 2,
-          name: (u && (u.fullName || u.username)) || r.name || `Miner #${String(r.referredId).slice(-4)}`,
+          name: (u && (u.fullName || u.username)) || r.name || `Miner #${refId.slice(-4)}`,
           verified: isVerified,
-          isPaid,
+          isPaid: Boolean(u && (u.totalDepositedUsd || 0) > 0),
           depositUsd: u ? (u.totalDepositedUsd || 0) : 0,
           power: u ? (u.power || 100) : 100,
           commissionEarnedTokens: r.commissionEarnedTokens ?? Math.floor((r.commissionEarnedUsd || 0) * 10000),
         });
       }
     }
-    // Also check direct links in db.users
-    for (const u of Object.values(db.users || {})) {
-      const uRef = String(u.referredBy || '');
+    for (const u of (usersByReferrer.get(l1Id) || [])) {
       const uId = String(u.telegramId || '');
-      if (uRef === l1Id && !l1ReferredIds.has(uId) && uId !== myId && !l2ReferredIds.has(uId)) {
+      if (!l1ReferredIds.has(uId) && uId !== myId && !l2ReferredIds.has(uId)) {
         l2ReferredIds.add(uId);
         const isVerified = Boolean(u.claimedChannelBonus || (u.power && u.power > 100) || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot);
         level2.push({
@@ -1101,16 +1106,19 @@ app.get('/api/referrals/:telegramId', async (req, res) => {
   }
 
   // Level 3: Users referred by Level 2 partners
+  const l3ReferredIds = new Set();
   const level3 = [];
   for (const l2Id of l2ReferredIds) {
-    for (const r of (db.referrals || [])) {
-      if (String(r.referrerId) === l2Id && !l1ReferredIds.has(String(r.referredId)) && !l2ReferredIds.has(String(r.referredId)) && String(r.referredId) !== myId) {
-        const u = db.users[String(r.referredId)];
+    for (const r of (refsByReferrer.get(l2Id) || [])) {
+      const refId = String(r.referredId);
+      if (!l1ReferredIds.has(refId) && !l2ReferredIds.has(refId) && !l3ReferredIds.has(refId) && refId !== myId) {
+        l3ReferredIds.add(refId);
+        const u = db.users[refId];
         const isVerified = Boolean(r.verified || (u && (u.claimedChannelBonus || u.power > 100 || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot)));
         level3.push({
           ...r,
           level: 3,
-          name: (u && (u.fullName || u.username)) || r.name || `Miner #${String(r.referredId).slice(-4)}`,
+          name: (u && (u.fullName || u.username)) || r.name || `Miner #${refId.slice(-4)}`,
           verified: isVerified,
           isPaid: Boolean(u && (u.totalDepositedUsd || 0) > 0),
           depositUsd: u ? (u.totalDepositedUsd || 0) : 0,

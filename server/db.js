@@ -750,7 +750,7 @@ export function saveDb(targetUser = null) {
   saveTimeout = setTimeout(async () => {
     try {
       const diskDb = { ...db, users: {}, referrals: [] };
-      fs.writeFileSync(DB_PATH, JSON.stringify(diskDb, null, 2));
+      await fs.promises.writeFile(DB_PATH, JSON.stringify(diskDb));
 
       // Async write-through to Supabase if configured
       if (isSupabaseConfigured()) {
@@ -766,11 +766,11 @@ export function saveDb(targetUser = null) {
           const chunk = validUsers.slice(i, i + 50);
           const chunkIds = chunk.map(u => String(u.telegramId));
 
-          // ANTI-WIPE SHIELD: Fetch current Supabase values to ensure NO value is regressed or wiped!
+          // ANTI-WIPE SHIELD: Fetch current Supabase values to ensure power & deposits never regress!
           let currentMap = new Map();
           try {
             const { data: existingRows } = await supabase.from('users')
-              .select('telegram_id, power, usd_balance, tokens, total_deposited_usd, total_withdrawn_usd, total_reinvested_usd')
+              .select('telegram_id, power, total_deposited_usd, total_reinvested_usd')
               .in('telegram_id', chunkIds);
             if (existingRows) {
               existingRows.forEach(r => currentMap.set(String(r.telegram_id), r));
@@ -782,26 +782,19 @@ export function saveDb(targetUser = null) {
           const rows = chunk.map(u => {
             const current = currentMap.get(String(u.telegramId));
             let safePower = Number(u.power) || 100;
-            let safeUsd = Number(u.usdBalance) || 0;
-            let safeTokens = Number(u.tokens) || 0;
+            const safeUsd = Math.max(0, Number(u.usdBalance) || 0);
+            const safeTokens = Math.max(0, Number(u.tokens) || 0);
             let safeDep = Number(u.totalDepositedUsd) || 0;
-            let safeWith = Number(u.totalWithdrawnUsd) || 0;
+            const safeWith = Math.max(0, Number(u.totalWithdrawnUsd) || 0);
             let safeReinv = Number(u.totalReinvestedUsd) || 0;
 
             if (current) {
               safePower = Math.max(safePower, Number(current.power) || 0);
-              safeUsd = Math.max(safeUsd, Number(current.usd_balance) || 0);
-              safeTokens = Math.max(safeTokens, Number(current.tokens) || 0);
               safeDep = Math.max(safeDep, Number(current.total_deposited_usd) || 0);
-              safeWith = Math.max(safeWith, Number(current.total_withdrawn_usd) || 0);
               safeReinv = Math.max(safeReinv, Number(current.total_reinvested_usd) || 0);
 
-              // Heal in-memory object so local cache reflects the preserved maximum
               u.power = safePower;
-              u.usdBalance = safeUsd;
-              u.tokens = safeTokens;
               u.totalDepositedUsd = safeDep;
-              u.totalWithdrawnUsd = safeWith;
               u.totalReinvestedUsd = safeReinv;
             }
 
@@ -832,7 +825,7 @@ export function saveDb(targetUser = null) {
     } catch (e) {
       console.error('Failed to save DB:', e.message);
     }
-  }, 100);
+  }, 400);
 }
 
 export function getEffectiveMath() {
@@ -866,30 +859,24 @@ export async function syncUserImmediatelyToSupabase(user) {
   try {
     const tgId = String(user.telegramId);
     let safePower = Number(user.power) || 100;
-    let safeUsd = Number(user.usdBalance) || 0;
-    let safeTokens = Number(user.tokens) || 0;
+    const safeUsd = Math.max(0, Number(user.usdBalance) || 0);
+    const safeTokens = Math.max(0, Number(user.tokens) || 0);
     let safeDep = Number(user.totalDepositedUsd) || 0;
-    let safeWith = Number(user.totalWithdrawnUsd) || 0;
+    const safeWith = Math.max(0, Number(user.totalWithdrawnUsd) || 0);
     let safeReinv = Number(user.totalReinvestedUsd) || 0;
 
     try {
       const { data: existing } = await supabase.from('users')
-        .select('power, usd_balance, tokens, total_deposited_usd, total_withdrawn_usd, total_reinvested_usd')
+        .select('power, total_deposited_usd, total_reinvested_usd')
         .eq('telegram_id', tgId)
         .maybeSingle();
       if (existing) {
         safePower = Math.max(safePower, Number(existing.power) || 0);
-        safeUsd = Math.max(safeUsd, Number(existing.usd_balance) || 0);
-        safeTokens = Math.max(safeTokens, Number(existing.tokens) || 0);
         safeDep = Math.max(safeDep, Number(existing.total_deposited_usd) || 0);
-        safeWith = Math.max(safeWith, Number(existing.total_withdrawn_usd) || 0);
         safeReinv = Math.max(safeReinv, Number(existing.total_reinvested_usd) || 0);
 
         user.power = safePower;
-        user.usdBalance = safeUsd;
-        user.tokens = safeTokens;
         user.totalDepositedUsd = safeDep;
-        user.totalWithdrawnUsd = safeWith;
         user.totalReinvestedUsd = safeReinv;
       }
     } catch (_) {}
@@ -930,9 +917,13 @@ export async function ensureUser(telegramId) {
   }
 
   const p = (async () => {
+    let supabaseCheckSucceeded = false;
     try {
       if (isSupabaseConfigured() && /^\d{6,12}$/.test(id)) {
         const { data: u, error } = await supabase.from('users').select('*').eq('telegram_id', id).maybeSingle();
+        if (!error) {
+          supabaseCheckSucceeded = true;
+        }
         if (!error && u) {
           const now = Date.now();
           const existing = db.users[id] || {};
@@ -978,12 +969,17 @@ export async function ensureUser(telegramId) {
           };
           return db.users[id];
         }
+      } else {
+        supabaseCheckSucceeded = true;
       }
     } catch (err) {
       console.warn(`[ensureUser] Hydration error for ${id}:`, err.message);
     }
     const user = getUser(id);
-    user._isHydrated = true;
+    if (supabaseCheckSucceeded) {
+      user._isHydrated = true;
+      user._isPlaceholder = false;
+    }
     return user;
   })().finally(() => {
     inFlightHydrations.delete(id);
