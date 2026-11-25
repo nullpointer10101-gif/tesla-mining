@@ -984,6 +984,8 @@ app.post('/api/tasks/promote', async (req, res) => {
 });
 
 // 13. Referrals
+const referralTreeCache = new Map();
+
 app.get('/api/referrals/:telegramId', async (req, res) => {
   const { telegramId } = req.params;
   const user = await ensureUser(telegramId);
@@ -991,69 +993,154 @@ app.get('/api/referrals/:telegramId', async (req, res) => {
 
   const myId = String(telegramId).trim();
   const myRefCode = String(user.referralCode || '').trim();
+  const cleanId = String(user.telegramId || telegramId || '').replace(/^ref_/, '');
 
-  // O(N) fast indexing to eliminate nested loop lag
-  const refsByReferrer = new Map();
-  const existingRefPairs = new Map();
-  for (const r of db.referrals) {
-    const rId = String(r.referrerId);
-    if (!refsByReferrer.has(rId)) refsByReferrer.set(rId, []);
-    refsByReferrer.get(rId).push(r);
-    existingRefPairs.set(`${rId}_${String(r.referredId)}`, r);
+  // Return 20s cached referral tree for ultra-fast repeated tab switches
+  const cachedEntry = referralTreeCache.get(myId);
+  if (cachedEntry && (Date.now() - cachedEntry.ts) < 20000) {
+    return res.json(cachedEntry.data);
   }
 
-  const usersByReferrer = new Map();
-  for (const u of Object.values(db.users || {})) {
-    const refBy = String(u.referredBy || '').trim();
-    const uId = String(u.telegramId || '').trim();
-    if (!refBy || !uId) continue;
-    if (!usersByReferrer.has(refBy)) usersByReferrer.set(refBy, []);
-    usersByReferrer.get(refBy).push(u);
+  // Helper to map a Supabase/in-memory user row into a referral item
+  const mapRow = (u, lvl, referrerId, existingCommMap) => {
+    const uId = String(u.telegram_id || u.telegramId || '');
+    const uPower = Number(u.power) || 100;
+    const uDep = Number(u.total_deposited_usd ?? u.totalDepositedUsd) || 0;
+    const isVerified = Boolean(u.claimedChannelBonus || uPower > 100 || uDep > 0 || u.hasStartedBot || u.is_agent_active || u.isAgentActive);
+    const commTokens = existingCommMap.get(`${referrerId}_${uId}`) ?? 0;
+    return {
+      id: `ref_l${lvl}_${uId}`,
+      referrerId,
+      referredId: uId,
+      name: u.full_name || u.fullName || u.username || `Miner #${uId.slice(-4)}`,
+      level: lvl,
+      verified: isVerified,
+      isPaid: uDep > 0,
+      depositUsd: uDep,
+      power: uPower,
+      commissionEarnedTokens: commTokens,
+      joinedAt: Number(u.created_at || u.createdAt) || Date.now(),
+    };
+  };
 
-    if ((refBy === myId || (myRefCode && refBy === myRefCode)) && uId !== myId) {
-      const isVerified = Boolean(u.claimedChannelBonus || (u.power && u.power > 100) || (u.totalDepositedUsd && u.totalDepositedUsd > 0) || u.hasStartedBot);
-      const existingRef = existingRefPairs.get(`${myId}_${uId}`);
-      if (!existingRef) {
-        const newRef = {
-          id: `ref_${uId}`,
-          referrerId: myId,
-          referredId: uId,
-          name: u.fullName || u.username || `Miner #${uId.slice(-4)}`,
-          level: 1,
-          commissionEarnedTokens: 0,
-          commissionEarnedUsd: 0.0,
-          verified: isVerified,
-          joinedAt: u.createdAt || Date.now(),
-        };
-        db.referrals.push(newRef);
-        if (!refsByReferrer.has(myId)) refsByReferrer.set(myId, []);
-        refsByReferrer.get(myId).push(newRef);
-        existingRefPairs.set(`${myId}_${uId}`, newRef);
-      } else {
-        if (!existingRef.verified && isVerified) existingRef.verified = true;
-        if (!existingRef.name || existingRef.name.startsWith('Miner #')) {
-          existingRef.name = u.fullName || u.username || existingRef.name;
+  // Index existing commission records from db.referrals
+  const existingCommMap = new Map();
+  const memRefsByReferrer = new Map();
+  for (const r of db.referrals) {
+    const rId = String(r.referrerId);
+    const refId = String(r.referredId);
+    if (!memRefsByReferrer.has(rId)) memRefsByReferrer.set(rId, []);
+    memRefsByReferrer.get(rId).push(r);
+    const comm = r.commissionEarnedTokens ?? Math.floor((r.commissionEarnedUsd || 0) * 10000);
+    if (comm > 0) existingCommMap.set(`${rId}_${refId}`, comm);
+  }
+
+  const l1Map = new Map();
+  const l2Map = new Map();
+  const l3Map = new Map();
+
+  // 1. Fetch ALL Level 1 referrals directly from Supabase (bypassing RAM cache limit)
+  if (isSupabaseConfigured()) {
+    try {
+      const filterStr = (myRefCode && myRefCode !== myId)
+        ? `referred_by.eq.${myId},referred_by.eq.${myRefCode}`
+        : `referred_by.eq.${myId}`;
+      let from = 0;
+      const pageSize = 1000;
+      while (true) {
+        const { data: l1Rows, error } = await supabase
+          .from('users')
+          .select('telegram_id, username, full_name, power, total_deposited_usd, is_agent_active, agent_started_at, last_harvest_at, created_at, referred_by')
+          .or(filterStr)
+          .range(from, from + pageSize - 1);
+        if (error || !l1Rows || l1Rows.length === 0) break;
+        for (const r of l1Rows) {
+          const uId = String(r.telegram_id);
+          if (uId && uId !== myId && !l1Map.has(uId)) {
+            l1Map.set(uId, mapRow(r, 1, myId, existingCommMap));
+          }
+        }
+        if (l1Rows.length < pageSize) break;
+        from += pageSize;
+      }
+
+      // 2. Fetch Level 2 referrals in parallel chunks of 100 L1 IDs
+      const l1Ids = Array.from(l1Map.keys());
+      if (l1Ids.length > 0) {
+        const l2Chunks = [];
+        for (let i = 0; i < l1Ids.length; i += 100) {
+          l2Chunks.push(l1Ids.slice(i, i + 100));
+        }
+        const l2Results = await Promise.all(
+          l2Chunks.map(chunk =>
+            supabase
+              .from('users')
+              .select('telegram_id, username, full_name, power, total_deposited_usd, is_agent_active, created_at, referred_by')
+              .in('referred_by', chunk)
+              .limit(1000)
+          )
+        );
+        for (const { data: l2Rows } of l2Results) {
+          if (!Array.isArray(l2Rows)) continue;
+          for (const r of l2Rows) {
+            const uId = String(r.telegram_id);
+            if (uId && uId !== myId && !l1Map.has(uId) && !l2Map.has(uId)) {
+              l2Map.set(uId, mapRow(r, 2, String(r.referred_by), existingCommMap));
+            }
+          }
         }
       }
+
+      // 3. Fetch Level 3 referrals in parallel chunks (up to first 500 L2 IDs for speed)
+      const l2Ids = Array.from(l2Map.keys()).slice(0, 500);
+      if (l2Ids.length > 0) {
+        const l3Chunks = [];
+        for (let i = 0; i < l2Ids.length; i += 100) {
+          l3Chunks.push(l2Ids.slice(i, i + 100));
+        }
+        const l3Results = await Promise.all(
+          l3Chunks.map(chunk =>
+            supabase
+              .from('users')
+              .select('telegram_id, username, full_name, power, total_deposited_usd, is_agent_active, created_at, referred_by')
+              .in('referred_by', chunk)
+              .limit(1000)
+          )
+        );
+        for (const { data: l3Rows } of l3Results) {
+          if (!Array.isArray(l3Rows)) continue;
+          for (const r of l3Rows) {
+            const uId = String(r.telegram_id);
+            if (uId && uId !== myId && !l1Map.has(uId) && !l2Map.has(uId) && !l3Map.has(uId)) {
+              l3Map.set(uId, mapRow(r, 3, String(r.referred_by), existingCommMap));
+            }
+          }
+        }
+      }
+    } catch (sbErr) {
+      console.warn('[Referrals Supabase Query Warning]:', sbErr.message);
     }
   }
 
-  // Level 1: direct referrals
-  const l1ReferredIds = new Set();
-  const level1 = [];
-  for (const r of (refsByReferrer.get(myId) || [])) {
+  // Merge any in-memory db.users or db.referrals not yet synced to Supabase
+  for (const u of Object.values(db.users || {})) {
+    const refBy = String(u.referredBy || '').trim();
+    const uId = String(u.telegramId || '').trim();
+    if (!refBy || !uId || uId === myId) continue;
+    if ((refBy === myId || (myRefCode && refBy === myRefCode)) && !l1Map.has(uId)) {
+      l1Map.set(uId, mapRow(u, 1, myId, existingCommMap));
+    }
+  }
+  for (const r of (memRefsByReferrer.get(myId) || [])) {
     const refId = String(r.referredId);
-    if (refId !== myId && !l1ReferredIds.has(refId)) {
-      l1ReferredIds.add(refId);
+    if (refId !== myId && !l1Map.has(refId)) {
       const u = db.users[refId];
-      const isVerified = Boolean(r.verified || (u && (u.claimedChannelBonus || u.power > 100 || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot)));
-      const isPaid = Boolean(u && (u.totalDepositedUsd || 0) > 0);
-      level1.push({
+      l1Map.set(refId, {
         ...r,
         level: 1,
         name: (u && (u.fullName || u.username)) || r.name || `Miner #${refId.slice(-4)}`,
-        verified: isVerified,
-        isPaid,
+        verified: Boolean(r.verified || (u && (u.claimedChannelBonus || u.power > 100 || (u.totalDepositedUsd || 0) > 0))),
+        isPaid: Boolean(u && (u.totalDepositedUsd || 0) > 0),
         depositUsd: u ? (u.totalDepositedUsd || 0) : 0,
         power: u ? (u.power || 100) : 100,
         commissionEarnedTokens: r.commissionEarnedTokens ?? Math.floor((r.commissionEarnedUsd || 0) * 10000),
@@ -1061,81 +1148,17 @@ app.get('/api/referrals/:telegramId', async (req, res) => {
     }
   }
 
-  // Level 2: Users referred by Level 1 partners
-  const l2ReferredIds = new Set();
-  const level2 = [];
-  for (const l1Id of l1ReferredIds) {
-    for (const r of (refsByReferrer.get(l1Id) || [])) {
-      const refId = String(r.referredId);
-      if (!l1ReferredIds.has(refId) && !l2ReferredIds.has(refId) && refId !== myId) {
-        l2ReferredIds.add(refId);
-        const u = db.users[refId];
-        const isVerified = Boolean(r.verified || (u && (u.claimedChannelBonus || u.power > 100 || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot)));
-        level2.push({
-          ...r,
-          level: 2,
-          name: (u && (u.fullName || u.username)) || r.name || `Miner #${refId.slice(-4)}`,
-          verified: isVerified,
-          isPaid: Boolean(u && (u.totalDepositedUsd || 0) > 0),
-          depositUsd: u ? (u.totalDepositedUsd || 0) : 0,
-          power: u ? (u.power || 100) : 100,
-          commissionEarnedTokens: r.commissionEarnedTokens ?? Math.floor((r.commissionEarnedUsd || 0) * 10000),
-        });
-      }
-    }
-    for (const u of (usersByReferrer.get(l1Id) || [])) {
-      const uId = String(u.telegramId || '');
-      if (!l1ReferredIds.has(uId) && uId !== myId && !l2ReferredIds.has(uId)) {
-        l2ReferredIds.add(uId);
-        const isVerified = Boolean(u.claimedChannelBonus || (u.power && u.power > 100) || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot);
-        level2.push({
-          id: `ref_l2_${uId}`,
-          referrerId: l1Id,
-          referredId: uId,
-          name: u.fullName || u.username || `Miner #${uId.slice(-4)}`,
-          level: 2,
-          verified: isVerified,
-          isPaid: (u.totalDepositedUsd || 0) > 0,
-          depositUsd: u.totalDepositedUsd || 0,
-          power: u.power || 100,
-          commissionEarnedTokens: 0,
-          joinedAt: u.createdAt || Date.now(),
-        });
-      }
-    }
-  }
-
-  // Level 3: Users referred by Level 2 partners
-  const l3ReferredIds = new Set();
-  const level3 = [];
-  for (const l2Id of l2ReferredIds) {
-    for (const r of (refsByReferrer.get(l2Id) || [])) {
-      const refId = String(r.referredId);
-      if (!l1ReferredIds.has(refId) && !l2ReferredIds.has(refId) && !l3ReferredIds.has(refId) && refId !== myId) {
-        l3ReferredIds.add(refId);
-        const u = db.users[refId];
-        const isVerified = Boolean(r.verified || (u && (u.claimedChannelBonus || u.power > 100 || (u.totalDepositedUsd || 0) > 0 || u.hasStartedBot)));
-        level3.push({
-          ...r,
-          level: 3,
-          name: (u && (u.fullName || u.username)) || r.name || `Miner #${refId.slice(-4)}`,
-          verified: isVerified,
-          isPaid: Boolean(u && (u.totalDepositedUsd || 0) > 0),
-          depositUsd: u ? (u.totalDepositedUsd || 0) : 0,
-          power: u ? (u.power || 100) : 100,
-          commissionEarnedTokens: r.commissionEarnedTokens ?? Math.floor((r.commissionEarnedUsd || 0) * 10000),
-        });
-      }
-    }
-  }
-
+  const level1 = Array.from(l1Map.values());
+  const level2 = Array.from(l2Map.values());
+  const level3 = Array.from(l3Map.values());
   const allRefs = [...level1, ...level2, ...level3];
   const totalCommissionTokens = allRefs.reduce((acc, r) => acc + (r.commissionEarnedTokens || 0), 0);
   const totalCommissionUsd = totalCommissionTokens * AILAB_MATH.USD_PER_TOKEN;
 
-  const cleanId = String(user.telegramId || telegramId || '').replace(/^ref_/, '');
-  const qualifiedDirectCount = getQualifiedDirectReferralsCount(telegramId, user);
-  res.json({
+  // Qualified direct referrals count from full L1 list
+  const qualifiedDirectCount = level1.filter(r => r.verified).length;
+
+  const responsePayload = {
     referralLink: `https://t.me/teslaFarmbot?start=${cleanId}`,
     totalReferrals: allRefs.length,
     directReferrals: level1.length,
@@ -1149,7 +1172,10 @@ app.get('/api/referrals/:telegramId', async (req, res) => {
       2: level2,
       3: level3,
     },
-  });
+  };
+
+  referralTreeCache.set(myId, { ts: Date.now(), data: responsePayload });
+  res.json(responsePayload);
 });
 
 // ============================================================================
