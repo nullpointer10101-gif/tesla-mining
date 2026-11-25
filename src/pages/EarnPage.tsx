@@ -22,28 +22,39 @@ export const EarnPage: React.FC = () => {
     totalCommissionTokens: number;
     totalCommissionUsd: number;
     levels: { 1: any[]; 2: any[]; 3: any[] };
-  }>({
-    referralLink: `https://t.me/teslaFarmbot?start=${getActiveTelegramId()}`,
-    totalReferrals: 0,
-    directReferrals: 0,
-    verifiedReferrals: 0,
-    paidReferrals: 0,
-    totalCommissionTokens: 0,
-    totalCommissionUsd: 0,
-    levels: {
-      1: [],
-      2: [],
-      3: [],
-    },
+  }>(() => {
+    const uid = getActiveTelegramId();
+    try {
+      const cached = localStorage.getItem(`tesla_cache_referrals_${uid}`);
+      if (cached) return JSON.parse(cached);
+    } catch (_) {}
+    return {
+      referralLink: `https://t.me/teslaFarmbot?start=${uid}`,
+      totalReferrals: 0,
+      directReferrals: 0,
+      verifiedReferrals: 0,
+      paidReferrals: 0,
+      totalCommissionTokens: 0,
+      totalCommissionUsd: 0,
+      levels: {
+        1: [],
+        2: [],
+        3: [],
+      },
+    };
   });
 
   useEffect(() => {
-    api.getReferrals().then((data) => {
+    const uid = getActiveTelegramId();
+    api.getReferrals(uid).then((data) => {
       if (data) {
         if (data.referralLink && data.referralLink.includes('startapp=')) {
           data.referralLink = data.referralLink.replace('startapp=', 'start=');
         }
         setReferralData(data);
+        try {
+          localStorage.setItem(`tesla_cache_referrals_${uid}`, JSON.stringify(data));
+        } catch (_) {}
       }
     }).catch(() => {});
   }, []);

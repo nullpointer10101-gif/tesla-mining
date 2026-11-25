@@ -46,8 +46,17 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   // Dynamic price calculation: 500 members = 0.7 GRAM (0.0014 GRAM per member)
   const currentPriceGram = Number(((Math.max(BASE_MIN_MEMBERS, promoteMembers || BASE_MIN_MEMBERS) / BASE_MIN_MEMBERS) * BASE_MIN_GRAM).toFixed(2));
 
-  // Dynamic tasks loaded from backend
-  const [dynamicTasks, setDynamicTasks] = useState<any[]>([]);
+  // Dynamic tasks loaded from backend (initialized from local cache for 0ms render)
+  const [dynamicTasks, setDynamicTasks] = useState<any[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const uid = getActiveTelegramId();
+        const cached = localStorage.getItem(`tesla_cache_tasks_${uid}`);
+        if (cached) return JSON.parse(cached);
+      } catch (_) {}
+    }
+    return [];
+  });
   // Set of permanently claimed task IDs (persisted locally and synced with backend)
   const [claimedTaskIds, setClaimedTaskIds] = useState<Set<string>>(() => {
     if (typeof window !== 'undefined') {
@@ -63,14 +72,18 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
   const loadTasksFromBackend = async () => {
     try {
-      const data = await api.getTasks();
+      const uid = getActiveTelegramId();
+      const data = await api.getTasks(uid);
       if (Array.isArray(data)) {
-        const uid = getActiveTelegramId();
         const savedClaimed = typeof window !== 'undefined'
           ? (localStorage.getItem(`tesla_claimed_tasks_${uid}`) || localStorage.getItem('tesla_claimed_tasks'))
           : null;
         const localSet = savedClaimed ? new Set(JSON.parse(savedClaimed)) : new Set();
-        setDynamicTasks(data.filter((t: any) => !localSet.has(t.id)));
+        const filtered = data.filter((t: any) => !localSet.has(t.id));
+        setDynamicTasks(filtered);
+        try {
+          localStorage.setItem(`tesla_cache_tasks_${uid}`, JSON.stringify(filtered));
+        } catch (_) {}
       }
     } catch (e) {
       console.warn('Backend tasks load error:', e);
