@@ -113,7 +113,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   };
 
   // Account Verification States
-  const [isWithdrawUnlocked, setIsWithdrawUnlocked] = useState(false);
+  const [isWithdrawUnlocked, setIsWithdrawUnlocked] = useState<boolean>(totalDepositedUsd >= 3.0);
   const [userTotalDeposited, setUserTotalDeposited] = useState<number>(totalDepositedUsd);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
   const [isAdChecking, setIsAdChecking] = useState(false);
