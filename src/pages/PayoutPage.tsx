@@ -759,10 +759,16 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
       {/* Official Payouts Proof Channel Banner (Payout tab only) */}
       {activeMode === 'payout' && (
-        <a
-          href="https://t.me/TeslaMiningPayouts"
-          target="_blank"
-          rel="noopener noreferrer"
+        <div
+          onClick={() => {
+            if ((window as any).Telegram?.WebApp?.openTelegramLink) {
+              (window as any).Telegram.WebApp.openTelegramLink('https://t.me/TeslaMiningPayouts');
+            } else if ((window as any).Telegram?.WebApp?.openLink) {
+              (window as any).Telegram.WebApp.openLink('https://t.me/TeslaMiningPayouts', { try_instant_view: false });
+            } else {
+              window.open('https://t.me/TeslaMiningPayouts', '_blank', 'noopener,noreferrer');
+            }
+          }}
           className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 px-3 xs:px-3.5 py-2 xs:py-2.5 rounded-2xl bg-gradient-to-r from-emerald-950/70 via-emerald-900/40 to-cyan-950/70 border border-emerald-500/40 flex items-center justify-between shadow-[0_4px_15px_rgba(16,185,129,0.15)] active:scale-[0.98] transition-all cursor-pointer group"
         >
           <div className="flex items-center gap-2 xs:gap-2.5">
@@ -779,7 +785,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
             </div>
           </div>
           <ChevronRight className="w-4 h-4 text-emerald-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-        </a>
+        </div>
       )}
 
       {/* 4. Crypto Options List (Single Cohesive Card 1:1 with Screenshot) */}
