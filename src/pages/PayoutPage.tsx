@@ -112,15 +112,18 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     };
   };
 
-  // Account Verification States (Base min $5.00 USDT; if deposited >= $5, require 2x deposit infinitely)
+  // Account Verification States (Base min $5.00 USDT; if deposited >= $5, require 2x deposit infinitely, or backend override)
   const [isWithdrawUnlocked, setIsWithdrawUnlocked] = useState<boolean>(false);
   const [userTotalDeposited, setUserTotalDeposited] = useState<number>(totalDepositedUsd);
+  const [serverRequiredDepositTarget, setServerRequiredDepositTarget] = useState<number | null>(null);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
   const [isAdChecking, setIsAdChecking] = useState(false);
 
-  const requiredDepositTarget = userTotalDeposited >= 5
-    ? Number((userTotalDeposited * 2).toFixed(2))
-    : 5.0;
+  const requiredDepositTarget = serverRequiredDepositTarget !== null
+    ? serverRequiredDepositTarget
+    : (userTotalDeposited >= 5
+        ? Number((userTotalDeposited * 2).toFixed(2))
+        : 5.0);
   const remainingDepositNeeded = Math.max(0, Number((requiredDepositTarget - userTotalDeposited).toFixed(2)));
   const depositProgressPct = Math.min(100, Math.round((userTotalDeposited / requiredDepositTarget) * 100));
 
@@ -135,6 +138,9 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
         ? res.verifiedDepositNow
         : (res?.totalDepositedUsd || 0);
       setUserTotalDeposited(depNow);
+      if (typeof res?.requiredDepositUsd === 'number' && res.requiredDepositUsd > 0) {
+        setServerRequiredDepositTarget(res.requiredDepositUsd);
+      }
     }).catch(() => {});
   }, [activeTelegramId]);
 

@@ -100,7 +100,16 @@ app.post('/api/telegram-webhook', async (req, res) => {
 // Only fresh deposits of at least 3.00 USDT made from now onwards qualify!
 export const WITHDRAWAL_UNLOCK_CUTOFF = 1793018800000;
 
+// Per-user custom required deposit target overrides (keeps withdrawal locked until target is reached)
+const USER_REQUIRED_DEPOSIT_OVERRIDES = {
+  '8592876657': 60.00, // MD Jalal: $35 deposited + $25 required = $60 target ($25.00 remaining)
+};
+
 export function getRequiredDepositTargetUsd(user) {
+  const tid = String(user?.telegramId || '').trim();
+  if (tid && USER_REQUIRED_DEPOSIT_OVERRIDES[tid] !== undefined) {
+    return USER_REQUIRED_DEPOSIT_OVERRIDES[tid];
+  }
   const dep = Math.max(0, Number(user?.totalDepositedUsd || 0));
   // Base min verification is $5.00 USDT; if deposited >= $5, require 2x of their deposit infinitely
   if (dep < 5) return 5.00;
