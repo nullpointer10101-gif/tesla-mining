@@ -535,12 +535,12 @@ export async function getBroadcastTargetIds(targetAudience = 'ALL', testChatId =
         }
 
         const allIds = [];
-        const concurrency = 8;
+        const concurrency = 10;
         for (let i = 0; i < pages.length; i += concurrency) {
           const batch = pages.slice(i, i + concurrency);
           const results = await Promise.all(
             batch.map(p => {
-              let q = supabase.from('users').select('telegram_id');
+              let q = supabase.from('users').select('telegram_id').order('telegram_id', { ascending: true });
               if (targetAudience === 'ACTIVE_MINERS') q = q.eq('is_agent_active', true);
               else if (targetAudience === 'PAID_DEPOSITORS' || targetAudience === 'DEPOSITORS' || targetAudience === 'DEPOSITORS_ONLY') q = q.gt('total_deposited_usd', 0);
               else if (targetAudience === 'NON_DEPOSITORS') q = q.or('total_deposited_usd.eq.0,total_deposited_usd.is.null');
@@ -553,7 +553,7 @@ export async function getBroadcastTargetIds(targetAudience = 'ALL', testChatId =
             if (res.data) {
               for (const row of res.data) {
                 const tid = String(row.telegram_id || '');
-                if (/^\d{6,12}$/.test(tid)) {
+                if (/^\d{5,15}$/.test(tid)) {
                   allIds.push(tid);
                 }
               }
@@ -561,7 +561,18 @@ export async function getBroadcastTargetIds(targetAudience = 'ALL', testChatId =
           }
         }
 
-        console.log(`[Broadcast Audience Engine] Successfully fetched ${allIds.length} target IDs from Supabase.`);
+        // Also include any recently joined in-memory users not yet paginated from Supabase
+        if (targetAudience === 'ALL' || targetAudience === 'UNBLOCKED') {
+          for (const u of Object.values(db.users || {})) {
+            const tid = String(u.telegramId || '');
+            if (/^\d{5,15}$/.test(tid)) {
+              if (targetAudience === 'UNBLOCKED' && u.botBlocked) continue;
+              allIds.push(tid);
+            }
+          }
+        }
+
+        console.log(`[Broadcast Audience Engine] Successfully fetched ${allIds.length} target IDs (Supabase + Live DB).`);
         if (allIds.length > 0) {
           return Array.from(new Set(allIds));
         }
@@ -779,9 +790,9 @@ export async function broadcastTelegramMessage(payload) {
     } catch (_) {}
   }
 
-  const limiter = new BroadcastRateLimiter(28); // Maximum safe Telegram API throughput
+  const limiter = new BroadcastRateLimiter(30); // Maximum safe Telegram API throughput (30 msgs/sec)
   let currentIndex = 0;
-  const CONCURRENT_WORKERS = 12;
+  const CONCURRENT_WORKERS = 24;
   let lastProgressUpdate = Date.now();
 
   async function worker() {
@@ -793,10 +804,24 @@ export async function broadcastTelegramMessage(payload) {
 
       const chatId = targetIds[idx];
 
-      await limiter.acquire();
-      if (signal?.aborted) break;
+      let res = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await limiter.acquire();
+        if (signal?.aborted) break;
 
-      const res = await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup);
+        res = await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup);
+        if (res && res.ok) break;
+
+        if (res?.error_code === 429) {
+          const wait = Number(res?.parameters?.retry_after) || 2;
+          console.warn(`[Broadcast] 429 rate limit for ${chatId}, pausing ${wait}s (retry ${attempt + 1}/2)...`);
+          limiter.pause(wait);
+          await new Promise(r => setTimeout(r, wait * 1000));
+          continue;
+        }
+        break;
+      }
+      if (signal?.aborted) break;
 
       if (res && res.ok) {
         sent++;
