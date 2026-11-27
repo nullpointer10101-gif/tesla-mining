@@ -1222,19 +1222,24 @@ app.get('/api/referrals/:telegramId', async (req, res) => {
 });
 
 // ============================================================================
-// 13.5 DOPAMINE REFERRAL CRATE CAMPAIGN (1 REF = 1 BOX, UP TO 15K POWER & USDT)
+// 13.5 DOPAMINE REFERRAL CRATE CAMPAIGN (1 REF = 1 BOX, MODEST POWER REWARDS)
 // ============================================================================
 
-// Base Crate Tiers Configuration (Front-loaded early rewards, single prize per unboxing)
+// Fixed campaign epoch so Render restarts/redeploys never reset user referral progress
+const REF_CRATES_CAMPAIGN_EPOCH = 1795770000000;
+
+// Base Crate Tiers Configuration (Modest, progressive Power-only rewards matching UI 1:1)
 const BASE_CRATE_TIERS = [
   {
     tierId: 1,
     tierName: 'Starter Core',
     requiredReferrals: 1,
-    badge: '1 NEW INVITE',
+    badge: '1 INVITE',
     icon: '📦',
-    guaranteedDrop: '1k - 5k Power',
-    teaserDrop: '🔥 1k-5k Power Hook!',
+    guaranteedDrop: '100 - 500 Power',
+    minPower: 100,
+    maxPower: 500,
+    teaserDrop: '⚡ 100 - 500 Power',
     rarityLabel: 'STARTER',
     accentColor: '#06b6d4',
     borderColor: 'border-cyan-400',
@@ -1244,10 +1249,12 @@ const BASE_CRATE_TIERS = [
     tierId: 2,
     tierName: 'Cyber Matrix',
     requiredReferrals: 6,
-    badge: '6 NEW INVITES',
+    badge: '6 INVITES',
     icon: '⚡',
-    guaranteedDrop: '500 - 1,000 Power',
-    teaserDrop: '⚡ High Mining Power',
+    guaranteedDrop: '250 - 750 Power',
+    minPower: 250,
+    maxPower: 750,
+    teaserDrop: '⚡ 250 - 750 Power',
     rarityLabel: 'CYBER',
     accentColor: '#8b5cf6',
     borderColor: 'border-purple-400',
@@ -1257,10 +1264,12 @@ const BASE_CRATE_TIERS = [
     tierId: 3,
     tierName: 'Golden Reactor',
     requiredReferrals: 15,
-    badge: '15 NEW INVITES',
+    badge: '15 INVITES',
     icon: '🥇',
-    guaranteedDrop: '250 - 500 Power',
-    teaserDrop: '⚡ Rare Hashrate Boost',
+    guaranteedDrop: '500 - 1,250 Power',
+    minPower: 500,
+    maxPower: 1250,
+    teaserDrop: '⚡ 500 - 1,250 Power',
     rarityLabel: 'RARE',
     accentColor: '#f59e0b',
     borderColor: 'border-amber-400',
@@ -1270,10 +1279,12 @@ const BASE_CRATE_TIERS = [
     tierId: 4,
     tierName: 'Titan Overclock',
     requiredReferrals: 35,
-    badge: '35 NEW INVITES',
+    badge: '35 INVITES',
     icon: '💎',
-    guaranteedDrop: '100 - 250 Power',
-    teaserDrop: '⚡ Hashrate Booster',
+    guaranteedDrop: '750 - 2,000 Power',
+    minPower: 750,
+    maxPower: 2000,
+    teaserDrop: '⚡ 750 - 2,000 Power',
     rarityLabel: 'EPIC',
     accentColor: '#3b82f6',
     borderColor: 'border-blue-400',
@@ -1283,10 +1294,12 @@ const BASE_CRATE_TIERS = [
     tierId: 5,
     tierName: 'Sovereign Vault',
     requiredReferrals: 75,
-    badge: '75 NEW INVITES',
+    badge: '75 INVITES',
     icon: '👑',
-    guaranteedDrop: '100 - 250 Power',
-    teaserDrop: '⚡ Vault Hashrate',
+    guaranteedDrop: '1,500 - 3,500 Power',
+    minPower: 1500,
+    maxPower: 3500,
+    teaserDrop: '⚡ 1,500 - 3,500 Power',
     rarityLabel: 'LEGENDARY',
     accentColor: '#ec4899',
     borderColor: 'border-pink-400',
@@ -1296,10 +1309,12 @@ const BASE_CRATE_TIERS = [
     tierId: 6,
     tierName: 'Apex God',
     requiredReferrals: 150,
-    badge: '150 NEW INVITES',
+    badge: '150 INVITES',
     icon: '🔥',
-    guaranteedDrop: 'Up to 15k Power',
-    teaserDrop: '👑 15,000 Power Apex',
+    guaranteedDrop: '2,500 - 5,000 Power',
+    minPower: 2500,
+    maxPower: 5000,
+    teaserDrop: '👑 2,500 - 5,000 Power',
     rarityLabel: 'APEX GOD',
     accentColor: '#ef4444',
     borderColor: 'border-rose-400',
@@ -1307,15 +1322,9 @@ const BASE_CRATE_TIERS = [
   },
 ];
 
-// Helper to count only fresh referrals created after campaign epoch
+// Helper to count only fresh referrals created after fixed campaign epoch
 function getFreshReferralsCount(telegramId) {
-  if (!db.campaignSettings) db.campaignSettings = {};
-  if (!db.campaignSettings.refCratesEpoch) {
-    // Initialize campaign epoch to current timestamp
-    db.campaignSettings.refCratesEpoch = Date.now();
-    saveDb();
-  }
-  const epoch = db.campaignSettings.refCratesEpoch;
+  const epoch = REF_CRATES_CAMPAIGN_EPOCH;
   const myId = String(telegramId).trim();
   const countedReferredIds = new Set();
 
@@ -1343,20 +1352,44 @@ function getFreshReferralsCount(telegramId) {
   return countedReferredIds.size;
 }
 
+// Helper to fetch claimed tier IDs from both in-memory DB and Supabase transactions
+async function getClaimedCrateTierIds(telegramId) {
+  const tid = String(telegramId).trim();
+  const claimedSet = new Set(
+    (db.referralCrateClaims || [])
+      .filter(c => String(c.telegramId) === tid)
+      .map(c => Number(c.tierId))
+  );
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data } = await supabase
+        .from('transactions')
+        .select('id')
+        .eq('telegram_id', tid)
+        .like('id', `crate_claim_${tid}_tier_%`);
+      if (Array.isArray(data)) {
+        for (const row of data) {
+          const match = String(row.id || '').match(/_tier_(\d+)$/);
+          if (match) claimedSet.add(Number(match[1]));
+        }
+      }
+    } catch (e) {
+      console.warn('[Crates] Failed to load crate claims from Supabase:', e.message);
+    }
+  }
+
+  return Array.from(claimedSet);
+}
+
 // 13.5a GET /api/referral-crates/:telegramId — Roadmap status & claimed crates
 app.get('/api/referral-crates/:telegramId', async (req, res) => {
   const { telegramId } = req.params;
-  const user = await ensureUser(telegramId);
+  await ensureUser(telegramId);
   if (!db.referralCrateClaims) db.referralCrateClaims = [];
-  if (!db.campaignSettings) db.campaignSettings = {};
-  if (!db.campaignSettings.refCratesEpoch) {
-    db.campaignSettings.refCratesEpoch = Date.now();
-    saveDb();
-  }
 
   const freshReferrals = getFreshReferralsCount(telegramId);
-  const claimedList = (db.referralCrateClaims || []).filter(c => String(c.telegramId) === String(telegramId));
-  const claimedTierIds = claimedList.map(c => c.tierId);
+  const claimedTierIds = await getClaimedCrateTierIds(telegramId);
 
   let nextTier = null;
   let remainingForNext = 0;
@@ -1384,20 +1417,20 @@ app.get('/api/referral-crates/:telegramId', async (req, res) => {
   const infiniteLoopCount = Math.floor(Math.max(0, freshReferrals - 150) / 50);
   const infiniteNextTarget = 150 + ((infiniteLoopCount + 1) * 50);
 
-  // Live Recent Ticker Drops: Single awards, mostly Power!
+  // Live Recent Ticker Drops: Strictly Hash Power matching crate UI
   const recentGlobalWins = [
-    { username: '@ton_miner', tierName: 'Starter Core', reward: '+1,000 Power', timeAgo: 'Just now' },
-    { username: '@alex_crypto', tierName: 'Cyber Matrix', reward: '+500 Power', timeAgo: '2m ago' },
-    { username: '@whale_88', tierName: 'Apex God Crate', reward: '🔥 +15,000 Power!', timeAgo: '5m ago' },
-    { username: '@smm_king', tierName: 'Starter Core', reward: '+5,000 Power', timeAgo: '8m ago' },
-    { username: '@tesla_fan', tierName: 'Golden Reactor', reward: '+500 Power', timeAgo: '11m ago' },
-    { username: '@decentral_ai', tierName: 'Starter Core', reward: '💎 0.001 GRAM', timeAgo: '14m ago' },
-    { username: '@super_miner', tierName: 'Cyber Matrix', reward: '+1,000 Power', timeAgo: '17m ago' },
-    { username: '@hash_beast', tierName: 'Titan Overclock', reward: '+250 Power', timeAgo: '21m ago' },
+    { username: '@ton_miner', tierName: 'Starter Core', reward: '⚡ +100 Power', timeAgo: 'Just now' },
+    { username: '@alex_crypto', tierName: 'Cyber Matrix', reward: '⚡ +250 Power', timeAgo: '2m ago' },
+    { username: '@whale_88', tierName: 'Apex God', reward: '🔥 +5,000 Power', timeAgo: '5m ago' },
+    { username: '@smm_king', tierName: 'Starter Core', reward: '⚡ +250 Power', timeAgo: '8m ago' },
+    { username: '@tesla_fan', tierName: 'Golden Reactor', reward: '⚡ +500 Power', timeAgo: '11m ago' },
+    { username: '@decentral_ai', tierName: 'Cyber Matrix', reward: '⚡ +500 Power', timeAgo: '14m ago' },
+    { username: '@super_miner', tierName: 'Titan Overclock', reward: '⚡ +750 Power', timeAgo: '17m ago' },
+    { username: '@hash_beast', tierName: 'Sovereign Vault', reward: '⚡ +1,500 Power', timeAgo: '21m ago' },
   ];
 
   res.json({
-    campaignStart: db.campaignSettings.refCratesEpoch,
+    campaignStart: REF_CRATES_CAMPAIGN_EPOCH,
     freshReferrals,
     claimedTierIds,
     tiers: tiersWithStatus,
@@ -1430,217 +1463,185 @@ app.post('/api/referral-crates/open', async (req, res) => {
   const freshReferrals = getFreshReferralsCount(telegramId);
   if (freshReferrals < targetTier.requiredReferrals) {
     return res.status(403).json({
-      error: `Locked! Requires ${targetTier.requiredReferrals} fresh referrals. You have ${freshReferrals}.`,
+      error: `Locked! Requires ${targetTier.requiredReferrals} invites. You have ${freshReferrals}.`,
     });
   }
 
-  const alreadyClaimed = db.referralCrateClaims.some(
-    c => String(c.telegramId) === String(telegramId) && c.tierId === Number(tierId)
-  );
-  if (alreadyClaimed) {
-    return res.status(400).json({ error: `Tier ${tierId} crate has already been claimed!` });
+  const claimedTierIds = await getClaimedCrateTierIds(telegramId);
+  if (claimedTierIds.includes(Number(tierId))) {
+    return res.status(400).json({ error: `${targetTier.tierName} crate has already been claimed!` });
   }
 
-  // Roll drop table: EXACTLY ONE PRIZE WON PER CRATE (Power OR USDT OR GRAM)
-  // Early referrals get HIGH rewards (1k - 5k Power hook), more referrals get smaller rewards
-  const r = Math.random() * 100; // 0 to 100%
+  // Roll drop table: Strictly Hash Power within the exact UI range, weighted toward lower/modest rewards
+  const r = Math.random() * 100;
   let reward = {
     tierId: targetTier.tierId,
     tierName: targetTier.tierName,
-    rarityLabel: 'COMMON',
-    rarityColor: '#06b6d4',
-    rewardPower: 0,
-    rewardUsdt: 0.0,
-    rewardGram: 0.0,
-    summaryText: '',
+    rarityLabel: targetTier.rarityLabel,
+    rarityColor: targetTier.accentColor,
+    rewardPower: targetTier.minPower,
+    rewardUsdt: 0,
+    rewardGram: 0,
+    summaryText: `⚡ +${targetTier.minPower.toLocaleString()} Power`,
   };
 
   switch (Number(tierId)) {
-    case 1: // 1 Ref: EARLY HOOK! 1k - 5k Power (MOSTLY POWER)
-      if (r < 80.0) {
-        reward.rarityLabel = 'GREAT HOOK';
-        reward.rarityColor = '#06b6d4';
-        reward.rewardPower = 1000;
-        reward.summaryText = '⚡ 1,000 Power Drop!';
-      } else if (r < 96.0) {
-        reward.rarityLabel = '🔥 HUGE HOOK';
-        reward.rarityColor = '#ef4444';
-        reward.rewardPower = 5000;
-        reward.summaryText = '⚡ 5,000 Power Hook Prize!';
-      } else if (r < 99.0) {
-        reward.rarityLabel = 'CRYPTO DROP';
-        reward.rarityColor = '#8b5cf6';
-        reward.rewardGram = 0.001;
-        reward.summaryText = '💎 0.001 GRAM Crypto Drop!';
-      } else {
-        reward.rarityLabel = 'CASH DROP';
-        reward.rarityColor = '#10b981';
-        reward.rewardUsdt = 0.01;
-        reward.summaryText = '💵 0.01 USDT Cash Drop!';
-      }
-      break;
-
-    case 2: // 6 Refs: 500 - 1,000 Power (MOSTLY POWER)
-      if (r < 65.0) {
-        reward.rarityLabel = 'CYBER POWER';
-        reward.rarityColor = '#8b5cf6';
-        reward.rewardPower = 1000;
-        reward.summaryText = '⚡ 1,000 Power';
-      } else if (r < 95.0) {
-        reward.rarityLabel = 'BOOST POWER';
-        reward.rarityColor = '#3b82f6';
-        reward.rewardPower = 500;
-        reward.summaryText = '⚡ 500 Power';
-      } else if (r < 99.0) {
-        reward.rarityLabel = 'CRYPTO';
-        reward.rarityColor = '#f59e0b';
-        reward.rewardGram = 0.001;
-        reward.summaryText = '💎 0.001 GRAM';
-      } else {
-        reward.rarityLabel = 'CASH';
-        reward.rarityColor = '#10b981';
-        reward.rewardUsdt = 0.01;
-        reward.summaryText = '💵 0.01 USDT';
-      }
-      break;
-
-    case 3: // 15 Refs: 250 - 500 Power, or 1.00 USDT
+    case 1: // Starter Core: 100 - 500 Power
       if (r < 75.0) {
-        reward.rarityLabel = 'REACTOR POWER';
-        reward.rarityColor = '#f59e0b';
-        reward.rewardPower = 500;
-        reward.summaryText = '⚡ 500 Power';
-      } else if (r < 95.0) {
-        reward.rarityLabel = 'BASE POWER';
+        reward.rarityLabel = 'STARTER DROP';
         reward.rarityColor = '#06b6d4';
-        reward.rewardPower = 250;
-        reward.summaryText = '⚡ 250 Power';
-      } else if (r < 99.0) {
-        reward.rarityLabel = 'CRYPTO';
-        reward.rarityColor = '#8b5cf6';
-        reward.rewardGram = 0.001;
-        reward.summaryText = '💎 0.001 GRAM';
-      } else {
-        reward.rarityLabel = '🔥 JACKPOT CASH';
-        reward.rarityColor = '#10b981';
-        reward.rewardUsdt = 1.00;
-        reward.summaryText = '💰 1.00 USDT Jackpot!';
-      }
-      break;
-
-    case 4: // 35 Refs: Diminishing returns (100 - 250 Power, 0.01 USDT)
-      if (r < 80.0) {
-        reward.rarityLabel = 'POWER';
-        reward.rarityColor = '#3b82f6';
-        reward.rewardPower = 250;
-        reward.summaryText = '⚡ 250 Power';
-      } else if (r < 96.0) {
-        reward.rarityLabel = 'POWER';
-        reward.rarityColor = '#94a3b8';
         reward.rewardPower = 100;
-        reward.summaryText = '⚡ 100 Power';
-      } else if (r < 99.0) {
-        reward.rarityLabel = 'CRYPTO';
-        reward.rarityColor = '#8b5cf6';
-        reward.rewardGram = 0.001;
-        reward.summaryText = '💎 0.001 GRAM';
-      } else {
-        reward.rarityLabel = 'CASH';
-        reward.rarityColor = '#10b981';
-        reward.rewardUsdt = 0.01;
-        reward.summaryText = '💵 0.01 USDT';
-      }
-      break;
-
-    case 5: // 75 Refs: 100 - 250 Power, or 5.00 USDT
-      if (r < 80.0) {
-        reward.rarityLabel = 'POWER';
-        reward.rarityColor = '#ec4899';
-        reward.rewardPower = 250;
-        reward.summaryText = '⚡ 250 Power';
       } else if (r < 95.0) {
-        reward.rarityLabel = 'POWER';
-        reward.rarityColor = '#94a3b8';
-        reward.rewardPower = 100;
-        reward.summaryText = '⚡ 100 Power';
-      } else if (r < 98.0) {
-        reward.rarityLabel = 'CRYPTO';
-        reward.rarityColor = '#f59e0b';
-        reward.rewardGram = 0.001;
-        reward.summaryText = '💎 0.001 GRAM';
+        reward.rarityLabel = 'BOOST DROP';
+        reward.rarityColor = '#38bdf8';
+        reward.rewardPower = 250;
       } else {
-        reward.rarityLabel = '👑 ROYAL JACKPOT';
-        reward.rarityColor = '#ef4444';
-        reward.rewardUsdt = 5.00;
-        reward.summaryText = '👑 5.00 USDT Royal Drop!';
+        reward.rarityLabel = 'MAX STARTER';
+        reward.rarityColor = '#22d3ee';
+        reward.rewardPower = 500;
       }
       break;
 
-    case 6: // 150 Refs: Apex Milestone (Up to 15,000 Power!)
-      if (r < 65.0) {
-        reward.rarityLabel = 'APEX POWER';
-        reward.rarityColor = '#ef4444';
-        reward.rewardPower = 1000;
-        reward.summaryText = '⚡ 1,000 Power';
-      } else if (r < 85.0) {
-        reward.rarityLabel = 'POWER';
+    case 2: // Cyber Matrix: 250 - 750 Power
+      if (r < 75.0) {
+        reward.rarityLabel = 'CYBER DROP';
+        reward.rarityColor = '#8b5cf6';
+        reward.rewardPower = 250;
+      } else if (r < 95.0) {
+        reward.rarityLabel = 'CYBER BOOST';
+        reward.rarityColor = '#a855f7';
+        reward.rewardPower = 500;
+      } else {
+        reward.rarityLabel = 'MAX CYBER';
+        reward.rarityColor = '#c084fc';
+        reward.rewardPower = 750;
+      }
+      break;
+
+    case 3: // Golden Reactor: 500 - 1,250 Power
+      if (r < 75.0) {
+        reward.rarityLabel = 'REACTOR DROP';
         reward.rarityColor = '#f59e0b';
         reward.rewardPower = 500;
-        reward.summaryText = '⚡ 500 Power';
       } else if (r < 95.0) {
-        reward.rarityLabel = '👑 APEX GOD POWER';
-        reward.rarityColor = '#ef4444';
-        reward.rewardPower = 15000;
-        reward.summaryText = '🔥 15,000 POWER APEX JACKPOT!';
+        reward.rarityLabel = 'GOLDEN BOOST';
+        reward.rarityColor = '#fbbf24';
+        reward.rewardPower = 750;
       } else {
-        reward.rarityLabel = '🔥 APEX CASH';
-        reward.rarityColor = '#10b981';
-        reward.rewardUsdt = 5.00;
-        reward.summaryText = '💰 5.00 USDT Apex Drop!';
+        reward.rarityLabel = 'MAX REACTOR';
+        reward.rarityColor = '#fcd34d';
+        reward.rewardPower = 1250;
+      }
+      break;
+
+    case 4: // Titan Overclock: 750 - 2,000 Power
+      if (r < 75.0) {
+        reward.rarityLabel = 'TITAN DROP';
+        reward.rarityColor = '#3b82f6';
+        reward.rewardPower = 750;
+      } else if (r < 95.0) {
+        reward.rarityLabel = 'OVERCLOCK';
+        reward.rarityColor = '#60a5fa';
+        reward.rewardPower = 1250;
+      } else {
+        reward.rarityLabel = 'MAX TITAN';
+        reward.rarityColor = '#93c5fd';
+        reward.rewardPower = 2000;
+      }
+      break;
+
+    case 5: // Sovereign Vault: 1,500 - 3,500 Power
+      if (r < 75.0) {
+        reward.rarityLabel = 'VAULT DROP';
+        reward.rarityColor = '#ec4899';
+        reward.rewardPower = 1500;
+      } else if (r < 95.0) {
+        reward.rarityLabel = 'ROYAL BOOST';
+        reward.rarityColor = '#f472b6';
+        reward.rewardPower = 2500;
+      } else {
+        reward.rarityLabel = 'MAX VAULT';
+        reward.rarityColor = '#f9a8d4';
+        reward.rewardPower = 3500;
+      }
+      break;
+
+    case 6: // Apex God: 2,500 - 5,000 Power
+      if (r < 75.0) {
+        reward.rarityLabel = 'APEX DROP';
+        reward.rarityColor = '#ef4444';
+        reward.rewardPower = 2500;
+      } else if (r < 95.0) {
+        reward.rarityLabel = 'APEX OVERDRIVE';
+        reward.rarityColor = '#f87171';
+        reward.rewardPower = 3500;
+      } else {
+        reward.rarityLabel = '🔥 APEX MAX';
+        reward.rarityColor = '#fca5a5';
+        reward.rewardPower = 5000;
       }
       break;
   }
 
-  // Credit rewards to user
-  user.power = (user.power || 100) + reward.rewardPower;
-  user.usdBalance = (user.usdBalance || 0) + reward.rewardUsdt;
-  user.gramBalance = Number(((user.gramBalance || 0) + reward.rewardGram).toFixed(4));
+  reward.summaryText = `⚡ +${reward.rewardPower.toLocaleString()} Power`;
 
-  // Record claim
+  // Credit Power reward to user
+  user.power = (user.power || 100) + reward.rewardPower;
+
+  // Record claim in memory & persist to Supabase transactions so restarts never wipe it
+  const claimId = `crate_claim_${String(telegramId).trim()}_tier_${Number(tierId)}`;
+  const nowTs = Date.now();
   const claimRecord = {
-    id: `crate_claim_${Date.now()}`,
+    id: claimId,
     telegramId: String(telegramId),
     tierId: Number(tierId),
     tierName: targetTier.tierName,
     rewardPower: reward.rewardPower,
-    rewardUsdt: reward.rewardUsdt,
-    rewardGram: reward.rewardGram,
-    claimedAt: Date.now(),
+    rewardUsdt: 0,
+    rewardGram: 0,
+    claimedAt: nowTs,
   };
   db.referralCrateClaims.push(claimRecord);
 
-  // Log transaction
   db.transactions.push({
-    id: `tx_${Date.now()}`,
+    id: claimId,
     telegramId: String(telegramId),
     type: 'REFERRAL_CRATE_REWARD',
     tierId: Number(tierId),
     powerGained: reward.rewardPower,
-    usdGained: reward.rewardUsdt,
-    gramGained: reward.rewardGram,
-    timestamp: Date.now(),
+    usdGained: 0,
+    gramGained: 0,
+    timestamp: nowTs,
   });
+
+  if (isSupabaseConfigured()) {
+    try {
+      await supabase.from('transactions').upsert({
+        id: claimId,
+        telegram_id: String(telegramId).trim(),
+        type: 'REFERRAL_CRATE_REWARD',
+        amount_usd: 0,
+        tokens_sold: Number(tierId),
+        usd_gained: 0,
+        power_gained: reward.rewardPower,
+        bonus_power: 0,
+        created_at: nowTs,
+      }, { onConflict: 'id' });
+    } catch (e) {
+      console.warn('[Crates] Failed to persist crate claim transaction to Supabase:', e.message);
+    }
+  }
 
   saveDb(user);
   await syncUserImmediatelyToSupabase(user);
-  addAuditLog('REFERRAL_CRATE_CLAIM', `User ${telegramId} unboxed Tier ${tierId} (${targetTier.tierName}): +${reward.rewardPower} Power, $${reward.rewardUsdt} USDT, ${reward.rewardGram} GRAM`, String(telegramId));
+  addAuditLog('REFERRAL_CRATE_CLAIM', `User ${telegramId} unboxed Tier ${tierId} (${targetTier.tierName}): +${reward.rewardPower} Power`, String(telegramId));
 
   res.json({
     success: true,
     reward,
     newPower: user.power,
-    newUsdBalance: user.usdBalance,
-    newGramBalance: user.gramBalance,
+    newUsdBalance: user.usdBalance || 0,
+    newGramBalance: user.gramBalance || 0,
     freshReferrals,
   });
 });
