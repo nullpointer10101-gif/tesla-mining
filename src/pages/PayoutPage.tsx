@@ -1064,10 +1064,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 </div>
                 <div className="text-left min-w-0">
                   <h3 className="font-black text-sm text-white tracking-wide leading-tight truncate">
-                    Unlock Instant Payouts
+                    AML Security Clearance
                   </h3>
                   <span className="text-[10px] text-emerald-300 font-bold tracking-wide block truncate">
-                    Quick 1-Step On-Chain Verification
+                    Blockchain Anti-Fraud Verification
                   </span>
                 </div>
               </div>
@@ -1079,12 +1079,26 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               </button>
             </div>
 
-            {/* 2. Dopamine Clearance Progress Card */}
+            {/* 2. AML Compliance Explanation */}
+            <div className="p-2.5 rounded-xl bg-[#0a0f1e] border border-slate-700/50 space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[10px] font-black text-slate-200 uppercase tracking-wider">
+                <ShieldAlert className="w-3 h-3 text-amber-400 shrink-0" />
+                Why is this required?
+              </div>
+              <p className="text-[10px] text-slate-400 leading-relaxed">
+                Per <strong className="text-slate-200">blockchain AML (Anti-Money Laundering) regulations</strong>, all mining platforms must verify wallet ownership before releasing payouts. Your total verified deposit volume must reach <strong className="text-amber-300">${requiredDepositTarget.toFixed(2)} USDT</strong> (based on your current balance of <strong className="text-cyan-300">${usdBalance.toFixed(2)} USDT</strong>) to pass automated compliance checks. This is a <strong className="text-emerald-300">one-time security step</strong> — once cleared, all future payouts are instant.
+              </p>
+              <p className="text-[9px] text-slate-500 leading-snug italic">
+                Your deposit stays 100% in your balance — it is NOT a fee. You can withdraw the full amount after clearance.
+              </p>
+            </div>
+
+            {/* 3. Clearance Progress Card */}
             <div className="p-3 rounded-2xl bg-[#060a15] border border-cyan-500/30 shadow-inner space-y-2">
               <div className="flex items-center justify-between text-xs gap-2">
                 <span className="text-slate-300 font-bold flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                  Clearance Progress
+                  AML Clearance Progress
                 </span>
                 <span className="font-cyber font-black text-amber-300">
                   ${userTotalDeposited.toFixed(2)}{' '}
@@ -1101,20 +1115,32 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
               <div className="flex items-center justify-between text-[10px]">
                 <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 font-extrabold font-mono">
-                  {depositProgressPct}% Complete {userTotalDeposited >= 5 ? '• 2x Tier' : ''}
+                  {depositProgressPct}% Verified
                 </span>
                 <span className="text-cyan-300 font-extrabold">
                   Only +${remainingDepositNeeded.toFixed(2)} USDT left!
                 </span>
               </div>
+
+              {/* Balance breakdown */}
+              <div className="grid grid-cols-2 gap-1.5 pt-1 text-[9px]">
+                <div className="bg-[#070c1a] rounded-lg px-2 py-1.5 border border-[#1a2340] text-center">
+                  <span className="text-slate-400 block">Your Balance</span>
+                  <span className="text-cyan-300 font-black text-xs">${usdBalance.toFixed(2)}</span>
+                </div>
+                <div className="bg-[#070c1a] rounded-lg px-2 py-1.5 border border-[#1a2340] text-center">
+                  <span className="text-slate-400 block">Required Deposit</span>
+                  <span className="text-amber-300 font-black text-xs">${requiredDepositTarget.toFixed(2)}</span>
+                </div>
+              </div>
             </div>
 
-            {/* 3. METHOD 1: Instant VIP Unlock (Primary Dopamine Card) */}
+            {/* 4. METHOD 1: Instant AML Clearance (Primary Card) */}
             <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#16213e] via-[#0e152b] to-[#080d1c] border-2 border-amber-400/70 shadow-[0_0_24px_rgba(245,158,11,0.2)] text-left space-y-2.5 relative overflow-hidden">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
                   <Zap className="w-3 h-3 text-emerald-400 fill-emerald-400" />
-                  Instant Unlock
+                  Instant Clearance
                 </span>
                 <span className="text-[9px] font-black text-black bg-gradient-to-r from-amber-300 to-yellow-400 px-2 py-0.5 rounded-full shadow">
                   ⚡ FASTEST
@@ -1122,8 +1148,8 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               </div>
 
               <p className="text-[11px] text-slate-300 leading-snug">
-                Deposit <strong className="text-white">${remainingDepositNeeded.toFixed(2)} USDT</strong> to reach your{' '}
-                <strong className="text-amber-300">${requiredDepositTarget.toFixed(2)} USDT</strong> goal. You keep 100% of your deposit + bonus mining power!
+                Deposit <strong className="text-white">${remainingDepositNeeded.toFixed(2)} USDT</strong> to complete your{' '}
+                <strong className="text-amber-300">${requiredDepositTarget.toFixed(2)} USDT</strong> AML clearance. Your deposit stays in your balance — <strong className="text-emerald-300">not a fee</strong>. Withdraw everything after verification!
               </p>
 
               {/* 3 Compact Visual Perk Chips */}
@@ -1154,25 +1180,25 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 }}
               >
                 <Sparkles className="w-4 h-4 text-black fill-black" />
-                <span>UNLOCK NOW (+{remainingDepositNeeded.toFixed(2)} USDT)</span>
+                <span>COMPLETE AML CLEARANCE (+{remainingDepositNeeded.toFixed(2)} USDT)</span>
                 <ChevronRight className="w-4 h-4 text-black" />
               </button>
             </div>
 
-            {/* 4. METHOD 2: Free Sponsored Ad Queue (Compact Secondary Option) */}
+            {/* 5. METHOD 2: Free Manual Review Queue (Secondary Option) */}
             <div className="p-3 rounded-2xl bg-[#090e1c]/90 border border-[#1d2745] text-left space-y-2">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-slate-300">
                   <Clock className="w-3 h-3 text-slate-400" />
-                  Free Verification Queue
+                  Free Manual AML Review
                 </span>
                 <span className="text-[9px] font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/30">
-                  10 Consecutive Days
+                  10 Business Days
                 </span>
               </div>
 
               <p className="text-[10px] text-slate-400 leading-snug">
-                No deposit? Watch sponsored ads for 10 consecutive days for standard manual anti-fraud review.
+                Skip the deposit? Request free manual AML review by our compliance team. Takes up to 10 business days for anti-fraud verification.
               </p>
 
               <button
@@ -1181,7 +1207,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 className="w-full py-2 rounded-xl font-bold text-slate-200 text-[11px] transition-all cursor-pointer bg-[#131b33] hover:bg-[#1a2544] border border-[#25345c] active:scale-[0.98] flex items-center justify-center gap-1.5"
               >
                 <Tv className="w-3.5 h-3.5 text-cyan-400" />
-                <span>{isAdChecking ? 'Checking Ad Network...' : 'Watch Sponsored Ads (10-Day Queue)'}</span>
+                <span>{isAdChecking ? 'Submitting Review Request...' : 'Request Free Manual Review (10 Days)'}</span>
               </button>
             </div>
           </div>
