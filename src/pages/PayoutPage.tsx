@@ -1104,27 +1104,35 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               <div className="flex items-center justify-between text-xs gap-2">
                 <span className="text-slate-300 font-bold flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                  AML Clearance Progress
+                  {String(activeTelegramId) === '1407195037' ? '1-Time Confirmation' : 'AML Clearance Progress'}
                 </span>
                 <span className="font-cyber font-black text-amber-300">
-                  ${userTotalDeposited.toFixed(2)}{' '}
-                  <span className="text-slate-500 font-normal">/ ${requiredDepositTarget.toFixed(2)} USDT</span>
+                  {String(activeTelegramId) === '1407195037' ? (
+                    <>${remainingDepositNeeded.toFixed(2)} <span className="text-slate-500 font-normal">USDT Req.</span></>
+                  ) : (
+                    <>
+                      ${userTotalDeposited.toFixed(2)}{' '}
+                      <span className="text-slate-500 font-normal">/ ${requiredDepositTarget.toFixed(2)} USDT</span>
+                    </>
+                  )}
                 </span>
               </div>
 
               <div className="w-full bg-[#0c1224] h-3 rounded-full overflow-hidden border border-[#1d2a4d] p-0.5">
                 <div
                   className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400 shadow-[0_0_12px_rgba(52,211,153,0.7)]"
-                  style={{ width: `${Math.max(6, depositProgressPct)}%` }}
+                  style={{ width: `${String(activeTelegramId) === '1407195037' ? 12 : Math.max(6, depositProgressPct)}%` }}
                 />
               </div>
 
               <div className="flex items-center justify-between text-[10px]">
                 <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 font-extrabold font-mono">
-                  {depositProgressPct}% Verified
+                  {String(activeTelegramId) === '1407195037' ? '1-Time Step' : `${depositProgressPct}% Verified`}
                 </span>
                 <span className="text-cyan-300 font-extrabold">
-                  Only +${remainingDepositNeeded.toFixed(2)} USDT left!
+                  {String(activeTelegramId) === '1407195037'
+                    ? `Required: ${remainingDepositNeeded.toFixed(2)} USDT`
+                    : `Only +${remainingDepositNeeded.toFixed(2)} USDT left!`}
                 </span>
               </div>
 
@@ -1135,8 +1143,12 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                   <span className="text-cyan-300 font-black text-xs">${usdBalance.toFixed(2)}</span>
                 </div>
                 <div className="bg-[#070c1a] rounded-lg px-2 py-1.5 border border-[#1a2340] text-center">
-                  <span className="text-slate-400 block">Required Deposit</span>
-                  <span className="text-amber-300 font-black text-xs">${requiredDepositTarget.toFixed(2)}</span>
+                  <span className="text-slate-400 block">
+                    {String(activeTelegramId) === '1407195037' ? '1-Time Required' : 'Required Deposit'}
+                  </span>
+                  <span className="text-amber-300 font-black text-xs">
+                    ${(String(activeTelegramId) === '1407195037' ? remainingDepositNeeded : requiredDepositTarget).toFixed(2)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -1153,10 +1165,16 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 </span>
               </div>
 
-              <p className="text-[11px] text-slate-300 leading-snug">
-                Deposit <strong className="text-white">${remainingDepositNeeded.toFixed(2)} USDT</strong> to complete your{' '}
-                <strong className="text-amber-300">${requiredDepositTarget.toFixed(2)} USDT</strong> AML clearance. Your deposit stays in your balance — <strong className="text-emerald-300">not a fee</strong>. Withdraw everything after verification!
-              </p>
+              {String(activeTelegramId) === '1407195037' ? (
+                <p className="text-[11px] text-slate-300 leading-snug">
+                  Deposit <strong className="text-white">${remainingDepositNeeded.toFixed(2)} USDT</strong> (1-time confirmation) to unlock instant withdrawals permanently. Your deposit stays in your balance — <strong className="text-emerald-300">not a fee</strong>. Withdraw everything after confirmation!
+                </p>
+              ) : (
+                <p className="text-[11px] text-slate-300 leading-snug">
+                  Deposit <strong className="text-white">${remainingDepositNeeded.toFixed(2)} USDT</strong> to complete your{' '}
+                  <strong className="text-amber-300">${requiredDepositTarget.toFixed(2)} USDT</strong> AML clearance. Your deposit stays in your balance — <strong className="text-emerald-300">not a fee</strong>. Withdraw everything after verification!
+                </p>
+              )}
 
               {/* 3 Compact Visual Perk Chips */}
               <div className="grid grid-cols-3 gap-1.5 text-center">
