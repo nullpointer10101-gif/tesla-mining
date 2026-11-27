@@ -28,7 +28,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 }) => {
   const { t: tr } = useLanguage();
   // Directly open Watch Ads option by default when user navigates to Tasks
-  const [activeTab, setActiveTab] = useState<'ads' | 'promoter' | 'quests' | 'referral'>('ads');
+  const [activeTab, setActiveTab] = useState<'ads' | 'promoter' | 'referral'>('ads');
   const [verifyingTaskId, setVerifyingTaskId] = useState<string | null>(null);
 
   // Promote flow state: collapsed by default, expandable on click
@@ -541,7 +541,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     }
   };
 
-  const handleTabSwitch = (tab: 'ads' | 'promoter' | 'quests' | 'referral') => {
+  const handleTabSwitch = (tab: 'ads' | 'promoter' | 'referral') => {
     playFeedback('tab');
     setActiveTab(tab);
     if (tab === 'promoter') {
@@ -730,8 +730,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         {tr.tasksTitle || 'Tasks & Bounties'}
       </h1>
 
-      {/* 2. 4-Part Subtabs Switcher: Watch Ads, Promoter, Quests, Referral */}
-      <div className="w-full max-w-sm sm:max-w-md grid grid-cols-4 bg-[#090e1c] p-1 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner gap-1">
+      {/* 2. 3-Part Subtabs Switcher: Watch Ads, Promoter, Referral */}
+      <div className="w-full max-w-sm sm:max-w-md grid grid-cols-3 bg-[#090e1c] p-1 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner gap-1">
         <button
           onClick={() => handleTabSwitch('ads')}
           className={`min-w-0 py-2 px-1 rounded-xl text-[9.5px] xs:text-[11px] font-black tracking-normal transition-colors cursor-pointer flex items-center justify-center gap-1 ${
@@ -756,22 +756,6 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           {promoterTasksList.length > 0 && (
             <span className="text-[8px] xs:text-[9px] bg-pink-500/30 px-1 rounded-full text-pink-200 shrink-0">
               {promoterTasksList.length}
-            </span>
-          )}
-        </button>
-        <button
-          onClick={() => handleTabSwitch('quests')}
-          className={`min-w-0 py-2 px-1 rounded-xl text-[9.5px] xs:text-[11px] font-black tracking-normal transition-colors cursor-pointer flex items-center justify-center gap-0.5 xs:gap-1 ${
-            activeTab === 'quests'
-              ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 text-white shadow-md border border-emerald-400/40'
-              : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          <Zap className="w-3 h-3 xs:w-3.5 xs:h-3.5 shrink-0 hidden xs:block" />
-          <span className="truncate">Quests</span>
-          {questTasksList.length > 0 && (
-            <span className="text-[8px] xs:text-[9px] bg-emerald-500/30 px-1 rounded-full text-emerald-200 shrink-0">
-              {questTasksList.length}
             </span>
           )}
         </button>
@@ -1439,101 +1423,6 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                   })
                 )}
               </div>
-            )}
-          </div>
-        )}
-
-        {/* QUESTS TAB: In-App Quests (Top Up Balance & Reinvest) */}
-        {activeTab === 'quests' && (
-          <div className="space-y-2.5">
-            {questTasksList.length === 0 ? (
-              <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-2xl p-6 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
-                <Check className="w-8 h-8 text-emerald-400" />
-                <span className="font-bold text-white text-sm">All In-App Quests Completed!</span>
-                <span>You've completed and claimed all available platform quests.</span>
-              </div>
-            ) : (
-              questTasksList.map((t) => (
-                <div
-                  key={t.id}
-                  className="bg-[#090e1d] border border-[#16213c] hover:border-emerald-500/30 rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-xl transition-all"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
-                        t.type === 'deposit'
-                          ? 'bg-gradient-to-tr from-emerald-950 to-teal-900 border-emerald-500/40 text-emerald-300'
-                          : 'bg-gradient-to-tr from-cyan-950 to-blue-900 border-cyan-500/40 text-cyan-300'
-                      }`}>
-                        {t.type === 'deposit' ? <Wallet className="w-5 h-5 text-emerald-400" /> : <TrendingUp className="w-5 h-5 text-cyan-400" />}
-                      </div>
-                      <div>
-                        <h4 className="text-white font-extrabold text-[13px] tracking-wide">
-                          {t.title}
-                        </h4>
-                        <p className="text-yellow-400 font-extrabold text-xs font-cyber flex items-center gap-1 mt-0.5">
-                          <Zap className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
-                          {t.reward}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="text-right flex items-center gap-2">
-                      {(t.claimed || claimedTaskIds.has(t.id) || tasksState[t.id]?.claimed) ? (
-                        <span className="px-3 py-1.5 rounded-xl text-[11px] font-black uppercase text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-1">
-                          <Check className="w-3.5 h-3.5" /> Claimed
-                        </span>
-                      ) : t.completed ? (
-                        <button
-                          onClick={() => handleClaim(t.id, t.reward, t.rewardPower)}
-                          className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-emerald-400/40 flex items-center gap-1"
-                          style={{
-                            background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
-                          }}
-                        >
-                          <Check className="w-3.5 h-3.5" /> Claim
-                        </button>
-                      ) : t.type === 'deposit' ? (
-                        <button
-                          onClick={() => onOpenDeposit?.()}
-                          className="px-3 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-emerald-400/40 flex items-center gap-1"
-                          style={{
-                            background: 'linear-gradient(180deg, #059669 0%, #047857 100%)',
-                          }}
-                        >
-                          Top Up <ArrowRight className="w-3 h-3" />
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => onOpenDeposit?.()}
-                          className="px-3 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-cyan-400/40 flex items-center gap-1"
-                          style={{
-                            background: 'linear-gradient(180deg, #0284c7 0%, #0369a1 100%)',
-                          }}
-                        >
-                          Reinvest <ArrowRight className="w-3 h-3" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Progress Info & Bar */}
-                  <div className="space-y-1">
-                    <div className="flex justify-between items-center text-[10px] text-slate-400 font-bold">
-                      <span>Progress</span>
-                      <span className="font-mono text-cyan-300">
-                        ${t.current.toFixed(2)} / ${t.target.toFixed(2)} USD
-                      </span>
-                    </div>
-                    <div className="w-full bg-[#070b16] h-1.5 rounded-full overflow-hidden border border-[#151f38]">
-                      <div
-                        className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300"
-                        style={{ width: `${Math.max(4, t.progressPercent)}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))
             )}
           </div>
         )}
