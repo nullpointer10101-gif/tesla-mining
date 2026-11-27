@@ -396,64 +396,9 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     const bscUsdt = '0x55d398326f99059fF775485246999027B3197955';
     const tronUsdt = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
 
+    // Always use HTTPS Universal Links so Telegram WebView never throws net::ERR_UNKNOWN_URL_SCHEME
     if (wallet === 'system') {
-      if (isTon) return `ton://transfer/${addr}`;
-      if (isSol) return `solana:${addr}`;
-      if (isTrx || isUsdtTrc20) return `tron:${addr}`;
-      if (isUsdtBep20) return `ethereum:${bscUsdt}@56/transfer?address=${addr}`;
-      if (isBase) return `ethereum:${addr}@8453`;
-      return `ethereum:${addr}@56`;
-    }
-    if (wallet === 'telegram') return 'https://t.me/wallet';
-    if (wallet === 'tonkeeper') return `tonkeeper://transfer/${addr}`;
-    if (wallet === 'metamask') {
-      if (isUsdtBep20) return `metamask://send/${bscUsdt}@56/transfer?address=${addr}`;
-      if (isBase) return `metamask://send/${addr}@8453`;
-      return `metamask://send/${addr}@56`;
-    }
-    if (wallet === 'okx') {
-      return `okx://wallet/dapp/url?dappUrl=${encodeURIComponent(window.location.href)}`;
-    }
-    if (wallet === 'binance') {
-      return 'bnc://app.binance.com/home';
-    }
-    if (wallet === 'phantom') {
-      return isSol
-        ? `solana:${addr}`
-        : `https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}`;
-    }
-    // Trust Wallet native app scheme (opens Trust Wallet directly from Telegram WebView)
-    if (isTon) return `trust://send?coin=607&address=${encodeURIComponent(addr)}`;
-    if (isSol) return `trust://send?coin=501&address=${encodeURIComponent(addr)}`;
-    if (isUsdtTrc20) return `trust://send?asset=c195_t${tronUsdt}&address=${encodeURIComponent(addr)}`;
-    if (isTrx) return `trust://send?coin=195&address=${encodeURIComponent(addr)}`;
-    if (isUsdtBep20) return `trust://send?asset=c20000714_t${bscUsdt}&address=${encodeURIComponent(addr)}`;
-    if (isBase) return `trust://send?coin=8453&address=${encodeURIComponent(addr)}`;
-    return `trust://send?coin=20000714&address=${encodeURIComponent(addr)}`;
-  };
-
-  const getWalletFallbackUrl = (
-    net: { id: string; name: string; address: string },
-    wallet: Exclude<WalletOptionId, 'injected'>
-  ): string | null => {
-    const addr = net.address;
-    const isTon = net.id === 'GRAM';
-    const isSol = net.id === 'SOL';
-    const isTrx = net.id === 'TRX';
-    const isUsdtTrc20 = net.id === 'USDT_TRC20';
-    const isUsdtBep20 = net.id === 'USDT_BEP20';
-    const isBase = net.id === 'BASE';
-    const bscUsdt = '0x55d398326f99059fF775485246999027B3197955';
-    const tronUsdt = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
-
-    if (wallet === 'tonkeeper') return `https://app.tonkeeper.com/transfer/${addr}`;
-    if (wallet === 'metamask') {
-      if (isUsdtBep20) return `https://metamask.app.link/send/${bscUsdt}@56/transfer?address=${addr}`;
-      if (isBase) return `https://metamask.app.link/send/${addr}@8453`;
-      return `https://metamask.app.link/send/${addr}@56`;
-    }
-    if (wallet === 'trust') {
-      if (isTon) return `https://link.trustwallet.com/send?coin=607&address=${encodeURIComponent(addr)}`;
+      if (isTon) return `https://app.tonkeeper.com/transfer/${addr}`;
       if (isSol) return `https://link.trustwallet.com/send?coin=501&address=${encodeURIComponent(addr)}`;
       if (isUsdtTrc20) return `https://link.trustwallet.com/send?asset=c195_t${tronUsdt}&address=${encodeURIComponent(addr)}`;
       if (isTrx) return `https://link.trustwallet.com/send?coin=195&address=${encodeURIComponent(addr)}`;
@@ -461,7 +406,30 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       if (isBase) return `https://link.trustwallet.com/send?coin=8453&address=${encodeURIComponent(addr)}`;
       return `https://link.trustwallet.com/send?coin=20000714&address=${encodeURIComponent(addr)}`;
     }
-    return null;
+    if (wallet === 'telegram') return 'https://t.me/wallet';
+    if (wallet === 'tonkeeper') return `https://app.tonkeeper.com/transfer/${addr}`;
+    if (wallet === 'metamask') {
+      if (isUsdtBep20) return `https://metamask.app.link/send/${bscUsdt}@56/transfer?address=${addr}`;
+      if (isBase) return `https://metamask.app.link/send/${addr}@8453`;
+      return `https://metamask.app.link/send/${addr}@56`;
+    }
+    if (wallet === 'okx') {
+      return `https://www.okx.com/download?appendQuery=true&deeplink=${encodeURIComponent(`okx://wallet/dapp/url?dappUrl=${window.location.href}`)}`;
+    }
+    if (wallet === 'binance') {
+      return 'https://app.binance.com/en/my/wallet/account/main/withdrawal/crypto';
+    }
+    if (wallet === 'phantom') {
+      return `https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}`;
+    }
+    // Trust Wallet HTTPS Universal Links with exact coin / asset IDs
+    if (isTon) return `https://link.trustwallet.com/send?coin=607&address=${encodeURIComponent(addr)}`;
+    if (isSol) return `https://link.trustwallet.com/send?coin=501&address=${encodeURIComponent(addr)}`;
+    if (isUsdtTrc20) return `https://link.trustwallet.com/send?asset=c195_t${tronUsdt}&address=${encodeURIComponent(addr)}`;
+    if (isTrx) return `https://link.trustwallet.com/send?coin=195&address=${encodeURIComponent(addr)}`;
+    if (isUsdtBep20) return `https://link.trustwallet.com/send?asset=c20000714_t${bscUsdt}&address=${encodeURIComponent(addr)}`;
+    if (isBase) return `https://link.trustwallet.com/send?coin=8453&address=${encodeURIComponent(addr)}`;
+    return `https://link.trustwallet.com/send?coin=20000714&address=${encodeURIComponent(addr)}`;
   };
 
   const launchWalletOption = async (
@@ -484,14 +452,12 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       }
     }
 
-    const typedWallet = wallet as Exclude<WalletOptionId, 'injected'>;
-    const payUrl = getWalletDeepLink(net, typedWallet);
-    const fallbackUrl = getWalletFallbackUrl(net, typedWallet);
-    const hasAutoFill = ['system', 'tonkeeper', 'metamask', 'trust'].includes(wallet) || (wallet === 'phantom' && net.id === 'SOL');
+    const payUrl = getWalletDeepLink(net, wallet as Exclude<WalletOptionId, 'injected'>);
+    const hasAutoFill = ['system', 'tonkeeper', 'metamask', 'trust'].includes(wallet);
 
     toast.success(
       hasAutoFill
-        ? `Opening ${wallet === 'system' ? 'wallet picker' : wallet} with deposit address pre-filled!`
+        ? `Opening ${wallet === 'system' ? 'wallet' : wallet} with deposit address pre-filled!`
         : `Deposit address copied! Paste in ${wallet} to send.`
     );
     setWalletPickerNet(null);
@@ -499,21 +465,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     try {
       if (payUrl.startsWith('https://t.me/') && (window as any).Telegram?.WebApp?.openTelegramLink) {
         (window as any).Telegram.WebApp.openTelegramLink(payUrl);
-      } else if (payUrl.startsWith('https://') && (window as any).Telegram?.WebApp?.openLink) {
-        (window as any).Telegram.WebApp.openLink(payUrl);
-      } else if (payUrl) {
-        window.location.href = payUrl;
-        if (fallbackUrl) {
-          setTimeout(() => {
-            if (!document.hidden) {
-              if ((window as any).Telegram?.WebApp?.openLink) {
-                (window as any).Telegram.WebApp.openLink(fallbackUrl);
-              } else {
-                window.open(fallbackUrl, '_blank');
-              }
-            }
-          }, 1200);
-        }
+      } else if ((window as any).Telegram?.WebApp?.openLink) {
+        (window as any).Telegram.WebApp.openLink(payUrl, { try_instant_view: false });
+      } else {
+        window.open(payUrl, '_blank', 'noopener,noreferrer');
       }
     } catch {
       // Clipboard already copied as fallback
