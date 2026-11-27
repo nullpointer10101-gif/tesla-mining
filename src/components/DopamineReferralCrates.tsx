@@ -1,24 +1,25 @@
-import React, { useState, useEffect, useRef } from 'react';
-import confetti from 'canvas-confetti';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Gift,
   Zap,
   Lock,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Sparkles,
   Trophy,
   Flame,
   Share2,
   Crown,
   Shield,
-  Layers,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { api } from '../services/api';
-import { playFeedback } from '../services/sound';
 import { triggerHaptic } from '../utils/telegram';
 import toast from 'react-hot-toast';
+
+// ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface CrateTier {
   tierId: number;
@@ -51,863 +52,655 @@ export interface CrateReward {
   summaryText: string;
 }
 
-const DEFAULT_CRATE_TIERS: CrateTier[] = [
-  {
-    tierId: 1,
-    tierName: 'Starter Core',
-    requiredReferrals: 1,
-    badge: '1 INVITE',
-    icon: '📦',
-    guaranteedDrop: '100 - 500 Power',
-    minPower: 100,
-    maxPower: 500,
-    teaserDrop: '⚡ 100 - 500 Power',
-    rarityLabel: 'STARTER',
-    accentColor: '#06b6d4',
-    borderColor: 'border-cyan-400',
-    glowColor: 'rgba(6, 182, 212, 0.5)',
-    isUnlocked: false,
-    isClaimed: false,
-    canClaim: false,
-    progress: 0,
-  },
-  {
-    tierId: 2,
-    tierName: 'Cyber Matrix',
-    requiredReferrals: 6,
-    badge: '6 INVITES',
-    icon: '⚡',
-    guaranteedDrop: '250 - 750 Power',
-    minPower: 250,
-    maxPower: 750,
-    teaserDrop: '⚡ 250 - 750 Power',
-    rarityLabel: 'CYBER',
-    accentColor: '#8b5cf6',
-    borderColor: 'border-purple-400',
-    glowColor: 'rgba(139, 92, 246, 0.5)',
-    isUnlocked: false,
-    isClaimed: false,
-    canClaim: false,
-    progress: 0,
-  },
-  {
-    tierId: 3,
-    tierName: 'Golden Reactor',
-    requiredReferrals: 15,
-    badge: '15 INVITES',
-    icon: '🥇',
-    guaranteedDrop: '500 - 1,250 Power',
-    minPower: 500,
-    maxPower: 1250,
-    teaserDrop: '⚡ 500 - 1,250 Power',
-    rarityLabel: 'RARE',
-    accentColor: '#f59e0b',
-    borderColor: 'border-amber-400',
-    glowColor: 'rgba(245, 158, 11, 0.55)',
-    isUnlocked: false,
-    isClaimed: false,
-    canClaim: false,
-    progress: 0,
-  },
-  {
-    tierId: 4,
-    tierName: 'Titan Overclock',
-    requiredReferrals: 35,
-    badge: '35 INVITES',
-    icon: '💎',
-    guaranteedDrop: '750 - 2,000 Power',
-    minPower: 750,
-    maxPower: 2000,
-    teaserDrop: '⚡ 750 - 2,000 Power',
-    rarityLabel: 'EPIC',
-    accentColor: '#3b82f6',
-    borderColor: 'border-blue-400',
-    glowColor: 'rgba(59, 130, 246, 0.55)',
-    isUnlocked: false,
-    isClaimed: false,
-    canClaim: false,
-    progress: 0,
-  },
-  {
-    tierId: 5,
-    tierName: 'Sovereign Vault',
-    requiredReferrals: 75,
-    badge: '75 INVITES',
-    icon: '👑',
-    guaranteedDrop: '1,500 - 3,500 Power',
-    minPower: 1500,
-    maxPower: 3500,
-    teaserDrop: '⚡ 1,500 - 3,500 Power',
-    rarityLabel: 'LEGENDARY',
-    accentColor: '#ec4899',
-    borderColor: 'border-pink-400',
-    glowColor: 'rgba(236, 72, 153, 0.6)',
-    isUnlocked: false,
-    isClaimed: false,
-    canClaim: false,
-    progress: 0,
-  },
-  {
-    tierId: 6,
-    tierName: 'Apex God',
-    requiredReferrals: 150,
-    badge: '150 INVITES',
-    icon: '🔥',
-    guaranteedDrop: '2,500 - 5,000 Power',
-    minPower: 2500,
-    maxPower: 5000,
-    teaserDrop: '👑 2,500 - 5,000 Power',
-    rarityLabel: 'APEX GOD',
-    accentColor: '#ef4444',
-    borderColor: 'border-rose-400',
-    glowColor: 'rgba(239, 68, 68, 0.7)',
-    isUnlocked: false,
-    isClaimed: false,
-    canClaim: false,
-    progress: 0,
-  },
+// ─── Static defaults ──────────────────────────────────────────────────────────
+
+const DEFAULT_TIERS: CrateTier[] = [
+  { tierId: 1, tierName: 'Starter Core',    requiredReferrals: 1,   badge: '1 INVITE',    icon: '📦', guaranteedDrop: '100 - 500 Power',      minPower: 100,  maxPower: 500,  teaserDrop: '⚡ 100–500 Power',   rarityLabel: 'STARTER',  accentColor: '#06b6d4', borderColor: 'border-cyan-400',   glowColor: 'rgba(6,182,212,0.4)',   isUnlocked: false, isClaimed: false, canClaim: false, progress: 0 },
+  { tierId: 2, tierName: 'Cyber Matrix',    requiredReferrals: 6,   badge: '6 INVITES',   icon: '⚡', guaranteedDrop: '250 - 750 Power',      minPower: 250,  maxPower: 750,  teaserDrop: '⚡ 250–750 Power',   rarityLabel: 'CYBER',    accentColor: '#8b5cf6', borderColor: 'border-purple-400', glowColor: 'rgba(139,92,246,0.4)', isUnlocked: false, isClaimed: false, canClaim: false, progress: 0 },
+  { tierId: 3, tierName: 'Golden Reactor',  requiredReferrals: 15,  badge: '15 INVITES',  icon: '🥇', guaranteedDrop: '500 - 1,250 Power',    minPower: 500,  maxPower: 1250, teaserDrop: '⚡ 500–1,250 Power', rarityLabel: 'RARE',     accentColor: '#f59e0b', borderColor: 'border-amber-400',  glowColor: 'rgba(245,158,11,0.4)', isUnlocked: false, isClaimed: false, canClaim: false, progress: 0 },
+  { tierId: 4, tierName: 'Titan Overclock', requiredReferrals: 35,  badge: '35 INVITES',  icon: '💎', guaranteedDrop: '750 - 2,000 Power',    minPower: 750,  maxPower: 2000, teaserDrop: '⚡ 750–2,000 Power', rarityLabel: 'EPIC',     accentColor: '#3b82f6', borderColor: 'border-blue-400',   glowColor: 'rgba(59,130,246,0.4)', isUnlocked: false, isClaimed: false, canClaim: false, progress: 0 },
+  { tierId: 5, tierName: 'Sovereign Vault', requiredReferrals: 75,  badge: '75 INVITES',  icon: '👑', guaranteedDrop: '1,500 - 3,500 Power',  minPower: 1500, maxPower: 3500, teaserDrop: '⚡ 1,500–3,500 Power', rarityLabel: 'LEGENDARY', accentColor: '#ec4899', borderColor: 'border-pink-400', glowColor: 'rgba(236,72,153,0.4)', isUnlocked: false, isClaimed: false, canClaim: false, progress: 0 },
+  { tierId: 6, tierName: 'Apex God',        requiredReferrals: 150, badge: '150 INVITES', icon: '🔥', guaranteedDrop: '2,500 - 5,000 Power',  minPower: 2500, maxPower: 5000, teaserDrop: '👑 2,500–5,000 Power', rarityLabel: 'APEX GOD', accentColor: '#ef4444', borderColor: 'border-rose-400',  glowColor: 'rgba(239,68,68,0.4)',  isUnlocked: false, isClaimed: false, canClaim: false, progress: 0 },
 ];
 
-const TIER_REEL_POOLS: Record<number, number[]> = {
-  1: [100, 250, 500],
-  2: [250, 500, 750],
-  3: [500, 750, 1250],
-  4: [750, 1250, 2000],
-  5: [1500, 2500, 3500],
-  6: [2500, 3500, 5000],
-};
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const getCleanTierName = (name: string): string => {
-  if (!name) return 'Crate';
-  return name
-    .replace(/^(\d+\s*)/, '')
-    .replace(/\s+Crate$/i, '')
-    .trim();
-};
+const cleanName = (name: string) =>
+  name.replace(/^\d+\s*/, '').replace(/\s+Crate$/i, '').trim() || 'Crate';
 
-const CrateVisual: React.FC<{
-  tierId: number;
-  accentColor: string;
-  glowColor: string;
-  canClaim?: boolean;
-  isClaimed?: boolean;
-  size?: 'sm' | 'md' | 'lg';
-}> = ({ tierId, accentColor, glowColor, canClaim, isClaimed, size = 'md' }) => {
-  const sizeMap = {
-    sm: 'w-10 h-10',
-    md: 'w-13 h-13 sm:w-14 sm:h-14',
-    lg: 'w-20 h-20',
+// ─── Crate Icon (no animations) ──────────────────────────────────────────────
+
+const CrateIcon: React.FC<{ tierId: number; color: string; claimed?: boolean }> = ({
+  tierId, color, claimed,
+}) => {
+  const icons: Record<number, React.ReactNode> = {
+    1: <Gift className="w-8 h-8" style={{ color }} />,
+    2: <Zap  className="w-8 h-8" style={{ color }} />,
+    3: <Trophy className="w-8 h-8" style={{ color }} />,
+    4: <Shield className="w-8 h-8" style={{ color }} />,
+    5: <Crown  className="w-8 h-8" style={{ color }} />,
+    6: <Flame  className="w-8 h-8" style={{ color }} />,
   };
-
-  const iconSizeMap = {
-    sm: 'w-5 h-5',
-    md: 'w-6 h-6 sm:w-7 sm:h-7',
-    lg: 'w-10 h-10',
-  };
-
-  const renderEmblem = () => {
-    switch (tierId) {
-      case 1:
-        return <Gift className={`${iconSizeMap[size]} text-cyan-300 drop-shadow-[0_0_8px_#06b6d4]`} />;
-      case 2:
-        return <Zap className={`${iconSizeMap[size]} text-purple-300 drop-shadow-[0_0_8px_#8b5cf6]`} />;
-      case 3:
-        return <Trophy className={`${iconSizeMap[size]} text-amber-300 drop-shadow-[0_0_8px_#f59e0b]`} />;
-      case 4:
-        return <Shield className={`${iconSizeMap[size]} text-blue-300 drop-shadow-[0_0_8px_#3b82f6]`} />;
-      case 5:
-        return <Crown className={`${iconSizeMap[size]} text-pink-300 drop-shadow-[0_0_8px_#ec4899]`} />;
-      case 6:
-        return <Flame className={`${iconSizeMap[size]} text-rose-300 drop-shadow-[0_0_10px_#ef4444]`} />;
-      default:
-        return <Layers className={`${iconSizeMap[size]} text-cyan-300`} />;
-    }
-  };
-
   return (
-    <div className={`relative flex items-center justify-center shrink-0 ${sizeMap[size]}`}>
-      <div
-        className={`absolute inset-0 rounded-2xl blur-md transition-opacity duration-300 ${
-          canClaim ? 'opacity-90 animate-pulse' : isClaimed ? 'opacity-20' : 'opacity-40'
-        }`}
-        style={{ background: glowColor }}
-      />
-      <div
-        className={`relative w-full h-full rounded-2xl flex items-center justify-center border-2 shadow-inner transition-transform duration-300 ${
-          canClaim ? 'animate-bounce' : ''
-        }`}
-        style={{
-          background: `linear-gradient(135deg, #101c3a 0%, #070c1c 100%)`,
-          borderColor: isClaimed ? '#334155' : accentColor,
-          boxShadow: canClaim ? `0 0 18px ${glowColor}` : 'inset 0 0 10px rgba(0,0,0,0.6)',
-        }}
-      >
-        <div
-          className="absolute inset-1 rounded-xl opacity-30 pointer-events-none"
-          style={{
-            background: `radial-gradient(circle at top left, ${accentColor}, transparent 70%)`,
-          }}
-        />
-        {renderEmblem()}
-        {isClaimed && (
-          <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border border-emerald-300 flex items-center justify-center shadow-md">
-            <CheckCircle2 className="w-3.5 h-3.5 text-white" />
-          </div>
-        )}
-      </div>
+    <div
+      className="relative w-16 h-16 rounded-2xl flex items-center justify-center border-2 shrink-0"
+      style={{
+        borderColor: claimed ? '#334155' : color,
+        background: 'linear-gradient(135deg,#101c3a 0%,#070c1c 100%)',
+        boxShadow: claimed ? 'none' : `0 0 14px ${color}66`,
+        opacity: claimed ? 0.6 : 1,
+      }}
+    >
+      {icons[tierId] ?? <Gift className="w-8 h-8 text-cyan-300" />}
+      {claimed && (
+        <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center border border-emerald-300">
+          <CheckCircle2 className="w-3 h-3 text-white" />
+        </span>
+      )}
     </div>
   );
 };
 
-interface DopamineReferralCratesProps {
+// ─── Props ────────────────────────────────────────────────────────────────────
+
+interface Props {
   referralLink: string;
   onRewardClaimed?: (newPower: number, newUsd: number) => void;
   compact?: boolean;
 }
 
-export const DopamineReferralCrates: React.FC<DopamineReferralCratesProps> = ({
+// ═══════════════════════════════════════════════════════════════════════════════
+// MAIN COMPONENT
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const DopamineReferralCrates: React.FC<Props> = ({
   referralLink,
   onRewardClaimed,
   compact = false,
 }) => {
-  const [isExpanded, setIsExpanded] = useState(!compact);
+  // ── state ──────────────────────────────────────────────────────────────────
+  const [tiers, setTiers]                 = useState<CrateTier[]>(DEFAULT_TIERS);
   const [freshReferrals, setFreshReferrals] = useState(0);
-  const [tiers, setTiers] = useState<CrateTier[]>(DEFAULT_CRATE_TIERS);
-  const [nextTier, setNextTier] = useState<CrateTier | null>(DEFAULT_CRATE_TIERS[0]);
   const [remainingForNext, setRemainingForNext] = useState(1);
-  const [recentWins, setRecentWins] = useState<any[]>([
-    { username: '@ton_miner', reward: '⚡ +100 Power', timeAgo: 'Just now' },
-    { username: '@alex_crypto', reward: '⚡ +250 Power', timeAgo: '2m ago' },
-    { username: '@whale_88', reward: '🔥 +5,000 Power', timeAgo: '4m ago' },
-    { username: '@smm_king', reward: '⚡ +500 Power', timeAgo: '7m ago' },
-    { username: '@decentral_ai', reward: '⚡ +750 Power', timeAgo: '11m ago' },
+  const [nextTier, setNextTier]           = useState<CrateTier | null>(DEFAULT_TIERS[0]);
+  const [recentWins, setRecentWins]       = useState([
+    { username: '@ton_miner',   reward: '⚡ +100 Power',   timeAgo: 'Just now' },
+    { username: '@alex_crypto', reward: '⚡ +250 Power',   timeAgo: '2m ago'   },
+    { username: '@whale_88',    reward: '🔥 +5,000 Power', timeAgo: '4m ago'   },
   ]);
 
-  const [isOpeningModal, setIsOpeningModal] = useState(false);
-  const [activeTierToOpen, setActiveTierToOpen] = useState<CrateTier | null>(null);
-  const [unboxPhase, setUnboxPhase] = useState<'charging' | 'spinning' | 'revealed'>('charging');
-  const [openingReward, setOpeningReward] = useState<CrateReward | null>(null);
-  const [claiming, setClaiming] = useState(false);
-  const [reelItems, setReelItems] = useState<any[]>([]);
-  const [spinTranslateX, setSpinTranslateX] = useState(0);
-  const reelContainerRef = useRef<HTMLDivElement | null>(null);
+  // carousel index — only one crate visible at a time
+  const [idx, setIdx]       = useState(0);
+  const [isExpanded, setIsExpanded] = useState(!compact);
 
-  const loadCratesStatus = async () => {
+  // claim modal
+  const [claiming, setClaiming]           = useState(false);
+  const [modalTier, setModalTier]         = useState<CrateTier | null>(null);
+  const [modalPhase, setModalPhase]       = useState<'confirm' | 'opening' | 'revealed'>('confirm');
+  const [reward, setReward]               = useState<CrateReward | null>(null);
+
+  // ── load ───────────────────────────────────────────────────────────────────
+  const loadStatus = useCallback(async () => {
     try {
       const data = await api.getReferralCrates();
-      if (data && data.tiers && data.tiers.length > 0) {
-        setFreshReferrals(data.freshReferrals || 0);
+      if (data?.tiers?.length) {
         setTiers(data.tiers);
-        setNextTier(data.nextTier || null);
+        setFreshReferrals(data.freshReferrals ?? 0);
+        setNextTier(data.nextTier ?? null);
         setRemainingForNext(data.remainingForNext ?? 0);
-        if (data.recentGlobalWins && data.recentGlobalWins.length > 0) {
-          setRecentWins(data.recentGlobalWins);
-        }
-      }
-    } catch (e) {
-      console.warn('Failed to load referral crates status:', e);
-    }
-  };
+        if (data.recentGlobalWins?.length) setRecentWins(data.recentGlobalWins);
 
-  useEffect(() => {
-    loadCratesStatus();
-    const interval = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      loadCratesStatus();
-    }, 60000);
-    return () => clearInterval(interval);
+        // Auto-jump to first claimable crate
+        const firstClaimable = data.tiers.findIndex((t: CrateTier) => t.canClaim);
+        if (firstClaimable !== -1) setIdx(firstClaimable);
+      }
+    } catch { /* silent */ }
   }, []);
 
-  const playTickSound = (freq = 900) => {
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(120, ctx.currentTime + 0.035);
-      gain.gain.setValueAtTime(0.16, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.035);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.035);
-    } catch (_) {}
-  };
+  useEffect(() => {
+    loadStatus();
+    const timer = setInterval(() => {
+      if (!document.hidden) loadStatus();
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [loadStatus]);
 
-  const playFanfareSound = () => {
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.1);
-        gain.gain.setValueAtTime(0.22, ctx.currentTime + idx * 0.1);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.1 + 0.35);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + idx * 0.1);
-        osc.stop(ctx.currentTime + idx * 0.1 + 0.4);
-      });
-    } catch (_) {}
-  };
-
-  const handleOpenCrate = async (tier: CrateTier) => {
+  // ── open crate ─────────────────────────────────────────────────────────────
+  const openCrate = async (tier: CrateTier) => {
     if (!tier.canClaim || claiming) return;
-
-    setActiveTierToOpen(tier);
-    setIsOpeningModal(true);
-    setUnboxPhase('charging');
-    setSpinTranslateX(0);
     setClaiming(true);
+    setModalTier(tier);
+    setModalPhase('opening');
     triggerHaptic('heavy');
-    playFeedback('tap');
 
     try {
       const res = await api.openReferralCrate(tier.tierId);
       if (!res?.success) {
-        toast.error(res?.error || 'Failed to open crate');
-        setIsOpeningModal(false);
+        toast.error(res?.error ?? 'Failed to open crate');
         setClaiming(false);
+        setModalTier(null);
         return;
       }
-
-      const reward: CrateReward = res.reward;
-      setOpeningReward(reward);
-
-      // Build roulette strip strictly from this tier's Power values (no GRAM/USDT mismatch)
-      const tierValues = TIER_REEL_POOLS[tier.tierId] || [100, 250, 500];
-      const strip: any[] = [];
-      for (let i = 0; i < 35; i++) {
-        const val = tierValues[Math.floor(Math.random() * tierValues.length)];
-        strip.push({
-          id: `strip-${i}`,
-          title: `+${val.toLocaleString()} Power`,
-          icon: '⚡',
-          color: tier.accentColor,
-          badge: tier.rarityLabel,
-        });
-      }
-
-      // Slot 28 is the exact winning card
-      const winningIndex = 28;
-      strip[winningIndex] = {
-        id: `strip-${winningIndex}`,
-        title: `+${reward.rewardPower.toLocaleString()} Power`,
-        icon: reward.rewardPower >= 2500 ? '👑' : '⚡',
-        color: reward.rarityColor || tier.accentColor,
-        badge: reward.rarityLabel || 'WINNER',
-        isWinning: true,
-      };
-
-      setReelItems(strip);
-
-      setTimeout(() => {
-        // Measure container width so slot 28 lands dead-center under the golden payline
-        const containerW = reelContainerRef.current?.clientWidth || 300;
-        const cardWidth = 112; // w-28
-        const gap = 8; // gap-2
-        const paddingLeft = 16; // px-4
-        const cardCenter = paddingLeft + winningIndex * (cardWidth + gap) + cardWidth / 2;
-        const targetOffset = -(cardCenter - containerW / 2);
-
-        setSpinTranslateX(targetOffset);
-        setUnboxPhase('spinning');
-
-        let tickCount = 0;
-        const tickInterval = setInterval(() => {
-          playTickSound(700 + (tickCount % 5) * 60);
-          tickCount++;
-          if (tickCount > 24) clearInterval(tickInterval);
-        }, 120);
-
-        setTimeout(() => {
-          setUnboxPhase('revealed');
-          playFanfareSound();
-          triggerHaptic('success');
-
-          try {
-            confetti({
-              particleCount: 85,
-              spread: 75,
-              origin: { y: 0.6 },
-              colors: ['#38bdf8', '#f59e0b', '#10b981', '#ec4899', '#ffffff'],
-            });
-          } catch (_) {}
-
-          loadCratesStatus();
-          if (onRewardClaimed) {
-            onRewardClaimed(res.newPower, res.newUsdBalance);
-          }
-          setClaiming(false);
-        }, 3200);
-      }, 650);
+      setReward(res.reward);
+      setModalPhase('revealed');
+      triggerHaptic('success');
+      await loadStatus();
+      onRewardClaimed?.(res.newPower, res.newUsdBalance);
     } catch (err: any) {
-      toast.error(err?.response?.data?.error || 'Failed to claim crate reward');
-      setIsOpeningModal(false);
+      toast.error(err?.response?.data?.error ?? 'Failed to claim crate reward');
       setClaiming(false);
+      setModalTier(null);
+    } finally {
+      if (modalPhase !== 'revealed') setClaiming(false);
     }
   };
 
-  const handleShareToTelegram = () => {
-    playFeedback('tap');
-    const shareText = encodeURIComponent(
-      `🎁 Grab 500 Power + Free Crypto Lootbox on Tesla Mining! Start mining hashrate and open your mystery box: `
+  const closeModal = () => {
+    setModalTier(null);
+    setModalPhase('confirm');
+    setReward(null);
+    setClaiming(false);
+  };
+
+  // ── share ──────────────────────────────────────────────────────────────────
+  const share = () => {
+    const text = encodeURIComponent(
+      '🎁 Grab 500 Power + Free Crypto Lootbox on Tesla Mining! '
     );
-    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${shareText}`;
+    const url = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${text}`;
     if ((window as any).Telegram?.WebApp?.openTelegramLink) {
-      (window as any).Telegram.WebApp.openTelegramLink(shareUrl);
+      (window as any).Telegram.WebApp.openTelegramLink(url);
     } else {
-      window.open(shareUrl, '_blank');
+      window.open(url, '_blank');
     }
   };
 
-  const claimableCrates = tiers.filter((t) => t.canClaim);
-  const claimableCrate = claimableCrates[0] || null;
-  const claimedCount = tiers.filter((t) => t.isClaimed).length;
+  // ── derived ────────────────────────────────────────────────────────────────
+  const claimedCount     = tiers.filter(t => t.isClaimed).length;
+  const claimableCount   = tiers.filter(t => t.canClaim).length;
+  const currentTier      = tiers[idx] ?? tiers[0];
+  const progressPct      = currentTier
+    ? Math.min(100, Math.round((currentTier.progress / currentTier.requiredReferrals) * 100))
+    : 0;
 
+  const prev = () => setIdx(i => (i > 0 ? i - 1 : tiers.length - 1));
+  const next = () => setIdx(i => (i < tiers.length - 1 ? i + 1 : 0));
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // RENDER
+  // ══════════════════════════════════════════════════════════════════════════
   return (
-    <div className="w-full space-y-3 select-none font-sans">
-      {/* ── 1. LIVE DROPS BROADCAST TICKER ── */}
-      <div className="w-full bg-[#070c1b]/95 border border-cyan-500/25 rounded-2xl p-1.5 overflow-hidden shadow-inner flex items-center gap-2 backdrop-blur-md">
-        <span className="text-[9px] font-black uppercase tracking-wider bg-gradient-to-r from-rose-500/25 to-pink-500/25 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-lg shrink-0 flex items-center gap-1.5 shadow-sm">
-          <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping" />
-          LIVE DROPS
+    <div className="w-full space-y-2.5 select-none">
+
+      {/* ── LIVE TICKER ──────────────────────────────────────────────────── */}
+      <div
+        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl overflow-hidden"
+        style={{ background: 'rgba(7,12,27,0.95)', border: '1px solid rgba(6,182,212,0.2)' }}
+      >
+        <span
+          className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg shrink-0 flex items-center gap-1"
+          style={{ background: 'rgba(239,68,68,0.15)', color: '#fca5a5', border: '1px solid rgba(239,68,68,0.3)' }}
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-rose-400 inline-block" />
+          LIVE
         </span>
-        <div className="flex-1 overflow-hidden whitespace-nowrap text-[10px] font-cyber text-slate-300">
-          <div className="inline-flex gap-4 animate-marquee">
-            {recentWins.map((w, idx) => (
-              <span key={idx} className="inline-flex items-center gap-1.5">
+        <div className="flex-1 overflow-hidden whitespace-nowrap text-[10px] text-slate-300">
+          <div className="inline-flex gap-6" style={{ animation: 'marquee 18s linear infinite' }}>
+            {[...recentWins, ...recentWins].map((w, i) => (
+              <span key={i} className="inline-flex items-center gap-1.5">
                 <span className="text-cyan-400 font-bold">{w.username}</span>
-                <span className="text-slate-400">won</span>
-                <span className="text-amber-300 font-black">{w.reward}</span>
-                <span className="text-slate-500 text-[9px]">• {w.timeAgo}</span>
+                <span className="text-slate-500">won</span>
+                <span className="text-amber-300 font-bold">{w.reward}</span>
+                <span className="text-slate-600 text-[9px]">· {w.timeAgo}</span>
               </span>
             ))}
           </div>
         </div>
       </div>
 
-      {/* ── 2. HERO MYSTERY CRATE ROADMAP CARD ── */}
-      <div className="relative rounded-3xl p-3.5 sm:p-4 overflow-hidden border border-cyan-500/40 shadow-2xl bg-gradient-to-br from-[#0e1836] via-[#091127] to-[#050915]">
-        <div className="absolute -top-16 -right-16 w-48 h-48 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
-
-        {/* Top Badges */}
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 relative z-10">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/35 flex items-center gap-1 shadow-sm">
-              <Flame className="w-3 h-3 text-amber-400 animate-bounce" />
+      {/* ── HEADER CARD ──────────────────────────────────────────────────── */}
+      <div
+        className="rounded-2xl p-3.5 relative overflow-hidden"
+        style={{ background: 'linear-gradient(135deg,#0e1836 0%,#060c1f 100%)', border: '1px solid rgba(6,182,212,0.3)' }}
+      >
+        {/* stats row */}
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <div className="flex items-center gap-2">
+            <span
+              className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg"
+              style={{ background: 'rgba(6,182,212,0.15)', color: '#67e8f9', border: '1px solid rgba(6,182,212,0.3)' }}
+            >
               CRATE ROADMAP
             </span>
-            <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+            <span
+              className="text-[9px] font-bold px-2 py-0.5 rounded-lg"
+              style={{ background: 'rgba(16,185,129,0.1)', color: '#6ee7b7', border: '1px solid rgba(16,185,129,0.25)' }}
+            >
               {claimedCount}/{tiers.length} Opened
             </span>
           </div>
-
-          <div className="bg-[#0e1935] border border-cyan-500/35 px-2.5 py-1 rounded-xl flex items-center gap-1.5 shadow-sm">
-            <Zap className="w-3.5 h-3.5 text-amber-400" />
-            <span className="text-xs font-black text-white font-cyber">{freshReferrals}</span>
+          <div
+            className="flex items-center gap-1 px-2 py-1 rounded-lg"
+            style={{ background: 'rgba(14,25,53,0.9)', border: '1px solid rgba(6,182,212,0.3)' }}
+          >
+            <Zap className="w-3 h-3 text-amber-400" />
+            <span className="text-xs font-black text-white">{freshReferrals}</span>
             <span className="text-[9px] text-cyan-300 font-bold uppercase">Invites</span>
           </div>
         </div>
 
-        {/* Heading */}
-        <div className="relative z-10 mb-3">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <h2 className="text-sm sm:text-base font-black text-white tracking-wide font-cyber">
-              Mystery Crate Roadmap
-            </h2>
-            <span className="text-[9px] sm:text-[10px] bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black px-2 py-0.5 rounded-md font-cyber shadow-sm">
+        {/* title */}
+        <div className="mb-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="text-sm font-black text-white tracking-wide">Mystery Crate Roadmap</h2>
+            <span
+              className="text-[9px] font-black px-2 py-0.5 rounded"
+              style={{ background: 'linear-gradient(90deg,#f59e0b,#f97316)', color: '#0a0a0a' }}
+            >
               UP TO 5,000 POWER
             </span>
           </div>
-          <p className="text-[11px] text-slate-300 leading-snug mt-1">
-            Invite friends to unlock progressive crates loaded with{' '}
-            <strong className="text-amber-300">Mining Power</strong>!
+          <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+            Invite friends to unlock progressive crates with <strong className="text-amber-300">Mining Power</strong>!
           </p>
         </div>
 
-        {/* ── 3. ACTIVE SPOTLIGHT BANNER ── */}
-        {claimableCrate ? (
-          <div className="relative z-10 bg-gradient-to-r from-amber-500/20 via-cyan-500/20 to-blue-500/20 border-2 border-cyan-400 rounded-2xl p-2.5 sm:p-3 mb-2.5 flex items-center justify-between gap-2 shadow-lg shadow-cyan-500/20">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <CrateVisual
-                tierId={claimableCrate.tierId}
-                accentColor={claimableCrate.accentColor}
-                glowColor={claimableCrate.glowColor}
-                canClaim={true}
-                size="sm"
-              />
-              <div className="flex flex-col text-left min-w-0">
-                <span className="text-[9px] font-black text-amber-300 uppercase tracking-wider flex items-center gap-1 font-cyber">
-                  <Sparkles className="w-3 h-3 text-amber-400 animate-spin shrink-0" />
-                  <span className="truncate">
-                    {claimableCrates.length > 1
-                      ? `${claimableCrates.length} CRATES READY!`
-                      : 'CRATE READY!'}
-                  </span>
-                </span>
-                <span className="text-xs font-black text-white truncate font-cyber">
-                  {getCleanTierName(claimableCrate.tierName)}
-                </span>
-                <span className="text-[9px] font-bold text-cyan-300 font-cyber truncate">
-                  {claimableCrate.guaranteedDrop}
-                </span>
+        {/* claimable alert */}
+        {claimableCount > 0 && (
+          <div
+            className="flex items-center justify-between gap-2 p-2.5 rounded-xl mb-3"
+            style={{ background: 'rgba(6,182,212,0.08)', border: '2px solid rgba(6,182,212,0.5)' }}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[9px] font-black text-amber-300 uppercase tracking-wide">
+                  {claimableCount === 1 ? 'CRATE READY!' : `${claimableCount} CRATES READY!`}
+                </p>
+                <p className="text-[10px] font-bold text-white truncate">{cleanName(tiers.find(t=>t.canClaim)?.tierName ?? '')}</p>
               </div>
             </div>
-
             <button
-              onClick={() => handleOpenCrate(claimableCrate)}
-              disabled={claiming}
-              className="px-3 py-2 sm:px-3.5 sm:py-2.5 bg-gradient-to-r from-amber-400 via-orange-400 to-cyan-400 text-slate-950 font-black rounded-xl text-[10px] uppercase tracking-wider flex items-center gap-1 shrink-0 shadow-lg active:scale-95 transition-all cursor-pointer border border-white/60 font-cyber"
+              onClick={() => {
+                const ci = tiers.findIndex(t => t.canClaim);
+                if (ci !== -1) { setIdx(ci); }
+                triggerHaptic('light');
+              }}
+              className="shrink-0 px-3 py-1.5 rounded-xl text-[10px] font-black text-white uppercase tracking-wide active:scale-95"
+              style={{ background: 'linear-gradient(90deg,#f59e0b,#06b6d4)', border: '1px solid rgba(255,255,255,0.3)' }}
             >
-              <Gift className="w-3.5 h-3.5 animate-bounce" />
-              <span>UNBOX!</span>
+              VIEW
             </button>
           </div>
-        ) : nextTier ? (
-          <div className="relative z-10 bg-[#070b16]/95 border border-[#1e2c50] rounded-2xl p-2.5 sm:p-3 mb-2.5 shadow-inner">
+        )}
+
+        {/* next unlock progress */}
+        {claimableCount === 0 && nextTier && (
+          <div
+            className="p-2.5 rounded-xl mb-3"
+            style={{ background: 'rgba(7,11,24,0.95)', border: '1px solid rgba(30,44,80,0.8)' }}
+          >
             <div className="flex items-center justify-between gap-2 mb-1.5">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
-                <span className="text-[10px] font-black text-amber-300 uppercase tracking-wide font-cyber truncate">
-                  {remainingForNext} more invite{remainingForNext > 1 ? 's' : ''} to unlock
-                </span>
-              </div>
-              <span className="text-[9px] font-bold text-cyan-400 font-cyber shrink-0">
-                {nextTier.guaranteedDrop}
+              <span className="text-[10px] font-black text-amber-300 uppercase">
+                {remainingForNext} more invite{remainingForNext !== 1 ? 's' : ''} to unlock
               </span>
+              <span className="text-[9px] font-bold text-cyan-400">{nextTier.guaranteedDrop}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CrateIcon tierId={nextTier.tierId} color={nextTier.accentColor} />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs font-black text-white truncate">{cleanName(nextTier.tierName)}</span>
+                  <span className="text-[9px] font-mono text-slate-400 shrink-0 ml-1">
+                    {freshReferrals}/{nextTier.requiredReferrals}
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(15,23,42,0.9)' }}>
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.min(100,(freshReferrals/nextTier.requiredReferrals)*100)}%`,
+                      background: `linear-gradient(90deg,${nextTier.accentColor},#3b82f6)`,
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={share}
+              className="mt-2.5 w-full py-2 rounded-xl text-[10px] font-black text-white uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-95"
+              style={{ background: 'linear-gradient(90deg,#06b6d4,#3b82f6)', border: '1px solid rgba(6,182,212,0.4)' }}
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              INVITE & UNLOCK
+            </button>
+          </div>
+        )}
+
+        {/* expand/collapse toggle (compact mode) */}
+        {compact && (
+          <button
+            type="button"
+            onClick={() => { triggerHaptic('light'); setIsExpanded(e => !e); }}
+            className="w-full mt-1 py-2 px-3 rounded-xl flex items-center justify-between text-[11px] font-bold active:scale-[0.98]"
+            style={{ background: 'rgba(9,18,38,0.9)', border: '1px solid rgba(6,182,212,0.25)', color: '#67e8f9' }}
+          >
+            <span className="flex items-center gap-1.5">
+              <Gift className="w-3.5 h-3.5 text-amber-400" />
+              {isExpanded ? 'Hide Crate Roadmap' : 'Show 6-Crate Roadmap'}
+            </span>
+            {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        )}
+
+        {/* ── ONE-BY-ONE CRATE CAROUSEL ───────────────────────────────────── */}
+        {isExpanded && tiers.length > 0 && (
+          <div className="mt-3">
+            {/* dot indicators */}
+            <div className="flex items-center justify-center gap-1.5 mb-3">
+              {tiers.map((t, i) => (
+                <button
+                  key={t.tierId}
+                  onClick={() => setIdx(i)}
+                  className="rounded-full transition-all"
+                  style={{
+                    width: i === idx ? '20px' : '7px',
+                    height: '7px',
+                    background: i === idx
+                      ? tiers[i].accentColor
+                      : t.isClaimed ? 'rgba(16,185,129,0.6)' : 'rgba(51,65,85,0.8)',
+                  }}
+                />
+              ))}
             </div>
 
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <CrateVisual
-                  tierId={nextTier.tierId}
-                  accentColor={nextTier.accentColor}
-                  glowColor={nextTier.glowColor}
-                  size="sm"
+            {/* single crate card */}
+            <div
+              className="relative rounded-2xl p-4"
+              style={{
+                background: currentTier.isClaimed
+                  ? 'rgba(8,13,28,0.7)'
+                  : `linear-gradient(145deg,rgba(14,24,56,0.95) 0%,rgba(7,11,26,0.98) 100%)`,
+                border: `2px solid ${currentTier.canClaim ? currentTier.accentColor : currentTier.isClaimed ? '#1c2847' : 'rgba(30,44,80,0.7)'}`,
+                boxShadow: currentTier.canClaim ? `0 0 20px ${currentTier.glowColor}` : '0 4px 16px rgba(0,0,0,0.4)',
+              }}
+            >
+              {/* top row */}
+              <div className="flex items-center justify-between gap-1 mb-3">
+                <span
+                  className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md"
+                  style={{
+                    background: currentTier.canClaim ? currentTier.accentColor : `${currentTier.accentColor}20`,
+                    color: currentTier.canClaim ? '#fff' : currentTier.accentColor,
+                    border: `1px solid ${currentTier.accentColor}50`,
+                  }}
+                >
+                  {currentTier.rarityLabel}
+                </span>
+                {currentTier.isClaimed ? (
+                  <span className="text-[9px] font-black text-emerald-400 flex items-center gap-0.5">
+                    <CheckCircle2 className="w-3 h-3" /> Opened
+                  </span>
+                ) : currentTier.canClaim ? (
+                  <span className="text-[9px] font-black text-amber-300 flex items-center gap-0.5">
+                    <Sparkles className="w-3 h-3" /> READY
+                  </span>
+                ) : (
+                  <span className="text-[9px] font-bold text-slate-400 flex items-center gap-1">
+                    <Lock className="w-2.5 h-2.5 text-slate-500" />
+                    {currentTier.progress}/{currentTier.requiredReferrals}
+                  </span>
+                )}
+              </div>
+
+              {/* crate visual centered */}
+              <div className="flex flex-col items-center py-3">
+                <CrateIcon
+                  tierId={currentTier.tierId}
+                  color={currentTier.accentColor}
+                  claimed={currentTier.isClaimed}
                 />
-                <div className="flex flex-col text-left min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-black text-white truncate font-cyber">
-                      {getCleanTierName(nextTier.tierName)}
-                    </span>
-                    <span className="text-[9px] font-mono text-slate-400 shrink-0">
-                      {freshReferrals}/{nextTier.requiredReferrals}
-                    </span>
+                <h4 className="text-sm font-black text-white mt-3 tracking-wide">{cleanName(currentTier.tierName)}</h4>
+                <div
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg mt-1"
+                  style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)' }}
+                >
+                  <Zap className="w-2.5 h-2.5 text-amber-400" />
+                  <span className="text-[9px] font-bold text-amber-300">{currentTier.guaranteedDrop}</span>
+                </div>
+                <span className="text-[9px] text-slate-500 mt-1">{currentTier.badge}</span>
+              </div>
+
+              {/* progress bar (locked) */}
+              {!currentTier.canClaim && !currentTier.isClaimed && (
+                <div className="mb-3">
+                  <div className="flex items-center justify-between text-[8px] font-mono text-slate-400 mb-1">
+                    <span>{currentTier.progress}/{currentTier.requiredReferrals} Invites</span>
+                    <span style={{ color: currentTier.accentColor }}>{progressPct}%</span>
                   </div>
-                  <div className="w-full bg-slate-900/90 rounded-full h-1.5 mt-1.5 border border-slate-700/50 overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(15,23,42,0.9)' }}>
                     <div
-                      className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full transition-all duration-300"
+                      className="h-full rounded-full"
                       style={{
-                        width: `${Math.min(100, (freshReferrals / nextTier.requiredReferrals) * 100)}%`,
+                        width: `${progressPct}%`,
+                        background: `linear-gradient(90deg,${currentTier.accentColor},#3b82f6)`,
                       }}
                     />
                   </div>
                 </div>
-              </div>
+              )}
 
+              {/* action button */}
+              <div className="mt-1">
+                {currentTier.canClaim ? (
+                  <button
+                    onClick={() => { setModalTier(currentTier); setModalPhase('confirm'); }}
+                    disabled={claiming}
+                    className="w-full py-3 rounded-xl text-white font-black text-[11px] uppercase tracking-widest flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-60"
+                    style={{
+                      background: `linear-gradient(90deg,${currentTier.accentColor},#3b82f6)`,
+                      border: `1px solid ${currentTier.accentColor}80`,
+                    }}
+                  >
+                    <Gift className="w-4 h-4" />
+                    OPEN CRATE
+                  </button>
+                ) : currentTier.isClaimed ? (
+                  <div
+                    className="w-full py-2 rounded-xl text-center text-[9px] font-bold uppercase"
+                    style={{ background: 'rgba(14,23,48,0.8)', color: '#6ee7b7', border: '1px solid rgba(16,185,129,0.2)' }}
+                  >
+                    ✓ Claimed
+                  </div>
+                ) : (
+                  <button
+                    onClick={share}
+                    className="w-full py-2.5 rounded-xl text-white font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-95"
+                    style={{ background: 'linear-gradient(90deg,#0ea5e9,#6366f1)', border: '1px solid rgba(14,165,233,0.4)' }}
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    INVITE TO UNLOCK
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* prev / next nav */}
+            <div className="flex items-center justify-between mt-3 px-1">
               <button
-                onClick={handleShareToTelegram}
-                className="px-2.5 py-2 sm:px-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shrink-0 shadow-md active:scale-95 transition-all cursor-pointer font-cyber"
+                onClick={prev}
+                className="flex items-center gap-1 text-[10px] font-bold text-slate-400 active:text-white active:scale-95 py-1 px-2 rounded-lg"
+                style={{ border: '1px solid rgba(51,65,85,0.6)' }}
               >
-                <Share2 className="w-3 h-3" />
-                <span>INVITE</span>
+                <ChevronLeft className="w-4 h-4" />
+                Prev
+              </button>
+              <span className="text-[10px] text-slate-500 font-mono">
+                {idx + 1} / {tiers.length}
+              </span>
+              <button
+                onClick={next}
+                className="flex items-center gap-1 text-[10px] font-bold text-slate-400 active:text-white active:scale-95 py-1 px-2 rounded-lg"
+                style={{ border: '1px solid rgba(51,65,85,0.6)' }}
+              >
+                Next
+                <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
-        ) : null}
-
-        {/* Expand / Collapse Toggle */}
-        {compact && (
-          <button
-            type="button"
-            onClick={() => {
-              playFeedback('tap');
-              triggerHaptic('light');
-              setIsExpanded(!isExpanded);
-            }}
-            className="w-full mt-1 py-2 px-3 rounded-xl bg-[#091226] hover:bg-[#0f1d3d] active:scale-[0.98] border border-cyan-500/30 flex items-center justify-between text-cyan-300 font-black text-[11px] transition-all cursor-pointer shadow-md group relative z-10 font-cyber"
-          >
-            <span className="flex items-center gap-1.5 truncate">
-              <Gift className="w-3.5 h-3.5 text-amber-400 shrink-0 group-hover:rotate-12 transition-transform" />
-              <span className="truncate">
-                {isExpanded ? 'Hide Crates Roadmap' : 'View 6-Crate Roadmap (1 → 150 Invites)'}
-              </span>
-            </span>
-            <span className="flex items-center gap-1 text-[10px] text-cyan-400 font-mono shrink-0">
-              <span>{isExpanded ? 'Hide' : 'Open'}</span>
-              {isExpanded ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5 animate-bounce" />
-              )}
-            </span>
-          </button>
-        )}
-
-        {/* ── 4. RESPONSIVE CRATE GRID ── */}
-        {isExpanded && (
-          <>
-            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5 relative z-10 mt-3">
-              {tiers.map((tier) => {
-                const cleanName = getCleanTierName(tier.tierName);
-                const progressPct = Math.min(
-                  100,
-                  Math.round((tier.progress / tier.requiredReferrals) * 100)
-                );
-
-                return (
-                  <div
-                    key={tier.tierId}
-                    className={`relative rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between min-w-0 transition-all duration-200 border ${
-                      tier.canClaim
-                        ? 'bg-gradient-to-b from-[#14234d] to-[#0c1633] border-cyan-300 shadow-lg shadow-cyan-500/25'
-                        : tier.isClaimed
-                        ? 'bg-[#080d1c]/80 border-[#1c2847] opacity-80'
-                        : 'bg-[#090f22]/95 border-[#18233f] hover:border-[#263761]'
-                    }`}
-                    style={{
-                      boxShadow: tier.canClaim
-                        ? `0 0 18px ${tier.glowColor}`
-                        : '0 4px 12px rgba(0,0,0,0.3)',
-                    }}
-                  >
-                    {/* Top Row */}
-                    <div className="flex items-center justify-between gap-1 mb-1.5 w-full min-w-0">
-                      <span
-                        className="text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md font-cyber shadow-sm truncate"
-                        style={{
-                          background: tier.canClaim ? tier.accentColor : `${tier.accentColor}25`,
-                          color: tier.canClaim ? '#fff' : tier.accentColor,
-                          border: `1px solid ${tier.accentColor}40`,
-                        }}
-                      >
-                        {tier.rarityLabel}
-                      </span>
-
-                      {tier.isClaimed ? (
-                        <span className="text-[9px] font-black text-emerald-400 flex items-center gap-0.5 font-cyber shrink-0">
-                          <CheckCircle2 className="w-3 h-3" /> Opened
-                        </span>
-                      ) : tier.isUnlocked ? (
-                        <span className="text-[9px] font-black text-amber-300 animate-bounce font-cyber flex items-center gap-0.5 shrink-0">
-                          <Sparkles className="w-2.5 h-2.5" /> READY
-                        </span>
-                      ) : (
-                        <span className="text-[9px] font-bold text-slate-400 flex items-center gap-1 font-mono shrink-0">
-                          <Lock className="w-2.5 h-2.5 text-slate-500" />
-                          <span>
-                            {tier.progress}/{tier.requiredReferrals}
-                          </span>
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Center Crate Visual */}
-                    <div className="py-2 flex items-center justify-center">
-                      <CrateVisual
-                        tierId={tier.tierId}
-                        accentColor={tier.accentColor}
-                        glowColor={tier.glowColor}
-                        canClaim={tier.canClaim}
-                        isClaimed={tier.isClaimed}
-                        size="md"
-                      />
-                    </div>
-
-                    {/* Title & Guaranteed Power Drop */}
-                    <div className="text-center w-full my-1 space-y-1 min-w-0">
-                      <h4 className="text-xs sm:text-[13px] font-black text-white tracking-wide font-cyber leading-tight truncate">
-                        {cleanName}
-                      </h4>
-
-                      <div className="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-lg bg-amber-400/10 border border-amber-400/25 text-amber-300 font-cyber font-bold text-[9px] max-w-full">
-                        <Zap className="w-2.5 h-2.5 text-amber-400 shrink-0" />
-                        <span className="truncate">{tier.guaranteedDrop}</span>
-                      </div>
-                    </div>
-
-                    {/* Action / Progress */}
-                    <div className="mt-2 w-full">
-                      {tier.canClaim ? (
-                        <button
-                          onClick={() => handleOpenCrate(tier)}
-                          disabled={claiming}
-                          className="w-full py-2 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600 text-white font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 shadow-md active:scale-95 transition-transform cursor-pointer border border-cyan-300 font-cyber"
-                        >
-                          <Sparkles className="w-3 h-3 animate-spin" />
-                          <span>OPEN NOW!</span>
-                        </button>
-                      ) : tier.isClaimed ? (
-                        <div className="w-full py-1.5 rounded-xl bg-[#0e1730] text-emerald-400 text-center font-bold text-[9px] uppercase border border-emerald-500/20 font-cyber">
-                          Claimed ✓
-                        </div>
-                      ) : (
-                        <div className="w-full bg-[#070b18] rounded-xl p-1.5 border border-[#141e38]">
-                          <div className="flex items-center justify-between text-[8px] font-mono text-slate-400 px-0.5 mb-1">
-                            <span>
-                              {tier.progress}/{tier.requiredReferrals} Invites
-                            </span>
-                            <span className="text-cyan-400 font-bold">{progressPct}%</span>
-                          </div>
-                          <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full transition-all duration-300"
-                              style={{ width: `${progressPct}%` }}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
         )}
       </div>
 
-      {/* ── 5. RESPONSIVE ROULETTE UNBOX MODAL ── */}
-      {isOpeningModal && activeTierToOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/85 backdrop-blur-md animate-fadeIn select-none">
-          <div className="relative w-full max-w-[92vw] sm:max-w-sm rounded-3xl bg-[#0b1226] border-2 border-cyan-400 p-4 sm:p-5 text-white shadow-2xl overflow-hidden text-center">
-            <div className="absolute -top-16 -right-16 w-48 h-48 bg-cyan-500/30 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-purple-500/30 rounded-full blur-3xl pointer-events-none" />
-
-            <div className="relative z-10 mb-4">
-              <span className="text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 font-mono">
-                {activeTierToOpen.badge} • UNBOXING
-              </span>
-              <h3 className="text-base font-black text-white mt-1 uppercase tracking-wide font-cyber">
-                {getCleanTierName(activeTierToOpen.tierName)} Crate
-              </h3>
-            </div>
-
-            {unboxPhase !== 'revealed' ? (
-              <div className="relative z-10 py-4 sm:py-6">
-                <div className="relative w-24 h-24 sm:w-28 sm:h-28 mx-auto mb-4 flex items-center justify-center">
-                  <div className="absolute -inset-2 rounded-3xl bg-cyan-500/30 blur-md animate-pulse" />
-                  <div className="w-full h-full rounded-2xl bg-gradient-to-tr from-[#13244e] to-[#0d1631] border-2 border-cyan-400 flex items-center justify-center shadow-2xl animate-bounce">
-                    <CrateVisual
-                      tierId={activeTierToOpen.tierId}
-                      accentColor={activeTierToOpen.accentColor}
-                      glowColor={activeTierToOpen.glowColor}
-                      canClaim={true}
-                      size="lg"
-                    />
-                  </div>
+      {/* ── CLAIM MODAL ──────────────────────────────────────────────────── */}
+      {modalTier && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center p-0"
+          style={{ background: 'rgba(0,0,0,0.75)' }}
+          onClick={e => { if (e.target === e.currentTarget && modalPhase !== 'opening') closeModal(); }}
+        >
+          <div
+            className="w-full max-w-md rounded-t-3xl p-5 text-center"
+            style={{
+              background: 'linear-gradient(170deg,#0b1226 0%,#060c1e 100%)',
+              border: '2px solid rgba(6,182,212,0.4)',
+              borderBottom: 'none',
+              paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))',
+            }}
+          >
+            {/* CONFIRM phase */}
+            {modalPhase === 'confirm' && modalTier && (
+              <>
+                <div className="flex justify-center mb-4">
+                  <CrateIcon tierId={modalTier.tierId} color={modalTier.accentColor} />
                 </div>
-
-                <div className="space-y-1 mb-4">
-                  <span className="text-xs font-black text-cyan-300 uppercase tracking-widest block animate-pulse font-cyber">
-                    {unboxPhase === 'charging' ? '⚡ CHARGING REEL...' : '🎰 SPINNING FOR POWER...'}
-                  </span>
-                  <span className="text-[10px] text-slate-400 block font-mono">
-                    Range: {activeTierToOpen.guaranteedDrop}
-                  </span>
-                </div>
-
-                <div
-                  ref={reelContainerRef}
-                  className="relative w-full h-16 bg-[#060a16] border-y-2 border-cyan-500/50 overflow-hidden flex items-center shadow-inner rounded-xl"
-                >
-                  <div className="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-1 bg-amber-400 z-20 shadow-[0_0_10px_#f59e0b]" />
-
-                  <div
-                    className="flex items-center gap-2 px-4 transition-transform duration-[3200ms] ease-out"
-                    style={{
-                      transform:
-                        unboxPhase === 'spinning'
-                          ? `translateX(${spinTranslateX}px)`
-                          : 'translateX(0px)',
-                    }}
-                  >
-                    {reelItems.map((item, i) => (
-                      <div
-                        key={i}
-                        className="w-28 h-12 rounded-lg bg-[#0e1730] border border-cyan-500/40 shrink-0 flex items-center justify-center gap-1.5 px-2 shadow-sm font-cyber"
-                      >
-                        <span className="text-base">{item.icon}</span>
-                        <div className="flex flex-col text-left overflow-hidden">
-                          <span className="text-[9px] font-black text-white truncate max-w-[70px]">
-                            {item.title}
-                          </span>
-                          <span className="text-[7px] font-mono text-cyan-300">{item.badge}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="relative z-10 py-2 animate-scaleUp">
-                <div className="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-indigo-600 p-[2px] shadow-2xl mb-3">
-                  <div className="w-full h-full rounded-2xl bg-[#090f24] flex items-center justify-center text-4xl">
-                    ⚡
-                  </div>
-                </div>
-
                 <span
-                  className="text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full font-mono inline-block mb-1"
+                  className="text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full inline-block mb-2"
+                  style={{ background: `${modalTier.accentColor}25`, color: modalTier.accentColor, border: `1px solid ${modalTier.accentColor}50` }}
+                >
+                  {modalTier.badge} · {modalTier.rarityLabel}
+                </span>
+                <h3 className="text-base font-black text-white mb-1 tracking-wide">
+                  {cleanName(modalTier.tierName)} Crate
+                </h3>
+                <p className="text-[11px] text-slate-400 mb-5">
+                  Guaranteed <strong className="text-amber-300">{modalTier.guaranteedDrop}</strong>
+                </p>
+                <button
+                  onClick={() => openCrate(modalTier)}
+                  disabled={claiming}
+                  className="w-full py-3.5 rounded-2xl font-black text-sm uppercase tracking-widest text-white active:scale-95 disabled:opacity-60 mb-2"
                   style={{
-                    background: openingReward?.rarityColor || '#06b6d4',
-                    color: '#fff',
+                    background: `linear-gradient(90deg,${modalTier.accentColor},#3b82f6)`,
+                    border: `1px solid ${modalTier.accentColor}80`,
                   }}
                 >
-                  {openingReward?.rarityLabel || 'WINNER'}
-                </span>
+                  ⚡ OPEN CRATE
+                </button>
+                <button
+                  onClick={closeModal}
+                  className="w-full py-2.5 rounded-xl text-slate-400 text-xs font-bold uppercase"
+                  style={{ background: 'rgba(20,30,58,0.8)' }}
+                >
+                  Cancel
+                </button>
+              </>
+            )}
 
-                <h2 className="text-xl font-black text-white tracking-wide mb-1 font-cyber">
-                  CONGRATULATIONS!
-                </h2>
-                <p className="text-xs text-amber-300 font-extrabold mb-4 font-cyber">
-                  {openingReward?.summaryText}
-                </p>
-
-                <div className="p-3.5 rounded-2xl bg-[#080d1e] border border-amber-500/40 flex flex-col items-center mb-5 shadow-inner">
-                  <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1 font-cyber">
-                    ⚡ Mining Hashrate Credited
-                  </span>
-                  <span className="text-2xl font-black text-amber-300 font-cyber">
-                    +{(openingReward?.rewardPower || 0).toLocaleString()} Power
-                  </span>
-                  <span className="text-[10px] text-emerald-400 font-semibold mt-1">
-                    ✓ Added directly to your mining power!
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  <button
-                    onClick={() => {
-                      setIsOpeningModal(false);
-                      handleShareToTelegram();
+            {/* OPENING phase */}
+            {modalPhase === 'opening' && modalTier && (
+              <>
+                <div className="py-6 flex flex-col items-center gap-4">
+                  <div
+                    className="w-20 h-20 rounded-2xl flex items-center justify-center"
+                    style={{
+                      background: `${modalTier.accentColor}20`,
+                      border: `2px solid ${modalTier.accentColor}`,
+                      boxShadow: `0 0 24px ${modalTier.glowColor}`,
                     }}
-                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all cursor-pointer border border-emerald-300 font-cyber"
                   >
-                    <Share2 className="w-4 h-4" />
-                    <span>INVITE & UNLOCK NEXT CRATE ➔</span>
-                  </button>
+                    <CrateIcon tierId={modalTier.tierId} color={modalTier.accentColor} />
+                  </div>
+                  <div>
+                    <p className="text-xs font-black text-cyan-300 uppercase tracking-widest">
+                      Opening crate...
+                    </p>
+                    <p className="text-[10px] text-slate-500 mt-1">Please wait</p>
+                  </div>
+                  {/* simple spinner */}
+                  <div
+                    className="w-6 h-6 rounded-full border-2 border-t-transparent"
+                    style={{ borderColor: `${modalTier.accentColor} transparent transparent transparent`, animation: 'spin 0.7s linear infinite' }}
+                  />
+                </div>
+              </>
+            )}
+
+            {/* REVEALED phase */}
+            {modalPhase === 'revealed' && reward && modalTier && (
+              <>
+                <div className="py-2 flex flex-col items-center">
+                  <div
+                    className="w-20 h-20 rounded-2xl flex items-center justify-center mb-4"
+                    style={{
+                      background: `${modalTier.accentColor}20`,
+                      border: `2px solid ${modalTier.accentColor}`,
+                      boxShadow: `0 0 28px ${modalTier.glowColor}`,
+                    }}
+                  >
+                    <span className="text-4xl">⚡</span>
+                  </div>
+
+                  <span
+                    className="text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full mb-2 inline-block"
+                    style={{ background: reward.rarityColor || '#06b6d4', color: '#fff' }}
+                  >
+                    {reward.rarityLabel}
+                  </span>
+
+                  <h2 className="text-xl font-black text-white tracking-wide">CONGRATULATIONS!</h2>
+                  <p className="text-xs text-amber-300 font-bold mt-1 mb-4">{reward.summaryText}</p>
+
+                  <div
+                    className="w-full p-4 rounded-2xl flex flex-col items-center mb-5"
+                    style={{ background: 'rgba(8,13,30,0.9)', border: '1px solid rgba(245,158,11,0.3)' }}
+                  >
+                    <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">
+                      ⚡ Mining Power Credited
+                    </span>
+                    <span className="text-3xl font-black text-amber-300">
+                      +{(reward.rewardPower || 0).toLocaleString()} Power
+                    </span>
+                    <span className="text-[10px] text-emerald-400 font-semibold mt-1.5">
+                      ✓ Added to your mining power!
+                    </span>
+                  </div>
 
                   <button
-                    onClick={() => setIsOpeningModal(false)}
-                    className="w-full py-2.5 rounded-xl bg-[#141e3a] hover:bg-[#1a274c] text-slate-300 font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer font-cyber"
+                    onClick={() => { closeModal(); share(); }}
+                    className="w-full py-3.5 rounded-2xl text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95 mb-2"
+                    style={{ background: 'linear-gradient(90deg,#10b981,#06b6d4)', border: '1px solid rgba(16,185,129,0.4)' }}
                   >
-                    Equip & Close
+                    <Share2 className="w-4 h-4" /> INVITE & UNLOCK NEXT
+                  </button>
+                  <button
+                    onClick={closeModal}
+                    className="w-full py-2.5 rounded-xl text-slate-400 text-xs font-bold uppercase"
+                    style={{ background: 'rgba(20,30,58,0.8)' }}
+                  >
+                    Close
                   </button>
                 </div>
-              </div>
+              </>
             )}
           </div>
         </div>
       )}
+
+      {/* ── KEYFRAMES (injected once) ─────────────────────────────────────── */}
+      <style>{`
+        @keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+        @keyframes spin { to { transform: rotate(360deg) } }
+      `}</style>
     </div>
   );
 };
