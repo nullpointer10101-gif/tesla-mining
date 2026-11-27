@@ -1198,18 +1198,8 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               </div>
 
               <p className="text-[10px] text-slate-400 leading-snug">
-                Watch & complete daily sponsored ads for <strong className="text-slate-200">15 consecutive days</strong> to pass free AML verification. Missing a day resets your streak.
+                Watch & complete daily sponsored ads for <strong className="text-slate-200">15 consecutive days</strong> to pass free AML verification. Missing a day resets progress.
               </p>
-
-              <div className="flex items-center justify-between gap-2 px-2.5 py-2 bg-[#070b17] border border-[#1a2340] rounded-xl">
-                <div className="min-w-0">
-                  <span className="text-[9px] text-slate-500 block">Daily Ad Streak</span>
-                  <span className="text-xs font-black text-cyan-300">Day 0 / 15</span>
-                </div>
-                <div className="w-24 bg-[#0c1224] h-2 rounded-full overflow-hidden border border-[#1d2a4d]">
-                  <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" style={{ width: '0%' }} />
-                </div>
-              </div>
 
               <button
                 type="button"
@@ -1226,7 +1216,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 className="w-full py-2.5 rounded-xl font-bold text-white text-[11px] transition-all cursor-pointer bg-gradient-to-r from-cyan-600/80 to-blue-600/80 hover:from-cyan-500 hover:to-blue-500 border border-cyan-500/40 active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-sm"
               >
                 <Tv className="w-3.5 h-3.5 text-cyan-200" />
-                <span>Watch Today's Ad (Day 1 of 15)</span>
+                <span>Watch Daily Sponsored Ad</span>
               </button>
 
               <p className="text-[8.5px] text-slate-600 text-center leading-snug">
