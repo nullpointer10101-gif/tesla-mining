@@ -60,17 +60,34 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   const [depositAmount, setDepositAmount] = useState<number>(10.0);
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const [walletPickerNet, setWalletPickerNet] = useState<{ id: string; name: string; address: string } | null>(null);
   const [depositTxHash, setDepositTxHash] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Dynamic Deposit Perks & Daily Yield Projections (10.0% Daily Yield base)
   const getDepositRewardTier = (amt: number) => {
+    if (amt >= 100) {
+      return {
+        instantBonus: 40.0,
+        dailyYield: 10.0,
+        monthlyTotal: 340.0,
+        badge: '👑 ULTRA VIP (+40 USDT)',
+      };
+    }
     if (amt >= 50) {
       return {
         instantBonus: 20.0,
         dailyYield: 5.0,
         monthlyTotal: 170.0,
         badge: '🔥 VIP OFFER (+20 USDT)',
+      };
+    }
+    if (amt >= 35) {
+      return {
+        instantBonus: 10.0,
+        dailyYield: 3.5,
+        monthlyTotal: 115.0,
+        badge: '⚡ PRO BOOST (+10 USDT)',
       };
     }
     if (amt >= 15) {
@@ -335,26 +352,82 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     navigator.clipboard?.writeText(net.address).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
+    setWalletPickerNet(net);
+  };
 
-    let payUrl = '';
-    if (net.id === 'GRAM') {
-      payUrl = `ton://transfer/${net.address}`;
-    } else if (net.id === 'SOL') {
-      payUrl = `solana:${net.address}`;
-    } else if (net.id === 'USDT_TRC20' || net.id === 'TRX') {
-      payUrl = `https://link.trustwallet.com/send?coin=195&address=${encodeURIComponent(net.address)}`;
-    } else if (net.id === 'BASE') {
-      payUrl = `https://link.trustwallet.com/send?coin=8453&address=${encodeURIComponent(net.address)}`;
-    } else {
-      payUrl = `https://link.trustwallet.com/send?coin=20000714&address=${encodeURIComponent(net.address)}`;
+  type WalletOptionId =
+    | 'system'
+    | 'injected'
+    | 'telegram'
+    | 'tonkeeper'
+    | 'metamask'
+    | 'okx'
+    | 'binance'
+    | 'phantom'
+    | 'trust';
+
+  const launchWalletOption = async (
+    net: { id: string; name: string; address: string },
+    wallet: WalletOptionId
+  ) => {
+    triggerHaptic('medium');
+    playFeedback('select');
+    navigator.clipboard?.writeText(net.address).catch(() => {});
+
+    if (wallet === 'injected' && typeof window !== 'undefined' && (window as any).ethereum) {
+      try {
+        await (window as any).ethereum.request({ method: 'eth_requestAccounts' });
+        toast.success(`Wallet connected! Send ${depositAmount} USDT to copied address.`);
+        setWalletPickerNet(null);
+        return;
+      } catch {
+        toast.error('Browser wallet request cancelled.');
+        return;
+      }
     }
 
-    toast.success(`Address copied! Opening ${net.name} wallet...`);
+    const isTon = net.id === 'GRAM';
+    const isSol = net.id === 'SOL';
+    const isTron = net.id === 'USDT_TRC20' || net.id === 'TRX';
+    const isBase = net.id === 'BASE';
+    const trustCoin = isTron ? 195 : isBase ? 8453 : 20000714;
+
+    let payUrl = '';
+    if (wallet === 'system') {
+      if (isTon) payUrl = `ton://transfer/${net.address}`;
+      else if (isSol) payUrl = `solana:${net.address}`;
+      else if (isTron) payUrl = `tron:${net.address}`;
+      else payUrl = `ethereum:${net.address}`;
+    } else if (wallet === 'telegram') {
+      payUrl = 'https://t.me/wallet';
+    } else if (wallet === 'tonkeeper') {
+      payUrl = `https://app.tonkeeper.com/transfer/${net.address}`;
+    } else if (wallet === 'metamask') {
+      payUrl = `https://metamask.app.link/send/${net.address}`;
+    } else if (wallet === 'okx') {
+      payUrl = `okx://wallet/dapp/details?dappUrl=${encodeURIComponent(window.location.href)}`;
+    } else if (wallet === 'binance') {
+      payUrl = `bnc://app.binance.com/mp/app?appId=123`;
+    } else if (wallet === 'phantom') {
+      payUrl = isSol
+        ? `https://phantom.app/ul/v1/transfer?recipient=${encodeURIComponent(net.address)}`
+        : `https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}`;
+    } else if (wallet === 'trust') {
+      payUrl = isTon
+        ? `https://link.trustwallet.com/send?coin=607&address=${encodeURIComponent(net.address)}`
+        : `https://link.trustwallet.com/send?coin=${trustCoin}&address=${encodeURIComponent(net.address)}`;
+    }
+
+    toast.success(`Address copied! Launching ${wallet === 'system' ? 'device wallet picker' : wallet}...`);
+    setWalletPickerNet(null);
+
     try {
-      if (payUrl.startsWith('https://') && (window as any).Telegram?.WebApp?.openLink) {
+      if (payUrl.startsWith('https://t.me/') && (window as any).Telegram?.WebApp?.openTelegramLink) {
+        (window as any).Telegram.WebApp.openTelegramLink(payUrl);
+      } else if (payUrl.startsWith('https://') && (window as any).Telegram?.WebApp?.openLink) {
         (window as any).Telegram.WebApp.openLink(payUrl);
-      } else {
-        window.open(payUrl, '_blank');
+      } else if (payUrl) {
+        window.location.href = payUrl;
       }
     } catch {
       // Clipboard already copied as fallback
@@ -524,7 +597,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
         </button>
       </div>
 
-      {/* First Come First Served $50 Deposit Offer Banner (Deposit $50 -> +$20 USDT Direct Withdrawable Bonus) */}
+      {/* Authentic Elon Musk Tesla Founder VIP Deposit Offer Banner */}
       {activeMode === 'deposit' && (
         <div
           onClick={() => {
@@ -532,90 +605,112 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
             triggerHaptic('medium');
             setSelectedNetwork('USDT_BEP20');
             setDepositAmount(50);
-            toast.success('🔥 $50 VIP Offer Selected: +$20.00 USDT Direct Withdrawable Bonus!');
+            toast.success('🔥 50 USDT VIP Offer Selected: +20.00 USDT Direct Withdrawable Bonus!');
           }}
           className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 p-3 xs:p-3.5 rounded-2xl relative overflow-hidden cursor-pointer group active:scale-[0.98] transition-transform select-none"
           style={{
-            background: 'linear-gradient(135deg, #2d1604 0%, #101935 50%, #05281c 100%)',
-            border: '1.5px solid rgba(251, 191, 36, 0.65)',
-            boxShadow: '0 8px 28px rgba(245, 158, 11, 0.28)',
+            background: 'linear-gradient(135deg, #0b1329 0%, #111b38 55%, #07221d 100%)',
+            border: '1.5px solid rgba(251, 191, 36, 0.7)',
+            boxShadow: '0 10px 30px rgba(245, 158, 11, 0.22)',
           }}
         >
-          {/* Smooth GPU-composited light sheen sweep */}
+          {/* Subtle Tesla Mining Hall Backdrop */}
+          <img
+            src="/assets/tesla_broadcast_banner.jpg"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover opacity-15 pointer-events-none"
+          />
+
+          {/* Continuous GPU-composited light sheen sweep */}
           <div
             className="absolute inset-y-0 -left-1/2 w-1/2 pointer-events-none"
             style={{
-              background: 'linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.12) 50%, transparent 80%)',
-              animation: 'vipSheen 3.2s ease-in-out infinite',
+              background: 'linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.14) 50%, transparent 80%)',
+              animation: 'vipSheen 2.4s linear infinite',
             }}
           />
 
-          {/* Top Tag & Urgency */}
+          {/* Top Tag & Live Status */}
           <div className="relative z-10 flex items-center justify-between gap-1.5 mb-2.5">
             <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 text-slate-950 font-black text-[8.5px] xs:text-[9px] uppercase tracking-wider flex items-center gap-1 shadow shrink-0">
-              <Sparkles className="w-2.5 h-2.5 fill-slate-950" /> First Come, First Served
+              <Sparkles className="w-2.5 h-2.5 fill-slate-950" /> TESLA FOUNDER VIP GRANT
             </span>
             <span className="text-[9.5px] xs:text-[10px] font-black text-emerald-300 flex items-center gap-1.5 truncate">
               <span
                 className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"
-                style={{ animation: 'vipPulse 1.6s ease-in-out infinite' }}
+                style={{ animation: 'vipPulse 1.4s ease-in-out infinite' }}
               />
-              Direct Withdraw
+              First Come, First Served
             </span>
           </div>
 
-          {/* Main Headline */}
-          <div className="relative z-10 flex items-center gap-2.5">
+          {/* Main Headline with Real Elon Musk Portrait */}
+          <div className="relative z-10 flex items-center gap-3">
             <div
-              className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-xl shadow-lg shrink-0 border border-amber-200/60"
-              style={{ animation: 'vipFloat 2.6s ease-in-out infinite' }}
+              className="w-14 h-14 xs:w-16 xs:h-16 rounded-2xl p-[2px] bg-gradient-to-br from-amber-300 via-emerald-400 to-cyan-400 shadow-lg shrink-0 relative"
+              style={{ animation: 'vipFloat 2.8s ease-in-out infinite' }}
             >
-              💎
+              <img
+                src="/assets/elon_vip.jpg"
+                alt="Elon Musk VIP Grant"
+                className="w-full h-full object-cover rounded-[14px]"
+              />
+              <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md bg-emerald-500 text-slate-950 text-[7px] font-black uppercase tracking-tight shadow">
+                VIP
+              </span>
             </div>
             <div className="flex-1 text-left min-w-0">
               <div className="text-white font-black text-xs xs:text-sm tracking-wide leading-tight">
                 Deposit <span className="text-amber-300 font-extrabold">50 USDT</span> ➔ Get{' '}
-                <span className="text-emerald-400 font-black">+20 USDT</span> Instant!
+                <span className="text-emerald-400 font-black">+20 USDT</span>
               </div>
-              <div className="text-slate-300 text-[10.5px] xs:text-[11px] font-semibold mt-0.5 leading-snug">
-                Direct available for withdrawal • +500,000 GH/s Power
+              <div className="text-slate-200 text-[10.5px] xs:text-[11px] font-semibold mt-0.5 leading-snug">
+                Instant bonus • Direct withdrawable • +500K GH/s
               </div>
             </div>
           </div>
 
           {/* Perks Bar */}
           <div className="relative z-10 grid grid-cols-3 gap-1.5 mt-2.5 pt-2.5 border-t border-white/10 text-center">
-            <div className="bg-[#081020] rounded-lg py-1.5 px-1 border border-emerald-500/35 min-w-0">
+            <div className="bg-[#081020]/90 rounded-lg py-1.5 px-1 border border-emerald-500/35 min-w-0">
               <span className="text-[8.5px] text-slate-400 block font-bold truncate">Instant Bonus</span>
               <span className="text-[10.5px] xs:text-[11px] font-black text-emerald-400 truncate block">+20.00 USDT</span>
             </div>
-            <div className="bg-[#081020] rounded-lg py-1.5 px-1 border border-cyan-500/35 min-w-0">
+            <div className="bg-[#081020]/90 rounded-lg py-1.5 px-1 border border-cyan-500/35 min-w-0">
               <span className="text-[8.5px] text-slate-400 block font-bold truncate">Bonus Status</span>
               <span className="text-[10.5px] xs:text-[11px] font-black text-cyan-300 truncate block">Direct Withdraw</span>
             </div>
-            <div className="bg-[#081020] rounded-lg py-1.5 px-1 border border-amber-500/35 min-w-0">
+            <div className="bg-[#081020]/90 rounded-lg py-1.5 px-1 border border-amber-500/35 min-w-0">
               <span className="text-[8.5px] text-slate-400 block font-bold truncate">Daily Yield</span>
               <span className="text-[10.5px] xs:text-[11px] font-black text-amber-300 truncate block">+5.00 USDT/d</span>
             </div>
           </div>
 
-          <div className="relative z-10 mt-2.5 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-500 text-slate-950 text-center text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 shadow-md">
-            <span>CLAIM 50 USDT VIP OFFER (+20 USDT BONUS)</span>
+          <div
+            className="relative z-10 mt-2.5 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 text-slate-950 text-center text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 shadow-md"
+            style={{ animation: 'vipCtaGlow 2.2s ease-in-out infinite' }}
+          >
+            <span>CLAIM 50 USDT VIP OFFER (+20 USDT)</span>
             <ChevronRight className="w-3.5 h-3.5 shrink-0" />
           </div>
 
           <style>{`
             @keyframes vipSheen {
               0% { transform: translateX(-100%); }
-              55%, 100% { transform: translateX(420%); }
+              60%, 100% { transform: translateX(420%); }
             }
             @keyframes vipFloat {
               0%, 100% { transform: translateY(0px); }
               50% { transform: translateY(-3px); }
             }
             @keyframes vipPulse {
-              0%, 100% { opacity: 1; }
-              50% { opacity: 0.35; }
+              0%, 100% { opacity: 1; transform: scale(1); }
+              50% { opacity: 0.4; transform: scale(0.85); }
+            }
+            @keyframes vipCtaGlow {
+              0%, 100% { transform: scale(1); }
+              50% { transform: scale(1.015); }
             }
           `}</style>
         </div>
@@ -779,8 +874,8 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                               : ''}
                           </span>
                         </div>
-                        <div className="grid grid-cols-6 gap-1.5">
-                          {[1, 3, 5, 10, 15, 50].map((amt) => (
+                        <div className="grid grid-cols-4 gap-2 pt-1">
+                          {[10, 35, 50, 100].map((amt) => (
                             <button
                               key={amt}
                               type="button"
@@ -788,18 +883,23 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                                 playFeedback('select');
                                 setDepositAmount(amt);
                               }}
-                              className={`py-2 rounded-xl text-xs font-black transition-colors relative cursor-pointer ${
+                              className={`py-2 px-1 rounded-xl text-[11px] xs:text-xs font-black transition-colors relative cursor-pointer ${
                                 depositAmount === amt
-                                  ? amt === 50
-                                    ? 'bg-gradient-to-r from-amber-500 to-emerald-500 text-slate-950 shadow-md ring-1 ring-amber-300'
+                                  ? amt >= 50
+                                    ? 'bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 shadow-md ring-1 ring-amber-300'
                                     : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md ring-1 ring-emerald-400'
                                   : 'bg-[#111930] text-slate-300 hover:text-white border border-[#1b2544]'
                               }`}
                             >
-                              ${amt}
+                              {amt} <span className="text-[9px] opacity-80">USDT</span>
                               {amt === 50 && (
-                                <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1 py-0.2 bg-amber-400 text-slate-950 text-[6.5px] font-black rounded-full leading-none uppercase whitespace-nowrap">
+                                <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 bg-amber-400 text-slate-950 text-[7px] font-black rounded-full leading-none uppercase whitespace-nowrap shadow">
                                   +$20
+                                </span>
+                              )}
+                              {amt === 100 && (
+                                <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 bg-emerald-400 text-slate-950 text-[7px] font-black rounded-full leading-none uppercase whitespace-nowrap shadow">
+                                  +$40
                                 </span>
                               )}
                             </button>
@@ -843,7 +943,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                           }}
                         >
                           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                          <span>1-Click Pay ${depositAmount} in Wallet</span>
+                          <span>Pay {depositAmount} USDT • Choose Wallet</span>
                         </button>
 
                         {/* Compact Copyable Address */}
@@ -1035,6 +1135,97 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 <span>{isAdChecking ? 'Checking Ad Network...' : 'Watch Sponsored Ads (10-Day Queue)'}</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Device Wallet Connect / Multi-Wallet Chooser Modal */}
+      {walletPickerNet && (
+        <div
+          className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4 select-none"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setWalletPickerNet(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md max-h-[85dvh] overflow-y-auto scrollbar-none bg-[#090e1d] border-t sm:border border-cyan-500/40 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 text-white shadow-2xl space-y-3"
+            style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-[#16213c]">
+              <div className="text-left min-w-0">
+                <h3 className="text-sm font-black text-white">Choose Wallet on Device</h3>
+                <p className="text-[10px] text-slate-400 truncate">
+                  {walletPickerNet.name} • {depositAmount} USDT (Address auto-copied)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWalletPickerNet(null)}
+                className="w-8 h-8 rounded-xl bg-[#131b33] border border-[#223055] text-slate-400 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Primary: Native OS Wallet Chooser (All Installed Wallets) */}
+            <button
+              type="button"
+              onClick={() => launchWalletOption(walletPickerNet, 'system')}
+              className="w-full py-3 px-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-black text-xs uppercase tracking-wide flex items-center justify-between active:scale-[0.98] cursor-pointer shadow-lg"
+            >
+              <span className="flex items-center gap-2">
+                <Zap className="w-4 h-4 shrink-0" />
+                <span>Open System Wallet Picker (All Apps)</span>
+              </span>
+              <ChevronRight className="w-4 h-4 shrink-0" />
+            </button>
+
+            {typeof window !== 'undefined' && Boolean((window as any).ethereum) && (
+              <button
+                type="button"
+                onClick={() => launchWalletOption(walletPickerNet, 'injected')}
+                className="w-full py-2.5 px-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-black text-xs flex items-center justify-between active:scale-[0.98] cursor-pointer"
+              >
+                <span>Connected Browser Web3 Wallet</span>
+                <ChevronRight className="w-4 h-4 shrink-0" />
+              </button>
+            )}
+
+            {/* Specific Installed Wallet Apps */}
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {[
+                { id: 'telegram' as const, label: 'Telegram Wallet', icon: '✈️' },
+                { id: 'tonkeeper' as const, label: 'Tonkeeper', icon: '💎', tonOnly: true },
+                { id: 'metamask' as const, label: 'MetaMask', icon: '🦊' },
+                { id: 'okx' as const, label: 'OKX Wallet', icon: '⚫' },
+                { id: 'binance' as const, label: 'Binance Web3', icon: '🟡' },
+                { id: 'phantom' as const, label: 'Phantom', icon: '👻' },
+                { id: 'trust' as const, label: 'Trust Wallet', icon: '🛡️' },
+              ]
+                .filter((w) => !w.tonOnly || walletPickerNet.id === 'GRAM')
+                .map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => launchWalletOption(walletPickerNet, w.id)}
+                    className="py-2.5 px-3 rounded-xl bg-[#111930] hover:bg-[#172342] border border-[#1f2c50] text-left flex items-center gap-2 active:scale-[0.98] cursor-pointer min-w-0"
+                  >
+                    <span className="text-base shrink-0">{w.icon}</span>
+                    <span className="text-[11px] font-bold text-slate-100 truncate">{w.label}</span>
+                  </button>
+                ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                handleCopyAddress(walletPickerNet.address);
+                setWalletPickerNet(null);
+              }}
+              className="w-full py-2 rounded-xl bg-[#0e1529] border border-[#1d2848] text-slate-300 text-[11px] font-bold hover:text-white cursor-pointer"
+            >
+              Copy Address Only ({walletPickerNet.address.slice(0, 8)}...{walletPickerNet.address.slice(-6)})
+            </button>
           </div>
         </div>
       )}
