@@ -422,14 +422,14 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     if (wallet === 'phantom') {
       return `https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}`;
     }
-    // Trust Wallet HTTPS Universal Links with exact coin / asset IDs
-    if (isTon) return `https://link.trustwallet.com/send?coin=607&address=${encodeURIComponent(addr)}`;
-    if (isSol) return `https://link.trustwallet.com/send?coin=501&address=${encodeURIComponent(addr)}`;
-    if (isUsdtTrc20) return `https://link.trustwallet.com/send?asset=c195_t${tronUsdt}&address=${encodeURIComponent(addr)}`;
-    if (isTrx) return `https://link.trustwallet.com/send?coin=195&address=${encodeURIComponent(addr)}`;
-    if (isUsdtBep20) return `https://link.trustwallet.com/send?asset=c20000714_t${bscUsdt}&address=${encodeURIComponent(addr)}`;
-    if (isBase) return `https://link.trustwallet.com/send?coin=8453&address=${encodeURIComponent(addr)}`;
-    return `https://link.trustwallet.com/send?coin=20000714&address=${encodeURIComponent(addr)}`;
+    // Trust Wallet — use trust:// deep link (opened via Telegram.WebApp.openLink, NOT window.location, so no crash)
+    if (isTon) return `trust://send?asset=c607&address=${encodeURIComponent(addr)}`;
+    if (isSol) return `trust://send?asset=c501&address=${encodeURIComponent(addr)}`;
+    if (isUsdtTrc20) return `trust://send?asset=c195_t${tronUsdt}&address=${encodeURIComponent(addr)}`;
+    if (isTrx) return `trust://send?asset=c195&address=${encodeURIComponent(addr)}`;
+    if (isUsdtBep20) return `trust://send?asset=c20000714_t${bscUsdt}&address=${encodeURIComponent(addr)}`;
+    if (isBase) return `trust://send?asset=c8453&address=${encodeURIComponent(addr)}`;
+    return `trust://send?asset=c20000714_t${bscUsdt}&address=${encodeURIComponent(addr)}`;
   };
 
   const launchWalletOption = async (
@@ -455,10 +455,20 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     const payUrl = getWalletDeepLink(net, wallet as Exclude<WalletOptionId, 'injected'>);
     const hasAutoFill = ['system', 'tonkeeper', 'metamask', 'trust'].includes(wallet);
 
-    // Trust Wallet: address is already copied — just instruct user to open the app manually
+    // Trust Wallet: use trust:// deep link via Telegram.WebApp.openLink (safe — doesn't navigate WebView)
+    // Address already copied above as fallback
     if (wallet === 'trust') {
-      toast.success('✅ Address copied! Open Trust Wallet app → Tap Send → Paste address.', { duration: 4500 });
+      toast.success('Opening Trust Wallet with address pre-filled!');
       setWalletPickerNet(null);
+      try {
+        if ((window as any).Telegram?.WebApp?.openLink) {
+          (window as any).Telegram.WebApp.openLink(payUrl);
+        } else {
+          window.open(payUrl, '_blank', 'noopener,noreferrer');
+        }
+      } catch {
+        toast('Address copied — paste in Trust Wallet to send.', { icon: '📋' });
+      }
       return;
     }
 
