@@ -338,9 +338,28 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     });
   }, []);
 
+  const copyToClipboard = (addr: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(addr).catch(() => {});
+      }
+      const ta = document.createElement('textarea');
+      ta.value = addr;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch {
+      // ignore fallback errors
+    }
+  };
+
   const handleCopyAddress = (addr: string) => {
     triggerHaptic('success');
-    navigator.clipboard?.writeText(addr).catch(() => {});
+    copyToClipboard(addr);
     setCopied(true);
     toast.success('Address copied!');
     setTimeout(() => setCopied(false), 2000);
@@ -349,7 +368,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   const handleOneClickPay = (net: { id: string; name: string; address: string }) => {
     triggerHaptic('medium');
     playFeedback('select');
-    navigator.clipboard?.writeText(net.address).catch(() => {});
+    copyToClipboard(net.address);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
     setWalletPickerNet(net);
@@ -366,13 +385,63 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     | 'phantom'
     | 'trust';
 
+  const getWalletDeepLink = (
+    net: { id: string; name: string; address: string },
+    wallet: Exclude<WalletOptionId, 'injected'>
+  ): string => {
+    const addr = net.address;
+    const isTon = net.id === 'GRAM';
+    const isSol = net.id === 'SOL';
+    const isTrx = net.id === 'TRX';
+    const isUsdtTrc20 = net.id === 'USDT_TRC20';
+    const isUsdtBep20 = net.id === 'USDT_BEP20';
+    const isBase = net.id === 'BASE';
+    const bscUsdt = '0x55d398326f99059fF775485246999027B3197955';
+    const tronUsdt = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
+
+    if (wallet === 'system') {
+      if (isTon) return `ton://transfer/${addr}`;
+      if (isSol) return `solana:${addr}`;
+      if (isTrx || isUsdtTrc20) return `tron:${addr}`;
+      if (isUsdtBep20) return `ethereum:${bscUsdt}@56/transfer?address=${addr}`;
+      if (isBase) return `ethereum:${addr}@8453`;
+      return `ethereum:${addr}@56`;
+    }
+    if (wallet === 'telegram') return 'https://t.me/wallet';
+    if (wallet === 'tonkeeper') return `https://app.tonkeeper.com/transfer/${addr}`;
+    if (wallet === 'metamask') {
+      if (isUsdtBep20) return `https://metamask.app.link/send/${bscUsdt}@56/transfer?address=${addr}`;
+      if (isBase) return `https://metamask.app.link/send/${addr}@8453`;
+      return `https://metamask.app.link/send/${addr}@56`;
+    }
+    if (wallet === 'okx') {
+      return `okx://wallet/dapp/url?dappUrl=${encodeURIComponent(window.location.href)}`;
+    }
+    if (wallet === 'binance') {
+      return 'bnc://app.binance.com/home';
+    }
+    if (wallet === 'phantom') {
+      return isSol
+        ? `solana:${addr}`
+        : `https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}`;
+    }
+    // Trust Wallet universal links with exact coin / asset IDs
+    if (isTon) return `https://link.trustwallet.com/send?coin=607&address=${encodeURIComponent(addr)}`;
+    if (isSol) return `https://link.trustwallet.com/send?coin=501&address=${encodeURIComponent(addr)}`;
+    if (isUsdtTrc20) return `https://link.trustwallet.com/send?asset=c195_t${tronUsdt}&address=${encodeURIComponent(addr)}`;
+    if (isTrx) return `https://link.trustwallet.com/send?coin=195&address=${encodeURIComponent(addr)}`;
+    if (isUsdtBep20) return `https://link.trustwallet.com/send?asset=c20000714_t${bscUsdt}&address=${encodeURIComponent(addr)}`;
+    if (isBase) return `https://link.trustwallet.com/send?coin=8453&address=${encodeURIComponent(addr)}`;
+    return `https://link.trustwallet.com/send?coin=20000714&address=${encodeURIComponent(addr)}`;
+  };
+
   const launchWalletOption = async (
     net: { id: string; name: string; address: string },
     wallet: WalletOptionId
   ) => {
     triggerHaptic('medium');
     playFeedback('select');
-    navigator.clipboard?.writeText(net.address).catch(() => {});
+    copyToClipboard(net.address);
 
     if (wallet === 'injected' && typeof window !== 'undefined' && (window as any).ethereum) {
       try {
@@ -386,39 +455,14 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       }
     }
 
-    const isTon = net.id === 'GRAM';
-    const isSol = net.id === 'SOL';
-    const isTron = net.id === 'USDT_TRC20' || net.id === 'TRX';
-    const isBase = net.id === 'BASE';
-    const trustCoin = isTron ? 195 : isBase ? 8453 : 20000714;
+    const payUrl = getWalletDeepLink(net, wallet as Exclude<WalletOptionId, 'injected'>);
+    const hasAutoFill = ['system', 'tonkeeper', 'metamask', 'trust'].includes(wallet) || (wallet === 'phantom' && net.id === 'SOL');
 
-    let payUrl = '';
-    if (wallet === 'system') {
-      if (isTon) payUrl = `ton://transfer/${net.address}`;
-      else if (isSol) payUrl = `solana:${net.address}`;
-      else if (isTron) payUrl = `tron:${net.address}`;
-      else payUrl = `ethereum:${net.address}`;
-    } else if (wallet === 'telegram') {
-      payUrl = 'https://t.me/wallet';
-    } else if (wallet === 'tonkeeper') {
-      payUrl = `https://app.tonkeeper.com/transfer/${net.address}`;
-    } else if (wallet === 'metamask') {
-      payUrl = `https://metamask.app.link/send/${net.address}`;
-    } else if (wallet === 'okx') {
-      payUrl = `okx://wallet/dapp/details?dappUrl=${encodeURIComponent(window.location.href)}`;
-    } else if (wallet === 'binance') {
-      payUrl = `bnc://app.binance.com/mp/app?appId=123`;
-    } else if (wallet === 'phantom') {
-      payUrl = isSol
-        ? `https://phantom.app/ul/v1/transfer?recipient=${encodeURIComponent(net.address)}`
-        : `https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}`;
-    } else if (wallet === 'trust') {
-      payUrl = isTon
-        ? `https://link.trustwallet.com/send?coin=607&address=${encodeURIComponent(net.address)}`
-        : `https://link.trustwallet.com/send?coin=${trustCoin}&address=${encodeURIComponent(net.address)}`;
-    }
-
-    toast.success(`Address copied! Launching ${wallet === 'system' ? 'device wallet picker' : wallet}...`);
+    toast.success(
+      hasAutoFill
+        ? `Opening ${wallet === 'system' ? 'wallet picker' : wallet} with deposit address pre-filled!`
+        : `Deposit address copied! Paste in ${wallet} to send.`
+    );
     setWalletPickerNet(null);
 
     try {
@@ -427,7 +471,12 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       } else if (payUrl.startsWith('https://') && (window as any).Telegram?.WebApp?.openLink) {
         (window as any).Telegram.WebApp.openLink(payUrl);
       } else if (payUrl) {
-        window.location.href = payUrl;
+        const a = document.createElement('a');
+        a.href = payUrl;
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
       }
     } catch {
       // Clipboard already copied as fallback
@@ -1155,7 +1204,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               <div className="text-left min-w-0">
                 <h3 className="text-sm font-black text-white">Choose Wallet on Device</h3>
                 <p className="text-[10px] text-slate-400 truncate">
-                  {walletPickerNet.name} • {depositAmount} USDT (Address auto-copied)
+                  {walletPickerNet.name} • {depositAmount} USDT • Auto-fills Tesla Mining address
                 </p>
               </div>
               <button
@@ -1164,6 +1213,25 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 className="w-8 h-8 rounded-xl bg-[#131b33] border border-[#223055] text-slate-400 hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
               >
                 ✕
+              </button>
+            </div>
+
+            {/* Verified Tesla Mining Deposit Address Preview */}
+            <div className="px-3 py-2 rounded-xl bg-[#070b17] border border-emerald-500/30 flex items-center justify-between gap-2">
+              <div className="min-w-0 text-left">
+                <span className="text-[9px] font-black uppercase tracking-wider text-emerald-400 block">
+                  ✓ Tesla Mining {walletPickerNet.name} Address (Copied)
+                </span>
+                <span className="font-mono text-[10.5px] text-cyan-200 truncate block select-all">
+                  {walletPickerNet.address}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopyAddress(walletPickerNet.address)}
+                className="px-2 py-1 rounded-lg bg-[#141e38] text-cyan-300 text-[10px] font-bold shrink-0 cursor-pointer"
+              >
+                Copy
               </button>
             </div>
 
@@ -1194,15 +1262,25 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
             {/* Specific Installed Wallet Apps */}
             <div className="grid grid-cols-2 gap-2 pt-1">
               {[
-                { id: 'telegram' as const, label: 'Telegram Wallet', icon: '✈️' },
-                { id: 'tonkeeper' as const, label: 'Tonkeeper', icon: '💎', tonOnly: true },
-                { id: 'metamask' as const, label: 'MetaMask', icon: '🦊' },
-                { id: 'okx' as const, label: 'OKX Wallet', icon: '⚫' },
-                { id: 'binance' as const, label: 'Binance Web3', icon: '🟡' },
-                { id: 'phantom' as const, label: 'Phantom', icon: '👻' },
-                { id: 'trust' as const, label: 'Trust Wallet', icon: '🛡️' },
+                { id: 'telegram' as const, label: 'Telegram Wallet', icon: '✈️', supported: true },
+                { id: 'tonkeeper' as const, label: 'Tonkeeper', icon: '💎', supported: walletPickerNet.id === 'GRAM' },
+                {
+                  id: 'metamask' as const,
+                  label: 'MetaMask',
+                  icon: '🦊',
+                  supported: ['USDT_BEP20', 'BNB', 'BASE'].includes(walletPickerNet.id),
+                },
+                { id: 'okx' as const, label: 'OKX Wallet', icon: '⚫', supported: true },
+                { id: 'binance' as const, label: 'Binance Web3', icon: '🟡', supported: true },
+                {
+                  id: 'phantom' as const,
+                  label: 'Phantom',
+                  icon: '👻',
+                  supported: ['SOL', 'BASE'].includes(walletPickerNet.id),
+                },
+                { id: 'trust' as const, label: 'Trust Wallet', icon: '🛡️', supported: true },
               ]
-                .filter((w) => !w.tonOnly || walletPickerNet.id === 'GRAM')
+                .filter((w) => w.supported)
                 .map((w) => (
                   <button
                     key={w.id}
