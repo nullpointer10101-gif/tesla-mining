@@ -2725,6 +2725,9 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
             historyEntry.sentCount = sent;
             historyEntry.failedCount = failed;
             historyEntry.totalCount = total;
+            if ((sent + failed) % 500 === 0) {
+              saveDb();
+            }
           },
         });
         historyEntry.sentCount = tgResult.sent || 0;

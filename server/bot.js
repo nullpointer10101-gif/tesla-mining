@@ -48,6 +48,7 @@ export async function tgRequest(method, payload) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(12000),
     });
     return await res.json();
   } catch (err) {
