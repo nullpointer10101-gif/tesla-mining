@@ -455,6 +455,13 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     const payUrl = getWalletDeepLink(net, wallet as Exclude<WalletOptionId, 'injected'>);
     const hasAutoFill = ['system', 'tonkeeper', 'metamask', 'trust'].includes(wallet);
 
+    // Trust Wallet: address is already copied — just instruct user to open the app manually
+    if (wallet === 'trust') {
+      toast.success('✅ Address copied! Open Trust Wallet app → Tap Send → Paste address.', { duration: 4500 });
+      setWalletPickerNet(null);
+      return;
+    }
+
     toast.success(
       hasAutoFill
         ? `Opening ${wallet === 'system' ? 'wallet' : wallet} with deposit address pre-filled!`
@@ -1329,6 +1336,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
             <div className="grid grid-cols-2 gap-2 pt-1">
               {[
                 { id: 'telegram' as const, label: 'Telegram Wallet', icon: '✈️', supported: true },
+                { id: 'trust' as const, label: 'Trust Wallet', icon: '🛡️', supported: true },
                 { id: 'tonkeeper' as const, label: 'Tonkeeper', icon: '💎', supported: walletPickerNet.id === 'GRAM' },
                 {
                   id: 'metamask' as const,
@@ -1344,7 +1352,6 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                   icon: '👻',
                   supported: ['SOL', 'BASE'].includes(walletPickerNet.id),
                 },
-                { id: 'trust' as const, label: 'Trust Wallet', icon: '🛡️', supported: true },
               ]
                 .filter((w) => w.supported)
                 .map((w) => (
