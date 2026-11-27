@@ -1185,6 +1185,55 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               </button>
             </div>
 
+            {/* 5. METHOD 2: Free Ad-Based Withdrawal (UI-only dopamine, no backend) */}
+            <div className="p-3 rounded-2xl bg-[#090e1c]/90 border border-[#1d2745] text-left space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-slate-300">
+                  <Tv className="w-3 h-3 text-cyan-400" />
+                  Free Withdrawal Method
+                </span>
+                <span className="text-[9px] font-bold text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/30">
+                  FREE • No Deposit
+                </span>
+              </div>
+
+              <p className="text-[10px] text-slate-400 leading-snug">
+                Watch & complete daily sponsored ads for <strong className="text-slate-200">15 consecutive days</strong> to pass free AML verification. Missing a day resets your streak.
+              </p>
+
+              <div className="flex items-center justify-between gap-2 px-2.5 py-2 bg-[#070b17] border border-[#1a2340] rounded-xl">
+                <div className="min-w-0">
+                  <span className="text-[9px] text-slate-500 block">Daily Ad Streak</span>
+                  <span className="text-xs font-black text-cyan-300">Day 0 / 15</span>
+                </div>
+                <div className="w-24 bg-[#0c1224] h-2 rounded-full overflow-hidden border border-[#1d2a4d]">
+                  <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" style={{ width: '0%' }} />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('medium');
+                  playFeedback('select');
+                  toast.loading('Loading sponsored ad...', { duration: 2500 });
+                  setTimeout(() => {
+                    toast.dismiss();
+                    toast.error('No ads available in your region right now. Try again later or use instant AML clearance above.', { duration: 4000 });
+                    triggerHaptic('warning');
+                  }, 2800);
+                }}
+                className="w-full py-2.5 rounded-xl font-bold text-white text-[11px] transition-all cursor-pointer bg-gradient-to-r from-cyan-600/80 to-blue-600/80 hover:from-cyan-500 hover:to-blue-500 border border-cyan-500/40 active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-sm"
+              >
+                <Tv className="w-3.5 h-3.5 text-cyan-200" />
+                <span>Watch Today's Ad (Day 1 of 15)</span>
+              </button>
+
+              <p className="text-[8.5px] text-slate-600 text-center leading-snug">
+                Ad availability depends on your region & device. Instant AML clearance above is recommended for faster access.
+              </p>
+            </div>
+
           </div>
         </div>
       )}
