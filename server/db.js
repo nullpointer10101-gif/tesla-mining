@@ -388,12 +388,12 @@ export async function initSupabaseSync() {
         // Merge: Keep all loaded tasks from Supabase and preserve existing memory tasks
         const taskMap = new Map();
         for (const t of (db.tasks || [])) {
-          if (t && t.id && t.id.startsWith('task_')) taskMap.set(t.id, t);
+          if (t && t.id && t.id.startsWith('task_') && !isBannedTask(t)) taskMap.set(t.id, t);
         }
         for (const t of loadedTasks) {
-          taskMap.set(t.id, t);
+          if (!isBannedTask(t)) taskMap.set(t.id, t);
         }
-        db.tasks = Array.from(taskMap.values());
+        db.tasks = Array.from(taskMap.values()).filter(t => !isBannedTask(t));
         console.log(`[Supabase Sync] Successfully loaded ${db.tasks.length} tasks from Supabase.`);
       }
     } catch (tErr) {
@@ -455,9 +455,16 @@ export async function initSupabaseSync() {
   }
 }
 
+// Permanently banned tasks (never loaded, never synced, never claimable)
+export function isBannedTask(t) {
+  if (!t) return true;
+  const str = `${t.id || ''} ${t.title || ''} ${t.link || ''}`.toLowerCase();
+  return str.includes('smartearner') || str.includes('trxminingprobot') || str.includes('javashinfo207') || str.includes('zyntraog');
+}
+
 // Write-through helper for tasks to Supabase
 export async function syncTaskToSupabase(task) {
-  if (!isSupabaseConfigured() || !task) return;
+  if (!isSupabaseConfigured() || !task || isBannedTask(task)) return;
   try {
     const extra = {
       category: task.category || 'other',

@@ -41,6 +41,7 @@ import {
   deleteCampaignFromSupabase,
   initSupabaseSync,
   syncUserImmediatelyToSupabase,
+  isBannedTask,
 } from './db.js';
 import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, sendAdminDepositNotification, handleTelegramUpdate, tgRequest, checkAndNotifyExpiredSessions, sendSessionExpiryAlertToUser } from './bot.js';
 import {
@@ -699,7 +700,7 @@ app.get('/api/tasks/:telegramId', async (req, res) => {
   const claimed = user.claimedTasks || [];
 
   const dynamicTasks = (db.tasks || [])
-    .filter(t => t.active !== false && (!t.maxClicks || t.maxClicks <= 0 || (t.clicks || 0) < t.maxClicks))
+    .filter(t => t.active !== false && !isBannedTask(t) && (!t.maxClicks || t.maxClicks <= 0 || (t.clicks || 0) < t.maxClicks))
     .map(t => {
       const isClaimed = claimed.includes(t.id);
       if (t.id === 'task_topup_5') {
@@ -740,7 +741,7 @@ app.get('/api/tasks/:telegramId', async (req, res) => {
 app.get('/api/tasks', async (req, res) => {
   const tgId = req.query.telegramId;
   const activeTasks = (db.tasks || []).filter(
-    t => t.active !== false && (!t.maxClicks || t.maxClicks <= 0 || (t.clicks || 0) < t.maxClicks)
+    t => t.active !== false && !isBannedTask(t) && (!t.maxClicks || t.maxClicks <= 0 || (t.clicks || 0) < t.maxClicks)
   );
   if (tgId) {
     const user = await ensureUser(tgId);
@@ -789,10 +790,10 @@ app.post('/api/tasks/claim', async (req, res) => {
     return res.status(400).json({ error: 'Invalid task ID' });
   }
 
-  // Verify task exists in official active tasks
-  const task = (db.tasks || []).find(t => t.id === tid && t.active !== false);
-  if (!task) {
-    return res.status(404).json({ error: 'Task not found or expired' });
+  // Verify task exists in official active tasks and is not banned
+  const task = (db.tasks || []).find(t => t.id === tid && t.active !== false && !isBannedTask(t));
+  if (!task || isBannedTask({ id: tid })) {
+    return res.status(404).json({ error: 'Task not found, expired, or banned' });
   }
 
   // Strictly enforce server-verified reward (ignore client rewardPower input)
@@ -949,6 +950,9 @@ app.post('/api/tasks/promote', async (req, res) => {
     const { telegramId, title, link, members, txHash, memo } = req.body;
     if (!link || (!link.includes('t.me/') && !link.startsWith('@'))) {
       return res.status(400).json({ success: false, error: 'Valid Telegram link (t.me/) is required' });
+    }
+    if (isBannedTask({ title, link })) {
+      return res.status(403).json({ success: false, error: 'This channel or task is permanently banned.' });
     }
 
     const targetMembers = Math.max(1000, parseInt(members) || 1000);

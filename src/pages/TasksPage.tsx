@@ -607,6 +607,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   // 1. Promoter & Partner Channels (tasks with links) — keep all active tasks visible to all users
   const rawPromoterTasks = dynamicTasks
     .filter((t) => {
+      const checkStr = `${t.id || ''} ${t.title || ''} ${t.link || ''}`.toLowerCase();
+      if (checkStr.includes('smartearner') || checkStr.includes('trxminingprobot') || checkStr.includes('javashinfo207') || checkStr.includes('zyntraog')) return false;
       if (t.id === 'task_tg_channel' || t.id === 'task_tg_chat') return false;
       if (t.category === 'referral' || String(t.id).startsWith('task_invite_') || String(t.id).startsWith('task_ref_')) return false;
       if (t.category === 'deposit' || t.id === 'task_topup_5' || t.id === 'task_reinvest_5' || (t.category === 'other' && !t.link)) return false;
