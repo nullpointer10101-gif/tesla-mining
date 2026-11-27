@@ -2538,11 +2538,11 @@ app.post('/api/admin/tasks/:taskId/toggle-active', requireAdminAuth, (req, res) 
   res.json({ success: true, message: `Task ${task.active ? 'resumed' : 'paused'}`, task, tasks: db.tasks });
 });
 
-app.delete('/api/admin/tasks/:taskId', requireAdminAuth, (req, res) => {
+app.delete('/api/admin/tasks/:taskId', requireAdminAuth, async (req, res) => {
   const { taskId } = req.params;
-  db.tasks = (db.tasks || []).filter(t => t.id !== taskId);
+  db.tasks = (db.tasks || []).filter(t => String(t.id) !== String(taskId));
   saveDb();
-  deleteTaskFromSupabase(taskId);
+  await deleteTaskFromSupabase(taskId);
   addAuditLog('TASK_DELETE', `Deleted task ${taskId}`, 'SuperAdmin');
   res.json({ success: true, tasks: db.tasks });
 });

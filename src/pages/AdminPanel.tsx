@@ -542,10 +542,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   };
 
   const handleDeleteAdminTask = async (taskId: string) => {
-    if (!confirm('Delete this task?')) return;
     try {
       await adminApi.deleteTask(taskId);
-      toast.success('Task deleted');
+      toast.success('Task deleted permanently!');
       loadAdminTasks();
     } catch {
       toast.error('Failed to delete task');
