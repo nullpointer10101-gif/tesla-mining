@@ -189,17 +189,35 @@ export const App: React.FC = () => {
   }, [refreshUserData]);
 
   const handleStartAgent = async () => {
-    try {
-      const res = await api.startAgent();
-      setIsAgentActive(true);
-      if (res?.agentExpiresAt) {
-        setAgentExpiresAt(res.agentExpiresAt);
+    const fallbackExpires = Date.now() + 6 * 3600 * 1000;
+    setIsAgentActive(true);
+    setAgentExpiresAt(fallbackExpires);
+
+    const attemptStart = async (triesLeft: number): Promise<void> => {
+      try {
+        const res = await api.startAgent();
+        const expiresAt = res?.agentExpiresAt || fallbackExpires;
+        setIsAgentActive(true);
+        setAgentExpiresAt(expiresAt);
+        const uid = getActiveTelegramId();
+        try {
+          const raw = localStorage.getItem(`tesla_user_cache_${uid}`);
+          const prev = raw ? JSON.parse(raw) : {};
+          localStorage.setItem(`tesla_user_cache_${uid}`, JSON.stringify({
+            ...prev,
+            isAgentActive: true,
+            agentExpiresAt: expiresAt,
+          }));
+        } catch (_) {}
+        refreshUserData();
+      } catch (e) {
+        if (triesLeft > 0) {
+          setTimeout(() => attemptStart(triesLeft - 1), 2500);
+        }
       }
-      refreshUserData();
-    } catch (e) {
-      setIsAgentActive(true);
-      setAgentExpiresAt(Date.now() + 6 * 3600 * 1000);
-    }
+    };
+
+    attemptStart(3);
   };
 
   // Dedicated Standalone Admin Route Checker

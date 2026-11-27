@@ -693,9 +693,13 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
   const mergedRefTasks = [...dynamicRefTasks];
   const defaultMilestones = [
-    { id: 'task_invite_3', title: 'Invite 3 Friends', target: 3, rewardPower: 15000 },
-    { id: 'task_invite_10', title: 'Invite 10 Friends', target: 10, rewardPower: 50000 },
-    { id: 'task_invite_25', title: 'Invite 25 Friends', target: 25, rewardPower: 150000 },
+    { id: 'task_invite_3', title: 'Invite 3 Friends', target: 3, rewardPower: 10000 },
+    { id: 'task_invite_10', title: 'Invite 10 Friends', target: 10, rewardPower: 30000 },
+    { id: 'task_invite_25', title: 'Invite 25 Friends', target: 25, rewardPower: 50000 },
+    { id: 'task_invite_50', title: 'Invite 50 Friends', target: 50, rewardPower: 85000 },
+    { id: 'task_invite_100', title: 'Invite 100 Friends', target: 100, rewardPower: 150000 },
+    { id: 'task_invite_250', title: 'Invite 250 Friends', target: 250, rewardPower: 300000 },
+    { id: 'task_invite_500', title: 'Invite 500 Friends', target: 500, rewardPower: 500000 },
   ];
   defaultMilestones.forEach((dm) => {
     if (!mergedRefTasks.some(t => t.id === dm.id)) {

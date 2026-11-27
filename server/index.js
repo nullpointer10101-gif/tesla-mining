@@ -272,7 +272,7 @@ app.post('/api/agent/start', async (req, res) => {
   user.lastHarvestAt = now;
   user.sessionExpiryAlertSentFor = null;
   saveDb(user);
-  syncUserImmediatelyToSupabase(user).catch(() => {});
+  await syncUserImmediatelyToSupabase(user);
 
   res.json({
     success: true,
@@ -357,7 +357,7 @@ app.post('/api/user/claim-channels', async (req, res) => {
   }
 
   saveDb(user);
-  syncUserImmediatelyToSupabase(user).catch(() => {});
+  await syncUserImmediatelyToSupabase(user);
 
   addAuditLog(
     'CHANNEL_BONUS_CLAIMED',
@@ -408,7 +408,7 @@ app.post('/api/power/buy', async (req, res) => {
     timestamp: Date.now(),
   });
   saveDb(user);
-  syncUserImmediatelyToSupabase(user).catch(() => {});
+  await syncUserImmediatelyToSupabase(user);
 
   res.json({
     success: true,
@@ -452,7 +452,7 @@ app.post('/api/tokens/sell', async (req, res) => {
     timestamp: Date.now(),
   });
   saveDb(user);
-  syncUserImmediatelyToSupabase(user).catch(() => {});
+  await syncUserImmediatelyToSupabase(user);
 
   res.json({
     success: true,
@@ -499,7 +499,7 @@ app.post('/api/reinvest', async (req, res) => {
     timestamp: Date.now(),
   });
   saveDb(user);
-  syncUserImmediatelyToSupabase(user).catch(() => {});
+  await syncUserImmediatelyToSupabase(user);
 
   res.json({
     success: true,
@@ -870,7 +870,7 @@ app.post('/api/tasks/watch-ad', async (req, res) => {
   user.power = (user.power || 100) + REWARD_POWER;
 
   saveDb(user);
-  syncUserImmediatelyToSupabase(user).catch(() => {});
+  await syncUserImmediatelyToSupabase(user);
 
   addAuditLog(
     'WATCH_AD_REWARD',
@@ -1632,7 +1632,7 @@ app.post('/api/referral-crates/open', async (req, res) => {
   });
 
   saveDb(user);
-  syncUserImmediatelyToSupabase(user).catch(() => {});
+  await syncUserImmediatelyToSupabase(user);
   addAuditLog('REFERRAL_CRATE_CLAIM', `User ${telegramId} unboxed Tier ${tierId} (${targetTier.tierName}): +${reward.rewardPower} Power, $${reward.rewardUsdt} USDT, ${reward.rewardGram} GRAM`, String(telegramId));
 
   res.json({
