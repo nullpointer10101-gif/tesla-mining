@@ -509,6 +509,10 @@ export async function getBroadcastTargetIds(targetAudience = 'ALL', testChatId =
   if (targetAudience === 'TEST_SINGLE' && testChatId) {
     return [String(testChatId)];
   }
+  if (targetAudience === 'ADMIN_ONLY') {
+    const adminId = BOT_CONFIG.adminId || db.settings?.adminTelegramId || process.env.ADMIN_TELEGRAM_ID || process.env.ADMIN_CHAT_ID || '6446145632';
+    return [String(adminId)];
+  }
 
   // 1. Fetch directly from Supabase PostgreSQL to reach 100% of all registered miners (~40k+)
   if (isSupabaseConfigured()) {
