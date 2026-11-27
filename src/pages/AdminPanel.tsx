@@ -819,6 +819,64 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     }
   }, [isAuthenticated, loadAllData, loadOverview]);
 
+  // Auto-resume live polling if a broadcast is still in-progress when page loads / tab switches
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let resumeTimer: ReturnType<typeof setInterval> | null = null;
+    let consecutiveErrors = 0;
+
+    const startResumePolling = (broadcastId: string, total: number) => {
+      resumeTimer = setInterval(async () => {
+        try {
+          const histRes = await adminApi.getBroadcastHistory();
+          const list = histRes?.history || histRes?.data?.history || (Array.isArray(histRes) ? histRes : []);
+          setBroadcastHistory(list);
+          const current = list.find((h: any) => h.id === broadcastId) || list[0];
+          consecutiveErrors = 0;
+          if (current) {
+            const curSent = Number(current.sentCount ?? current.sent ?? 0);
+            const curFailed = Number(current.failedCount ?? current.failed ?? 0);
+            const curTotal = Number(current.totalCount ?? current.total ?? total);
+            const updated = {
+              id: current.id,
+              sent: curSent,
+              failed: curFailed,
+              total: curTotal,
+              status: current.status,
+              targetAudience: current.targetAudience || 'ALL',
+              timestamp: current.timestamp || Date.now(),
+            };
+            setLastBroadcastResult(updated);
+            try { localStorage.setItem('tesla_last_broadcast_stats', JSON.stringify(updated)); } catch {}
+            if (current.status === 'COMPLETED' || current.status === 'FAILED' || (curSent + curFailed >= curTotal && curTotal > 0)) {
+              if (resumeTimer) clearInterval(resumeTimer);
+            }
+          }
+        } catch (_) {
+          consecutiveErrors++;
+          if (consecutiveErrors >= 10 && resumeTimer) clearInterval(resumeTimer);
+        }
+      }, 3000);
+    };
+
+    // Check on mount if there's an active broadcast that needs live tracking
+    adminApi.getBroadcastHistory().then((histRes: any) => {
+      const list = histRes?.history || histRes?.data?.history || (Array.isArray(histRes) ? histRes : []);
+      const latest = list[0];
+      if (latest) {
+        const sent = Number(latest.sentCount ?? latest.sent ?? 0);
+        const failed = Number(latest.failedCount ?? latest.failed ?? 0);
+        const total = Number(latest.totalCount ?? latest.total ?? 0);
+        const isActive = latest.status !== 'COMPLETED' && latest.status !== 'FAILED' && total > 0 && (sent + failed) < total;
+        if (isActive) {
+          startResumePolling(latest.id, total);
+        }
+      }
+    }).catch(() => {});
+
+    return () => { if (resumeTimer) clearInterval(resumeTimer); };
+  }, [isAuthenticated]);
+
   useEffect(() => {
     if (isAuthenticated && currentTab === 'users') loadUsers();
     if (isAuthenticated && currentTab === 'deposits') loadDeposits();
@@ -916,20 +974,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       // Refresh broadcast history immediately
       await loadBroadcastHistory();
 
-      // Live poll until broadcast completes (up to 3 minutes)
-      let pollCount = 0;
+      // Live poll until broadcast completes — no hard cap, stops when done
+      const broadcastId = entry.id;
+      let consecutiveErrors = 0;
       const pollTimer = setInterval(async () => {
-        pollCount++;
         try {
           const histRes = await adminApi.getBroadcastHistory();
           const list = histRes?.history || histRes?.data?.history || (Array.isArray(histRes) ? histRes : []);
           setBroadcastHistory(list);
-          const current = list.find((h: any) => h.id === entry.id) || list[0];
+          const current = list.find((h: any) => h.id === broadcastId) || list[0];
+          consecutiveErrors = 0;
           if (current) {
             const curSent = Number(current.sentCount ?? current.sent ?? 0);
             const curFailed = Number(current.failedCount ?? current.failed ?? 0);
             const curTotal = Number(current.totalCount ?? current.total ?? total);
-            setLastBroadcastResult({
+            const updated = {
               id: current.id,
               sent: curSent,
               failed: curFailed,
@@ -938,17 +997,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
               targetAudience: current.targetAudience || hypeAudience,
               timestamp: current.timestamp || Date.now(),
               messagePreview: hypeContent.slice(0, 100),
-            });
+            };
+            setLastBroadcastResult(updated);
+            try { localStorage.setItem('tesla_last_broadcast_stats', JSON.stringify(updated)); } catch {}
 
+            // Stop polling when broadcast is fully done
             if (current.status === 'COMPLETED' || current.status === 'FAILED' || (curSent + curFailed >= curTotal && curTotal > 0)) {
               clearInterval(pollTimer);
             }
           }
-        } catch (_) {}
-        if (pollCount >= 90) {
-          clearInterval(pollTimer);
+        } catch (_) {
+          consecutiveErrors++;
+          // Stop polling only after 10 consecutive network errors
+          if (consecutiveErrors >= 10) clearInterval(pollTimer);
         }
-      }, 2000);
+      }, 3000);
     } catch (err: any) {
       console.error('Failed to send broadcast:', err);
       toast.error(err?.response?.data?.error || err?.message || 'Failed to send broadcast', { id: tId });
