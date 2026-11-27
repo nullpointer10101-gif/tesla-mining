@@ -2940,28 +2940,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
                     ATTACH PHOTO / BANNER (OPTIONAL)
                   </label>
-                  <div className="flex flex-wrap gap-2 mb-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
                     {[
                       { label: '⚡ Elon Tesla VIP', url: 'https://tesla-mini-app.vercel.app/assets/promos/elon_tesla_vip.jpg' },
                       { label: '🖥️ Tesla Datacenter', url: 'https://tesla-mini-app.vercel.app/assets/promos/tesla_datacenter_ai.jpg' },
                       { label: '💸 Cyber Payout Vault', url: 'https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg' },
                       { label: '🤖 Optimus AI Rig', url: 'https://tesla-mini-app.vercel.app/assets/promos/optimus_mining_rig.jpg' },
-                      { label: '⚡ Tesla Official (File ID)', url: 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E' },
-                      { label: 'Text Only (No Photo)', url: '' },
-                    ].map((preset) => (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        onClick={() => setHypePhotoUrl(preset.url)}
-                        className={`px-2.5 py-1 rounded text-[11px] font-bold border cursor-pointer transition-colors ${
-                          hypePhotoUrl === preset.url
-                            ? 'bg-amber-400/20 text-amber-300 border-amber-400'
-                            : 'bg-[#181B22] text-zinc-400 border-zinc-700 hover:text-white'
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
+                      { label: '⚡ Official File ID', url: 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E' },
+                      { label: '🚫 No Photo', url: '' },
+                    ].map((preset) => {
+                      const isImage = preset.url.startsWith('http') || preset.url.startsWith('/');
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => setHypePhotoUrl(preset.url)}
+                          className={`p-1.5 rounded-lg text-[11px] font-bold border cursor-pointer transition-all text-left flex flex-col gap-1.5 ${
+                            hypePhotoUrl === preset.url
+                              ? 'bg-amber-400/20 text-amber-300 border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.2)]'
+                              : 'bg-[#181B22] text-zinc-400 border-zinc-700 hover:text-white hover:border-zinc-500'
+                          }`}
+                        >
+                          {isImage && (
+                            <img
+                              src={preset.url}
+                              alt={preset.label}
+                              className="w-full h-14 object-cover rounded border border-zinc-800"
+                            />
+                          )}
+                          <span className="truncate w-full px-0.5">{preset.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                   <input
                     type="text"
@@ -3008,9 +3018,48 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
               {/* Mobile Preview */}
               <div className="lg:col-span-5 bg-[#12141A] border border-zinc-800/80 rounded-xl p-5 space-y-4">
-                <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
-                  <span>📱</span>
-                  <h4 className="font-bold text-white text-sm">Telegram Bot Preview</h4>
+                <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+                  <div className="flex items-center gap-2">
+                    <span>📱</span>
+                    <h4 className="font-bold text-white text-sm">Live Telegram Preview</h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const targetId = testTelegramId.trim() || '6446145632';
+                      if (!hypeContent.trim()) {
+                        toast.error('Message content cannot be empty');
+                        return;
+                      }
+                      setIsSendingTest(true);
+                      const tId = toast.loading(`Sending preview to ${targetId}...`);
+                      try {
+                        const buttons = [];
+                        if (hypeButtonText && hypeButtonUrl) {
+                          buttons.push({ text: hypeButtonText, url: hypeButtonUrl, isWebApp: true });
+                        }
+                        if (hypeButton2Text && hypeButton2Url) {
+                          buttons.push({ text: hypeButton2Text, url: hypeButton2Url });
+                        }
+                        await adminApi.sendTestBroadcast({
+                          templateId: hypeTemplate,
+                          message: hypeContent,
+                          photoUrl: hypePhotoUrl || undefined,
+                          buttons,
+                          testChatId: targetId,
+                        });
+                        toast.success(`Preview sent to Telegram (${targetId})!`, { id: tId });
+                      } catch (err: any) {
+                        toast.error(err?.response?.data?.error || 'Preview send failed', { id: tId });
+                      } finally {
+                        setIsSendingTest(false);
+                      }
+                    }}
+                    disabled={isSendingTest}
+                    className="px-2.5 py-1 rounded-lg bg-[#2AABEE]/20 hover:bg-[#2AABEE]/30 border border-[#2AABEE]/40 text-[#5ec5ff] text-[10px] font-bold uppercase cursor-pointer disabled:opacity-50 transition-colors"
+                  >
+                    {isSendingTest ? 'Sending...' : '📲 Send Preview'}
+                  </button>
                 </div>
 
                 <div className="bg-[#181B22] border border-zinc-800 rounded-xl p-4 space-y-3 font-sans">
@@ -3018,21 +3067,49 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     <div className="w-6 h-6 rounded-full bg-amber-400 flex items-center justify-center text-black font-bold text-xs">
                       ⚡
                     </div>
-                    <span className="font-bold text-white text-xs">Tesla Mining Farm Bot</span>
+                    <span className="font-bold text-white text-xs">Tesla Mining</span>
+                    <span className="text-[10px] text-zinc-500 ml-auto">bot</span>
                   </div>
 
-                  <div className="bg-[#0D0F17] rounded-lg p-3 text-xs text-zinc-200 whitespace-pre-wrap font-mono leading-relaxed border border-zinc-800">
-                    {hypeContent}
-                  </div>
+                  {/* Attached Photo Preview */}
+                  {hypePhotoUrl && (
+                    hypePhotoUrl.startsWith('http') || hypePhotoUrl.startsWith('/') ? (
+                      <div className="rounded-lg overflow-hidden border border-zinc-800 bg-black">
+                        <img
+                          src={hypePhotoUrl}
+                          alt="Broadcast Banner Preview"
+                          className="w-full max-h-48 object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-mono flex items-center gap-2">
+                        <span>🖼️</span>
+                        <span className="truncate">Telegram Photo Attached ({hypePhotoUrl.slice(0, 18)}...)</span>
+                      </div>
+                    )
+                  )}
+
+                  {/* Formatted Telegram HTML Message Preview */}
+                  <div
+                    className="bg-[#0D0F17] rounded-lg p-3.5 text-[13px] text-zinc-100 leading-relaxed border border-zinc-800 break-words"
+                    dangerouslySetInnerHTML={{
+                      __html: (hypeContent || '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/&lt;(\/?(b|strong|i|em|u|code))&gt;/gi, '<$1>')
+                        .replace(/\n/g, '<br />'),
+                    }}
+                  />
 
                   <div className="flex flex-col sm:flex-row gap-2">
                     {hypeButtonText && (
-                      <div className="flex-1 py-2.5 rounded-lg bg-[#2AABEE] text-white font-bold text-xs text-center shadow-sm">
+                      <div className="flex-1 py-2.5 px-3 rounded-lg bg-[#2AABEE] text-white font-bold text-xs text-center shadow-sm">
                         {hypeButtonText}
                       </div>
                     )}
                     {hypeButton2Text && (
-                      <div className="flex-1 py-2.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-xs text-center shadow-sm">
+                      <div className="flex-1 py-2.5 px-3 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-xs text-center shadow-sm">
                         {hypeButton2Text}
                       </div>
                     )}

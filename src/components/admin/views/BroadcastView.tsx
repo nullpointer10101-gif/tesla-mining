@@ -215,14 +215,23 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
                   <button
                     key={p.id}
                     onClick={() => setBroadcastForm({ ...broadcastForm, photoUrl: p.url })}
-                    className={`p-2 rounded border text-left transition-colors cursor-pointer ${
+                    className={`p-2 rounded border text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
                       broadcastForm.photoUrl === p.url
                         ? 'bg-[#181D2A] border-red-500/60 text-white'
                         : 'bg-[#121520] border-[#1E2330] text-slate-400 hover:text-white'
                     }`}
                   >
-                    <div className="text-[10px] text-slate-500 uppercase">{p.badge}</div>
-                    <div className="text-xs font-semibold truncate mt-0.5">{p.title}</div>
+                    {(p.url.startsWith('http') || p.url.startsWith('/')) && (
+                      <img
+                        src={p.url}
+                        alt={p.title}
+                        className="w-full h-14 object-cover rounded border border-[#1E2330]"
+                      />
+                    )}
+                    <div>
+                      <div className="text-[10px] text-slate-500 uppercase">{p.badge}</div>
+                      <div className="text-xs font-semibold truncate mt-0.5">{p.title}</div>
+                    </div>
                   </button>
                 ))}
               </div>
