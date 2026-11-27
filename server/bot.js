@@ -625,7 +625,10 @@ class BroadcastRateLimiter {
 async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup) {
   try {
     let res;
-    const cleanPhoto = (photoUrl || '').trim();
+    const rawPhoto = (photoUrl || '').trim();
+    const cleanPhoto = rawPhoto.startsWith('/')
+      ? `${BOT_CONFIG.webAppUrl.replace(/\/$/, '')}${rawPhoto}`
+      : rawPhoto;
     if (cleanPhoto) {
       const photoPayload = broadcastCachedPhotoFileId || cleanPhoto;
       res = await tgRequest('sendPhoto', {

@@ -61,28 +61,34 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
 
   const photoPresets = [
     {
+      id: 'elon_vip',
+      title: '⚡ Elon Tesla VIP',
+      url: 'https://tesla-mini-app.vercel.app/assets/promos/elon_tesla_vip.jpg',
+      badge: 'New • VIP Promo',
+    },
+    {
+      id: 'tesla_dc',
+      title: '🖥️ Tesla AI Datacenter',
+      url: 'https://tesla-mini-app.vercel.app/assets/promos/tesla_datacenter_ai.jpg',
+      badge: 'New • Supercluster',
+    },
+    {
+      id: 'cyber_vault',
+      title: '💸 Cyber Payout Vault',
+      url: 'https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg',
+      badge: 'New • Payouts',
+    },
+    {
+      id: 'optimus_rig',
+      title: '🤖 Optimus AI Rig',
+      url: 'https://tesla-mini-app.vercel.app/assets/promos/optimus_mining_rig.jpg',
+      badge: 'New • Auto-Miner',
+    },
+    {
       id: 'tesla_ai',
-      title: 'Tesla AI Mining (Real)',
+      title: 'Tesla AI Mining (Official)',
       url: 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E',
-      badge: 'Permanent Telegram 8K',
-    },
-    {
-      id: 'supercluster',
-      title: 'Tesla Datacenter',
-      url: '/assets/tesla_broadcast_banner.jpg',
-      badge: 'Photorealistic 8K',
-    },
-    {
-      id: 'cyber_rig',
-      title: 'Cyber AI Rig',
-      url: '/assets/cyber_miner_banner.jpg',
-      badge: 'Mining Rig',
-    },
-    {
-      id: 'space_vault',
-      title: 'Cosmic Node Array',
-      url: '/assets/deep_space_vault.jpg',
-      badge: 'Atmospheric',
+      badge: 'Telegram File ID',
     },
     {
       id: 'text_only',

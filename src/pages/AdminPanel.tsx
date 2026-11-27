@@ -254,6 +254,62 @@ export const PREBUILT_TEMPLATES = [
     "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
   },
   {
+    "id": "elon_vip_program",
+    "title": "🖼️ Elon Musk VIP: $10 ➔ Daily AI Yield",
+    "category": "IMAGE PROMO",
+    "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
+    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/elon_tesla_vip.jpg",
+    "message": "⚡ <b>Tesla AI Mining — VIP Access</b> 👑\n\nJoin Elon's next-gen AI mining network and earn daily crypto passively.\n\n💵 <b>Start from $10 USDT</b>\n📈 <b>10% Daily Profit</b> • Instant Withdrawals 👇",
+    "button1Text": "👑 Activate VIP Access ➔",
+    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button2Text": "🛡️ Live Payout Proofs",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "👑 Activate VIP Access ➔",
+    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+  },
+  {
+    "id": "tesla_datacenter_yield",
+    "title": "🖼️ Tesla AI Datacenter: 10% Daily Returns",
+    "category": "IMAGE PROMO",
+    "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
+    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/tesla_datacenter_ai.jpg",
+    "message": "🖥️ <b>Tesla AI Supercluster is Live!</b> ⚡\n\nReal cloud GPU power mining 24/7 for you.\n\n🔥 <b>$5</b> ➔ $0.50/day • <b>$25</b> ➔ $2.50/day\n💸 Cash out anytime from $0.10 USD 👇",
+    "button1Text": "⚡ Rent Cloud Power ➔",
+    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button2Text": "🛡️ Proofs Channel",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "⚡ Rent Cloud Power ➔",
+    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+  },
+  {
+    "id": "cyber_vault_payouts",
+    "title": "🖼️ CyberVault: Instant On-Chain Payouts",
+    "category": "IMAGE PROMO",
+    "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
+    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg",
+    "message": "💸 <b>CyberVault Payouts Open 24/7</b> 🛡️\n\nInstant USDT, TON, BNB & TRX withdrawals straight to your wallet.\n\n✅ <b>Min Cashout:</b> $0.10 USD\n🚀 <b>Speed:</b> Direct On-Chain 👇",
+    "button1Text": "💸 Withdraw Now ➔",
+    "button1Url": "https://tesla-mini-app.vercel.app?mode=payout",
+    "button2Text": "🛡️ Live Proofs",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "💸 Withdraw Now ➔",
+    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=payout"
+  },
+  {
+    "id": "optimus_auto_miner",
+    "title": "🖼️ Optimus AI Rig: Automated 24/7 Profit",
+    "category": "IMAGE PROMO",
+    "tagColor": "text-sky-400 bg-sky-500/10 border-sky-500/30",
+    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/optimus_mining_rig.jpg",
+    "message": "🤖 <b>Let Optimus Mine For You 24/7</b> ⚡\n\nSet up your rig once and collect automated crypto rewards every hour.\n\n⚡ <b>+100,000 GH/s</b> for just $10 USDT\n💰 <b>Earns $1.00/day</b> automatically 👇",
+    "button1Text": "🤖 Start Optimus Miner ➔",
+    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button2Text": "⚡ Open App",
+    "button2Url": "https://tesla-mini-app.vercel.app",
+    "buttonText": "🤖 Start Optimus Miner ➔",
+    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+  },
+  {
     "id": "tesla_payout_proof_live",
     "title": "📢 Payouts Dropping Live Right Now",
     "category": "PAYOUTS",
@@ -2885,28 +2941,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     ATTACH PHOTO / BANNER (OPTIONAL)
                   </label>
                   <div className="flex flex-wrap gap-2 mb-2">
-                    <button
-                      type="button"
-                      onClick={() => setHypePhotoUrl('AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E')}
-                      className={`px-2.5 py-1 rounded text-[11px] font-bold border cursor-pointer transition-colors ${
-                        hypePhotoUrl === 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E'
-                          ? 'bg-amber-400/20 text-amber-300 border-amber-400'
-                          : 'bg-[#181B22] text-zinc-400 border-zinc-700 hover:text-white'
-                      }`}
-                    >
-                      ⚡ Tesla AI Mining (Official)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setHypePhotoUrl('')}
-                      className={`px-2.5 py-1 rounded text-[11px] font-bold border cursor-pointer transition-colors ${
-                        !hypePhotoUrl
-                          ? 'bg-zinc-700 text-white border-zinc-500'
-                          : 'bg-[#181B22] text-zinc-400 border-zinc-700 hover:text-white'
-                      }`}
-                    >
-                      Text Only (No Photo)
-                    </button>
+                    {[
+                      { label: '⚡ Elon Tesla VIP', url: 'https://tesla-mini-app.vercel.app/assets/promos/elon_tesla_vip.jpg' },
+                      { label: '🖥️ Tesla Datacenter', url: 'https://tesla-mini-app.vercel.app/assets/promos/tesla_datacenter_ai.jpg' },
+                      { label: '💸 Cyber Payout Vault', url: 'https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg' },
+                      { label: '🤖 Optimus AI Rig', url: 'https://tesla-mini-app.vercel.app/assets/promos/optimus_mining_rig.jpg' },
+                      { label: '⚡ Tesla Official (File ID)', url: 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E' },
+                      { label: 'Text Only (No Photo)', url: '' },
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => setHypePhotoUrl(preset.url)}
+                        className={`px-2.5 py-1 rounded text-[11px] font-bold border cursor-pointer transition-colors ${
+                          hypePhotoUrl === preset.url
+                            ? 'bg-amber-400/20 text-amber-300 border-amber-400'
+                            : 'bg-[#181B22] text-zinc-400 border-zinc-700 hover:text-white'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
                   </div>
                   <input
                     type="text"
