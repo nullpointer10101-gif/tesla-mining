@@ -98,31 +98,17 @@ function escapeHtml(text) {
 
 export async function sendReferralJoinNotification(referrerTelegramId, joinerName) {
   if (!referrerTelegramId || !/^\d{6,12}$/.test(String(referrerTelegramId))) return;
-  const rawName = joinerName || 'A new partner';
+  const rawName = joinerName || 'A new friend';
   const safeName = escapeHtml(rawName);
   const inviteUrl = `https://t.me/teslaFarmbot?start=${referrerTelegramId}`;
   const shareText = encodeURIComponent('⚡ Join Tesla Mining! Start mining free tokens and turn them into withdrawable cash! +5,000 Power free:');
   const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(inviteUrl)}&text=${shareText}`;
 
-  const refAlertText = 
-`⚡️ <b>TESLA MINING | SYNDICATE NETWORK</b> ⚡️
-━━━━━━━━━━━━━━━━━━━━
-🎉 <b>NEW PARTNER ACTIVATED &amp; VERIFIED!</b>
+  const refAlertText =
+`🎉 <b>${safeName}</b> just joined via your invite link!
 
-👤 <b>Partner Node:</b> <b>${safeName}</b> ✅
-⚡️ <b>Hashrate Credited:</b> <b>+${AILAB_MATH.REFERRAL_JOIN_POWER} TH/s Power</b> 🔥
-📈 <b>Production Rate:</b> Accelerated Automatically 🚀
-🌐 <b>Syndicate Status:</b> Level 1 Connected
-
-━━━━━━━━━━━━━━━━━━━━
-💎 <b>Your Syndicate Privileges:</b>
-• 💵 <b>15% Instant Cash:</b> Earn real USD on every deposit they make
-• 🎁 <b>+3,000 TH/s Power Surge:</b> Unlocked on their 1st deposit
-• 👥 <b>3-Tier Passive Income:</b> 15% (L1) • 7% (L2) • 2% (L3)
-
-━━━━━━━━━━━━━━━━━━━━
-🔗 <b>Your Exclusive Invite Link (Tap to Copy):</b>
-<code>${inviteUrl}</code>`;
+⚡ <b>+${AILAB_MATH.REFERRAL_JOIN_POWER} TH/s</b> Mining Power added! 🔥
+💵 You'll also earn <b>15%</b> on every deposit they make.`;
 
   return await tgRequest('sendMessage', {
     chat_id: String(referrerTelegramId),
@@ -135,8 +121,7 @@ export async function sendReferralJoinNotification(referrerTelegramId, joinerNam
           { text: '⚡ Open Tesla Mining', web_app: { url: `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${referrerTelegramId}` } }
         ],
         [
-          { text: '👥 Invite More Friends (+250 TH/s)', url: shareUrl },
-          { text: '💸 Payout Proofs', url: BOT_CONFIG.payoutChannelUrl }
+          { text: `👥 Invite More (+${AILAB_MATH.REFERRAL_JOIN_POWER} TH/s)`, url: shareUrl }
         ]
       ]
     }
