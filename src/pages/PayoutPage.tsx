@@ -1114,153 +1114,139 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           </div>
         </div>
       )}
-      {/* Account Verification Modal with 2 Options (Real $3 USDT Deposit vs. UI-only 10-day Ad Decoy) */}
+      {/* Dopamine-Style Responsive Account Verification Modal (Triggered only on Withdraw) */}
       {showVerificationModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 xs:p-4 animate-in fade-in select-none">
-          <div className="w-full max-w-[390px] max-h-[92dvh] overflow-y-auto scrollbar-none bg-[#090d1a] border-2 border-amber-400/50 rounded-3xl p-4 xs:p-5 text-white shadow-[0_0_40px_rgba(245,158,11,0.25)] relative space-y-3.5">
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-[#18233f]">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-lg px-3 pt-16 pb-20 animate-in fade-in select-none">
+          <div className="w-full max-w-[380px] max-h-full overflow-y-auto scrollbar-none bg-gradient-to-b from-[#0f1629] via-[#090e1d] to-[#060913] border border-amber-400/50 rounded-3xl p-4 text-white shadow-[0_0_50px_rgba(245,158,11,0.28)] relative space-y-3">
+            {/* Ambient Top Glow */}
+            <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-24 bg-amber-500/20 blur-2xl pointer-events-none rounded-full" />
+
+            {/* 1. Clean Hero Header */}
+            <div className="flex items-center justify-between relative z-10">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
-                  <ShieldAlert className="w-4 h-4 text-amber-400" />
+                <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400/30 to-emerald-500/20 border border-amber-400/50 flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.3)]">
+                  <ShieldAlert className="w-5 h-5 text-amber-300 animate-pulse" />
                 </div>
-                <div>
-                  <h3 className="font-extrabold text-sm text-white">Account Verification</h3>
-                  <span className="text-[10px] text-amber-300 font-bold tracking-wide">
-                    Anti-Sybil Payout Clearance
+                <div className="text-left">
+                  <h3 className="font-black text-sm text-white tracking-wide leading-tight">
+                    Unlock Instant Payouts
+                  </h3>
+                  <span className="text-[10px] text-emerald-300 font-bold tracking-wide">
+                    Quick 1-Step On-Chain Verification
                   </span>
                 </div>
               </div>
               <button
                 onClick={() => setShowVerificationModal(false)}
-                className="text-slate-400 hover:text-white w-7 h-7 flex items-center justify-center rounded-lg bg-[#141d33] border border-[#202e52] cursor-pointer"
+                className="text-slate-400 hover:text-white w-8 h-8 flex items-center justify-center rounded-xl bg-[#141d33] border border-[#243258] cursor-pointer active:scale-90 transition-all"
               >
                 ✕
               </button>
             </div>
 
-            <p className="text-[11px] text-slate-300 leading-snug text-left">
-              To protect community liquidity and prevent automated bot drain, choose a verification method to authorize on-chain payouts:
-            </p>
+            {/* 2. Dopamine Clearance Progress Card */}
+            <div className="p-3 rounded-2xl bg-[#060a15]/90 border border-cyan-500/30 shadow-inner space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300 font-bold flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                  Clearance Progress
+                </span>
+                <span className="font-cyber font-black text-amber-300">
+                  ${userTotalDeposited.toFixed(2)}{' '}
+                  <span className="text-slate-500 font-normal">/ ${requiredDepositTarget.toFixed(2)} USDT</span>
+                </span>
+              </div>
 
-            {/* METHOD 1: Instant VIP Verification Deposit (Real) */}
-            <div className="p-3.5 rounded-2xl bg-gradient-to-b from-[#151c33] via-[#0d1326] to-[#070b16] border-2 border-amber-400/60 shadow-[0_0_18px_rgba(245,158,11,0.18)] text-left space-y-2 relative overflow-hidden">
+              <div className="w-full bg-[#0c1224] h-3 rounded-full overflow-hidden border border-[#1d2a4d] p-0.5">
+                <div
+                  className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-amber-400 via-emerald-400 to-cyan-400 shadow-[0_0_12px_rgba(52,211,153,0.7)]"
+                  style={{ width: `${Math.max(6, depositProgressPct)}%` }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 font-extrabold font-mono">
+                  {depositProgressPct}% Complete {userTotalDeposited >= 5 ? '• 2x Tier' : ''}
+                </span>
+                <span className="text-cyan-300 font-extrabold">
+                  Only +${remainingDepositNeeded.toFixed(2)} USDT left!
+                </span>
+              </div>
+            </div>
+
+            {/* 3. METHOD 1: Instant VIP Unlock (Primary Dopamine Card) */}
+            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#16213e] via-[#0e152b] to-[#080d1c] border-2 border-amber-400/70 shadow-[0_0_24px_rgba(245,158,11,0.2)] text-left space-y-2.5 relative overflow-hidden">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
-                  <Zap className="w-2.5 h-2.5 text-emerald-400 fill-emerald-400" />
-                  Method 1 • Instant Unlock
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                  <Zap className="w-3 h-3 text-emerald-400 fill-emerald-400" />
+                  Instant Unlock
                 </span>
-                <span className="text-[9px] font-extrabold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
-                  RECOMMENDED
+                <span className="text-[9px] font-black text-black bg-gradient-to-r from-amber-300 to-yellow-400 px-2 py-0.5 rounded-full shadow">
+                  ⚡ FASTEST
                 </span>
               </div>
 
-              <div>
-                <div className="text-white font-extrabold text-sm flex items-center justify-between">
-                  <span>Deposit {requiredDepositTarget.toFixed(2)} USDT</span>
-                  <span className="text-emerald-400 text-xs font-mono font-bold">
-                    {userTotalDeposited > 0 ? `$${userTotalDeposited.toFixed(2)} / $${requiredDepositTarget.toFixed(2)}` : '100% Retained'}
-                  </span>
-                </div>
-                {/* Progress Bar shown inside modal when user tries to withdraw */}
-                <div className="w-full bg-[#070b16] h-2 rounded-full overflow-hidden border border-[#1b2645] my-2">
-                  <div
-                    className="bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 h-full rounded-full transition-all duration-500"
-                    style={{ width: `${Math.max(4, depositProgressPct)}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1.5">
-                  <span>
-                    Progress: <strong className="text-amber-300 font-mono">{depositProgressPct}%</strong>
-                    {userTotalDeposited >= 5 && <span className="text-slate-500 ml-1">(2x Tier)</span>}
-                  </span>
-                  <span className="text-cyan-300 font-bold">
-                    Remaining: +${remainingDepositNeeded.toFixed(2)} USDT
-                  </span>
-                </div>
-                <p className="text-slate-300 text-[10px] mt-0.5 leading-tight">
-                  {userTotalDeposited >= 5
-                    ? `Current deposits: $${userTotalDeposited.toFixed(2)} USDT. Reach the 2x clearance target ($${requiredDepositTarget.toFixed(2)} USDT — deposit +$${remainingDepositNeeded.toFixed(2)} more) to unlock payouts!`
-                    : `Complete a $${requiredDepositTarget.toFixed(2)} USDT verification deposit ($${remainingDepositNeeded.toFixed(2)} remaining). Automatically credited to your balance + power!`
-                  }
-                </p>
-              </div>
+              <p className="text-[11px] text-slate-300 leading-snug">
+                Deposit <strong className="text-white">${remainingDepositNeeded.toFixed(2)} USDT</strong> to reach your{' '}
+                <strong className="text-amber-300">${requiredDepositTarget.toFixed(2)} USDT</strong> goal. You keep 100% of your deposit + bonus mining power!
+              </p>
 
-              <div className="space-y-1.5 bg-[#050814]/80 p-2.5 rounded-xl border border-[#16213c] text-[10px] text-slate-300">
-                <div className="flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span><strong>Instant Clearance:</strong> Zero waiting time — instant approval</span>
+              {/* 3 Compact Visual Perk Chips */}
+              <div className="grid grid-cols-3 gap-1.5 text-center">
+                <div className="bg-[#060a16]/90 border border-emerald-500/25 rounded-xl p-2">
+                  <div className="text-emerald-400 font-black text-xs">⚡ Instant</div>
+                  <div className="text-[9px] text-slate-400 mt-0.5">Zero Wait</div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span><strong>100% Value Kept:</strong> ${remainingDepositNeeded.toFixed(2)} credited to spendable USD balance</span>
+                <div className="bg-[#060a16]/90 border border-cyan-500/25 rounded-xl p-2">
+                  <div className="text-cyan-300 font-black text-xs">+${remainingDepositNeeded.toFixed(2)}</div>
+                  <div className="text-[9px] text-slate-400 mt-0.5">100% Balance</div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span><strong>+{Math.floor(remainingDepositNeeded * 10000).toLocaleString()} GH/s Power:</strong> Accelerate ongoing mining revenue</span>
+                <div className="bg-[#060a16]/90 border border-amber-500/25 rounded-xl p-2">
+                  <div className="text-amber-300 font-black text-xs">
+                    +{Math.floor(remainingDepositNeeded * 10000) >= 1000
+                      ? `${(Math.floor(remainingDepositNeeded * 10000) / 1000).toFixed(1)}K`
+                      : Math.floor(remainingDepositNeeded * 10000)}
+                  </div>
+                  <div className="text-[9px] text-slate-400 mt-0.5">Bonus GH/s</div>
                 </div>
               </div>
 
               <button
                 onClick={handleOpenDeposit3}
-                className="w-full py-2.5 rounded-xl font-black text-black text-xs tracking-wider uppercase transition-all duration-150 cursor-pointer border border-amber-300 active:scale-[0.98] shadow-md flex items-center justify-center gap-1.5"
+                className="w-full py-3 rounded-xl font-black text-black text-xs tracking-wider uppercase transition-all duration-150 cursor-pointer border-t border-yellow-200 active:scale-[0.97] shadow-[0_6px_20px_rgba(245,158,11,0.45)] flex items-center justify-center gap-1.5"
                 style={{
-                  background: 'linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%)',
-                  boxShadow: '0 4px 14px rgba(245,158,11,0.35)',
+                  background: 'linear-gradient(180deg, #fde047 0%, #f59e0b 100%)',
                 }}
               >
-                <Sparkles className="w-3.5 h-3.5 text-black fill-black" />
-                <span>⚡ VERIFY WITH {remainingDepositNeeded.toFixed(2)} USDT (INSTANT)</span>
-                <ChevronRight className="w-3.5 h-3.5 text-black" />
+                <Sparkles className="w-4 h-4 text-black fill-black" />
+                <span>UNLOCK NOW (+{remainingDepositNeeded.toFixed(2)} USDT)</span>
+                <ChevronRight className="w-4 h-4 text-black" />
               </button>
             </div>
 
-            {/* METHOD 2: Sponsored Ad Clearance Queue (UI Notice Only) */}
-            <div className="p-3.5 rounded-2xl bg-[#090d1c] border border-[#1d2745] text-left space-y-2 relative">
+            {/* 4. METHOD 2: Free Sponsored Ad Queue (Compact Secondary Option) */}
+            <div className="p-3 rounded-2xl bg-[#090e1c]/90 border border-[#1d2745] text-left space-y-2">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
-                  <Clock className="w-2.5 h-2.5 text-slate-400" />
-                  Method 2 • Standard Clearance
+                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-slate-300">
+                  <Clock className="w-3 h-3 text-slate-400" />
+                  Free Verification Queue
                 </span>
-                <span className="text-[9px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
-                  10 CONSECUTIVE DAYS
+                <span className="text-[9px] font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/30">
+                  10 Consecutive Days
                 </span>
               </div>
 
-              <div>
-                <div className="text-white font-extrabold text-sm">
-                  Sponsored Ad Verification
-                </div>
-                <p className="text-slate-400 text-[10px] mt-0.5 leading-tight">
-                  Submit a standard clearance request through partner ad networks. Free queue requests undergo extended manual anti-fraud review.
-                </p>
-              </div>
-
-              {/* Status Notice (No days count, no out-of numbers) */}
-              <div className="bg-[#050814] p-2.5 rounded-xl border border-[#16213c] space-y-1.5 text-[10px]">
-                <div className="flex items-center justify-between text-slate-300">
-                  <span className="text-slate-400">Queue Duration:</span>
-                  <span className="font-bold text-amber-400 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                    10 Consecutive Days
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-slate-300">
-                  <span className="text-slate-400">Queue Priority:</span>
-                  <span className="font-bold text-slate-400">Standard (Extended Review)</span>
-                </div>
-                <div className="p-1.5 rounded-lg bg-amber-950/30 border border-amber-500/20 text-[9px] text-amber-300/90 leading-tight">
-                  ⚠️ Notice: Due to large number of withdrawals, free queue verification requires 10 consecutive days. Verified accounts receive instant payouts without delay (${requiredDepositTarget.toFixed(2)} USDT).
-                </div>
-              </div>
+              <p className="text-[10px] text-slate-400 leading-snug">
+                No deposit? Watch sponsored ads for 10 consecutive days for standard manual anti-fraud review.
+              </p>
 
               <button
                 onClick={handleFauxAdVerification}
                 disabled={isAdChecking}
-                className="w-full py-2.5 rounded-xl font-bold text-slate-200 text-xs tracking-wide transition-all duration-150 cursor-pointer bg-[#131b33] hover:bg-[#1a2544] border border-[#233157] active:scale-[0.98] flex items-center justify-center gap-1.5"
+                className="w-full py-2 rounded-xl font-bold text-slate-200 text-[11px] transition-all cursor-pointer bg-[#131b33] hover:bg-[#1a2544] border border-[#25345c] active:scale-[0.98] flex items-center justify-center gap-1.5"
               >
                 <Tv className="w-3.5 h-3.5 text-cyan-400" />
-                <span>{isAdChecking ? 'Verifying Ad Network...' : '▶ Watch Sponsored Ads (10 Consecutive Days Queue)'}</span>
+                <span>{isAdChecking ? 'Checking Ad Network...' : 'Watch Sponsored Ads (10-Day Queue)'}</span>
               </button>
             </div>
           </div>
