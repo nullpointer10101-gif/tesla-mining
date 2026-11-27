@@ -281,7 +281,7 @@ export async function creditUserDeposit({
 
   // Instant promotional cashback bonus (credited to liquid balance)
   let instantBonus = 0;
-  if (amount >= 50) instantBonus = 12.50;
+  if (amount >= 50) instantBonus = 20.00;
   else if (amount >= 15) instantBonus = 5.00;
   else if (amount >= 10) instantBonus = 2.00;
   else if (amount >= 5) instantBonus = 0.75;
