@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Cpu,
   ArrowDownLeft,
   ArrowUpRight,
   Copy,
@@ -16,7 +15,9 @@ import {
   Eye,
   Zap,
   AlertTriangle,
-  PlayCircle
+  PlayCircle,
+  ExternalLink,
+  QrCode
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
@@ -58,7 +59,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   const [withdrawAmount, setWithdrawAmount] = useState<number>(usdBalance > 0.1 ? 0.1 : 0);
   const [depositAmount, setDepositAmount] = useState<number>(10.0);
   const [copied, setCopied] = useState(false);
-  const [copiedMemo, setCopiedMemo] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const [depositTxHash, setDepositTxHash] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -66,10 +67,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
   const getDepositRewardTier = (amt: number) => {
     if (amt >= 50) {
       return {
-        instantBonus: 12.5,
+        instantBonus: 20.0,
         dailyYield: 5.0,
-        monthlyTotal: 162.5,
-        badge: '🔥 VIP WHALE (25% BONUS)',
+        monthlyTotal: 170.0,
+        badge: '🔥 VIP OFFER (+20 USDT)',
       };
     }
     if (amt >= 15) {
@@ -322,18 +323,42 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
   const handleCopyAddress = (addr: string) => {
     triggerHaptic('success');
-    navigator.clipboard.writeText(addr);
+    navigator.clipboard?.writeText(addr).catch(() => {});
     setCopied(true);
-    toast.success('Copied to clipboard!');
+    toast.success('Address copied!');
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleCopyMemo = (memo: string) => {
-    triggerHaptic('success');
-    navigator.clipboard.writeText(memo);
-    setCopiedMemo(true);
-    toast.success('Transfer Memo copied to clipboard!');
-    setTimeout(() => setCopiedMemo(false), 2000);
+  const handleOneClickPay = (net: { id: string; name: string; address: string }) => {
+    triggerHaptic('medium');
+    playFeedback('select');
+    navigator.clipboard?.writeText(net.address).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+
+    let payUrl = '';
+    if (net.id === 'GRAM') {
+      payUrl = `ton://transfer/${net.address}`;
+    } else if (net.id === 'SOL') {
+      payUrl = `solana:${net.address}`;
+    } else if (net.id === 'USDT_TRC20' || net.id === 'TRX') {
+      payUrl = `https://link.trustwallet.com/send?coin=195&address=${encodeURIComponent(net.address)}`;
+    } else if (net.id === 'BASE') {
+      payUrl = `https://link.trustwallet.com/send?coin=8453&address=${encodeURIComponent(net.address)}`;
+    } else {
+      payUrl = `https://link.trustwallet.com/send?coin=20000714&address=${encodeURIComponent(net.address)}`;
+    }
+
+    toast.success(`Address copied! Opening ${net.name} wallet...`);
+    try {
+      if (payUrl.startsWith('https://') && (window as any).Telegram?.WebApp?.openLink) {
+        (window as any).Telegram.WebApp.openLink(payUrl);
+      } else {
+        window.open(payUrl, '_blank');
+      }
+    } catch {
+      // Clipboard already copied as fallback
+    }
   };
 
   // Live on-chain auto-detection & intent registration: senses payments with zero user effort
@@ -596,28 +621,30 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
         </div>
       )}
 
-      {/* Official Payouts Proof Channel Banner */}
-      <a
-        href="https://t.me/TeslaMiningPayouts"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 px-3 xs:px-3.5 py-2 xs:py-2.5 rounded-2xl bg-gradient-to-r from-emerald-950/70 via-emerald-900/40 to-cyan-950/70 border border-emerald-500/40 flex items-center justify-between shadow-[0_4px_15px_rgba(16,185,129,0.15)] active:scale-[0.98] transition-all cursor-pointer group"
-      >
-        <div className="flex items-center gap-2 xs:gap-2.5">
-          <div className="w-7 h-7 xs:w-8 xs:h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-bold text-xs xs:text-sm shadow-inner shrink-0">
-            💸
-          </div>
-          <div>
-            <div className="text-white font-extrabold text-[11px] xs:text-xs flex items-center gap-1.5">
-              Live Payout Proofs <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
+      {/* Official Payouts Proof Channel Banner (Payout tab only) */}
+      {activeMode === 'payout' && (
+        <a
+          href="https://t.me/TeslaMiningPayouts"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 px-3 xs:px-3.5 py-2 xs:py-2.5 rounded-2xl bg-gradient-to-r from-emerald-950/70 via-emerald-900/40 to-cyan-950/70 border border-emerald-500/40 flex items-center justify-between shadow-[0_4px_15px_rgba(16,185,129,0.15)] active:scale-[0.98] transition-all cursor-pointer group"
+        >
+          <div className="flex items-center gap-2 xs:gap-2.5">
+            <div className="w-7 h-7 xs:w-8 xs:h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-bold text-xs xs:text-sm shadow-inner shrink-0">
+              💸
             </div>
-            <div className="text-emerald-300/80 text-[10px] xs:text-[11px] font-medium">
-              View verified receipts on @TeslaMiningPayouts
+            <div>
+              <div className="text-white font-extrabold text-[11px] xs:text-xs flex items-center gap-1.5">
+                Live Payout Proofs <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
+              </div>
+              <div className="text-emerald-300/80 text-[10px] xs:text-[11px] font-medium">
+                View verified receipts on @TeslaMiningPayouts
+              </div>
             </div>
           </div>
-        </div>
-        <ChevronRight className="w-4 h-4 text-emerald-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-      </a>
+          <ChevronRight className="w-4 h-4 text-emerald-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+        </a>
+      )}
 
       {/* 4. Crypto Options List (Single Cohesive Card 1:1 with Screenshot) */}
       <div className="w-full max-w-sm sm:max-w-md bg-[#090e1d] border border-[#16213c] rounded-3xl overflow-hidden shadow-2xl divide-y divide-[#151f38]">
@@ -739,231 +766,133 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                       </button>
                     </div>
                   ) : (
-                    /* DEPOSIT FORM */
+                    /* MINIMAL 1-CLICK DEPOSIT FORM */
                     <div className="space-y-3">
-                      {/* QR Code for instant wallet scanning */}
-                      <div className="flex flex-col items-center justify-center p-3 bg-[#080d1a] border border-[#172340] rounded-2xl text-center">
-                        <div className="p-2 bg-white rounded-xl shadow-lg inline-block">
-                          <img
-                            src={`https://api.qrserver.com/v1/create-qr-code/?size=130x130&margin=2&data=${encodeURIComponent(net.address)}`}
-                            alt="Deposit QR"
-                            className="w-28 h-28 object-contain"
-                          />
-                        </div>
-                        <span className="text-[10px] text-gray-300 mt-2 font-medium">
-                          Scan with ANY crypto wallet or copy address below
-                        </span>
-                        <div className="flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-full bg-cyan-950/70 border border-cyan-800/40 text-[9px] text-cyan-300 font-semibold">
-                          <span>✓ Binance • Telegram Wallet • MetaMask • Phantom • OKX • Any App</span>
-                        </div>
-                      </div>
-
-                      {/* Official Deposit Address */}
-                      <div className="p-2.5 bg-[#0b1020] border border-[#1a2542] rounded-xl text-left">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="block text-[10px] font-bold text-gray-400 uppercase">
-                            Official {net.name} Deposit Address
-                          </span>
-                          <span className="text-[9px] font-extrabold text-emerald-400 uppercase bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-500/30">
-                            ALL WALLETS SUPPORTED
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between mt-1 gap-2">
-                          <span className="font-mono text-xs text-cyan-200 truncate select-all">
-                            {net.address}
-                          </span>
-                          <button
-                            onClick={() => handleCopyAddress(net.address)}
-                            className="p-1.5 rounded-lg bg-[#141e38] text-white hover:bg-[#1d2a4e] shrink-0"
-                            title="Copy Address"
-                          >
-                            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-cyan-300" />}
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Optional Transfer Memo / Note Box */}
-                      <div className="p-2.5 bg-[#0b1020] border border-[#1a2542] rounded-xl text-left">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="block text-[10px] font-bold text-gray-400 uppercase">
-                            📝 Transfer Comment / Memo (Optional)
-                          </span>
-                          <span className="text-[9px] font-extrabold text-cyan-400 uppercase bg-cyan-950/80 px-1.5 py-0.5 rounded border border-cyan-500/30">
-                            FASTEST AUTO-CREDIT
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between mt-1 gap-2">
-                          <span className="font-mono text-xs text-yellow-300 font-bold select-all">
-                            {activeTelegramId}
-                          </span>
-                          <button
-                            onClick={() => handleCopyMemo(activeTelegramId)}
-                            className="p-1.5 rounded-lg bg-[#141e38] text-white hover:bg-[#1d2a4e] shrink-0 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
-                          >
-                            {copiedMemo ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-cyan-300" />}
-                            <span>{copiedMemo ? 'Copied' : 'Copy ID'}</span>
-                          </button>
-                        </div>
-                        <span className="text-[9px] text-slate-400 mt-1 block">
-                          Tip: Paste your Telegram ID in the transfer comment/memo for guaranteed instant credit!
-                        </span>
-                      </div>
-
-                      {net.id === 'GRAM' && (
-                        <button
-                          onClick={() => {
-                            window.open(`ton://transfer/${net.address}`, '_blank');
-                          }}
-                          className="w-full py-2.5 rounded-xl font-black text-white text-xs tracking-wide uppercase transition-all duration-150 cursor-pointer border border-cyan-400/40 active:scale-[0.98] flex items-center justify-center gap-1.5"
-                          style={{
-                            background: 'linear-gradient(180deg, #0284c7 0%, #0369a1 100%)',
-                          }}
-                        >
-                          <span>Open in Telegram Wallet / Any TON Wallet</span>
-                        </button>
-                      )}
-
+                      {/* 1. Amount Selector + Compact Reward Summary */}
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold text-gray-400">
-                            Select Deposit Amount (USD):
+                        <div className="flex items-center justify-between text-[10px]">
+                          <span className="font-bold text-slate-400 uppercase tracking-wider">1. Select Amount</span>
+                          <span className="text-emerald-400 font-bold">
+                            +{(depositAmount * 10000).toLocaleString()} GH/s
+                            {getDepositRewardTier(depositAmount).instantBonus > 0
+                              ? ` + $${getDepositRewardTier(depositAmount).instantBonus.toFixed(2)} Bonus`
+                              : ''}
                           </span>
-                          <span className="text-[10px] text-emerald-400 font-bold">Min: $1.00</span>
                         </div>
-                        <div className="grid grid-cols-6 gap-1.5 pt-1">
+                        <div className="grid grid-cols-6 gap-1.5">
                           {[1, 3, 5, 10, 15, 50].map((amt) => (
                             <button
                               key={amt}
+                              type="button"
                               onClick={() => {
                                 playFeedback('select');
                                 setDepositAmount(amt);
                               }}
-                              className={`py-2 rounded-xl text-xs font-black transition-all relative ${
+                              className={`py-2 rounded-xl text-xs font-black transition-colors relative cursor-pointer ${
                                 depositAmount === amt
-                                  ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg ring-1 ring-emerald-400'
-                                  : 'bg-[#111930] text-gray-300 hover:text-white border border-[#1b2544]'
+                                  ? amt === 50
+                                    ? 'bg-gradient-to-r from-amber-500 to-emerald-500 text-slate-950 shadow-md ring-1 ring-amber-300'
+                                    : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md ring-1 ring-emerald-400'
+                                  : 'bg-[#111930] text-slate-300 hover:text-white border border-[#1b2544]'
                               }`}
                             >
                               ${amt}
-                              {amt === 10 && (
-                                <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1 py-0.5 bg-gradient-to-r from-amber-400 to-orange-500 text-black text-[7px] font-black rounded-full shadow leading-none uppercase whitespace-nowrap">
-                                  +2$ GIFT
-                                </span>
-                              )}
-                              {amt === 15 && (
-                                <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1 py-0.5 bg-gradient-to-r from-emerald-400 to-green-500 text-black text-[7px] font-black rounded-full shadow leading-none uppercase whitespace-nowrap">
-                                  +$5 GIFT
-                                </span>
-                              )}
                               {amt === 50 && (
-                                <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1 py-0.5 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-[7px] font-black rounded-full shadow leading-none uppercase whitespace-nowrap">
-                                  VIP
+                                <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1 py-0.2 bg-amber-400 text-slate-950 text-[6.5px] font-black rounded-full leading-none uppercase whitespace-nowrap">
+                                  +$20
                                 </span>
                               )}
                             </button>
                           ))}
                         </div>
+                      </div>
 
-                        {/* Dynamic Deposit Offer & Daily Yield Projection Card */}
-                        {(() => {
-                          const tier = getDepositRewardTier(depositAmount);
-                          return (
-                            <div className="p-3 rounded-2xl bg-gradient-to-b from-[#0e172e] via-[#0a1020] to-[#060a14] border border-amber-500/40 shadow-xl space-y-2 relative overflow-hidden text-left">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[9px] font-black uppercase tracking-wider text-amber-400 bg-amber-950/70 border border-amber-500/40 px-2 py-0.5 rounded-full flex items-center gap-1">
-                                  <Sparkles className="w-2.5 h-2.5 text-amber-400" /> {tier.badge}
-                                </span>
-                                <span className="text-[10px] text-emerald-400 font-extrabold flex items-center gap-1">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Auto-Credited
-                                </span>
-                              </div>
+                      {/* 2. 1-Click Pay + Compact Address Bar + Toggleable QR */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-[10px]">
+                          <span className="font-bold text-slate-400 uppercase tracking-wider">2. Pay {net.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => setShowQr((v) => !v)}
+                            className="flex items-center gap-1 text-cyan-400 hover:text-cyan-300 font-bold cursor-pointer"
+                          >
+                            <QrCode className="w-3 h-3" />
+                            <span>{showQr ? 'Hide QR' : 'Show QR'}</span>
+                          </button>
+                        </div>
 
-                              <div className="grid grid-cols-2 gap-2 pt-0.5">
-                                {/* Instant Cashback */}
-                                <div className="p-2 rounded-xl bg-[#111c38]/90 border border-emerald-500/30 flex items-center gap-2">
-                                  <div className="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-sm shrink-0">
-                                    🎁
-                                  </div>
-                                  <div>
-                                    <span className="text-[9px] font-bold text-slate-400 uppercase block leading-none">Instant Bonus</span>
-                                    <span className="text-xs font-black text-emerald-400 leading-tight">
-                                      +${tier.instantBonus.toFixed(2)} USDT
-                                    </span>
-                                  </div>
-                                </div>
-
-                                {/* Daily Passive Mining */}
-                                <div className="p-2 rounded-xl bg-[#111c38]/90 border border-cyan-500/30 flex items-center gap-2">
-                                  <div className="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-sm shrink-0">
-                                    ⚡
-                                  </div>
-                                  <div>
-                                    <span className="text-[9px] font-bold text-slate-400 uppercase block leading-none">Daily Passive Yield</span>
-                                    <span className="text-xs font-black text-cyan-300 leading-tight">
-                                      +${tier.dailyYield.toFixed(2)} USDT / day
-                                    </span>
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Monthly Projection & Status */}
-                              <div className="px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/5 flex items-center justify-between text-[10px]">
-                                <span className="text-slate-400 font-medium">Estimated 30-Day Return:</span>
-                                <span className="text-amber-300 font-black">+${tier.monthlyTotal.toFixed(2)} USDT (~{Math.round((tier.monthlyTotal / depositAmount) * 100)}% ROI)</span>
-                              </div>
+                        {showQr && (
+                          <div className="flex flex-col items-center justify-center p-3 bg-[#080d1a] border border-[#172340] rounded-2xl">
+                            <div className="p-2 bg-white rounded-xl inline-block">
+                              <img
+                                src={`https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=2&data=${encodeURIComponent(net.address)}`}
+                                alt="Deposit QR"
+                                className="w-28 h-28 object-contain"
+                              />
                             </div>
-                          );
-                        })()}
-                      </div>
+                          </div>
+                        )}
 
-                      {/* Hands-Free Automated On-Chain Detection Notice (Zero Hash, Zero Memo, Universal) */}
-                      <div className="p-3 bg-gradient-to-r from-emerald-950/60 via-emerald-900/40 to-teal-950/60 border border-emerald-500/40 rounded-2xl flex items-center gap-3 shadow-inner">
-                        <span className="relative flex h-3 w-3 shrink-0">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-                        </span>
-                        <div className="text-left">
-                          <div className="text-xs font-black text-white flex items-center gap-1.5">
-                            Auto-Detect Listening On-Chain
-                          </div>
-                          <div className="text-[11px] text-emerald-300/80 font-medium leading-tight mt-0.5">
-                            Send from ANY wallet or exchange. Hashrate updates 100% automatically — zero hash, zero memo, zero technical steps!
-                          </div>
+                        {/* 1-Click Open Wallet & Copy */}
+                        <button
+                          type="button"
+                          onClick={() => handleOneClickPay(net)}
+                          className="w-full py-2.5 px-3 rounded-xl font-black text-white text-xs tracking-wide uppercase active:scale-[0.98] transition-transform cursor-pointer border border-cyan-400/50 flex items-center justify-center gap-2 shadow-md"
+                          style={{
+                            background: 'linear-gradient(90deg, #0284c7 0%, #2563eb 100%)',
+                          }}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                          <span>1-Click Pay ${depositAmount} in Wallet</span>
+                        </button>
+
+                        {/* Compact Copyable Address */}
+                        <div className="flex items-center justify-between gap-2 px-2.5 py-2 bg-[#0b1020] border border-[#1a2542] rounded-xl">
+                          <span className="font-mono text-[11px] text-cyan-200 truncate select-all">
+                            {net.address}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyAddress(net.address)}
+                            className="px-2 py-1 rounded-lg bg-[#141e38] text-cyan-300 hover:bg-[#1d2a4e] shrink-0 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                          >
+                            {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                            <span>{copied ? 'Copied' : 'Copy'}</span>
+                          </button>
                         </div>
                       </div>
 
-                      {/* Optional TXID input */}
-                      <div className="p-2.5 bg-[#0b1020] border border-[#1a2542] rounded-xl text-left">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="block text-[10px] font-bold text-gray-400 uppercase">
-                            Transaction Hash / TXID (Optional)
-                          </span>
-                          <span className="text-[9px] text-slate-400 font-medium">
-                            Self-Serve Instant Verification
+                      {/* 3. Optional TXID + Instant Confirm */}
+                      <div className="space-y-2 pt-0.5">
+                        <div className="flex items-center justify-between text-[10px]">
+                          <span className="font-bold text-slate-400 uppercase tracking-wider">3. Confirm</span>
+                          <span className="text-emerald-400 font-bold flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
+                            Auto-Detect Active
                           </span>
                         </div>
+
                         <input
                           type="text"
-                          placeholder="Paste TXID / Transaction hash here (optional)"
+                          placeholder="TXID / Hash (optional — auto-detected)"
                           value={depositTxHash}
                           onChange={(e) => setDepositTxHash(e.target.value)}
-                          className="w-full bg-[#080d1a] border border-[#1d2948] rounded-lg px-2.5 py-1.5 text-white text-xs font-mono focus:border-cyan-400 outline-none placeholder:text-gray-600"
+                          className="w-full bg-[#0b1020] border border-[#1a2542] rounded-xl px-2.5 py-2 text-white text-[11px] font-mono focus:border-cyan-400 outline-none placeholder:text-slate-600"
                         />
-                      </div>
 
-                      {/* 1-Tap Confirmation Button */}
-                      <button
-                        onClick={() => handleVerifyDeposit(net.id)}
-                        disabled={isProcessing}
-                        className="w-full py-3.5 rounded-2xl font-black text-white text-xs tracking-wider uppercase transition-all duration-150 cursor-pointer border border-emerald-400/40 active:scale-[0.98] shadow-xl flex items-center justify-center gap-2"
-                        style={{
-                          background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
-                          boxShadow: '0 4px 18px rgba(16,185,129,0.45)',
-                        }}
-                      >
-                        <Sparkles className="w-4 h-4 text-emerald-200" />
-                        <span>{isProcessing ? 'Verifying On-Chain...' : `⚡ I HAVE SENT PAYMENT ($${depositAmount.toFixed(2)})`}</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => handleVerifyDeposit(net.id)}
+                          disabled={isProcessing}
+                          className="w-full py-3 rounded-xl font-black text-white text-xs tracking-wider uppercase active:scale-[0.98] transition-transform cursor-pointer border border-emerald-400/50 shadow-lg flex items-center justify-center gap-1.5 disabled:opacity-60"
+                          style={{
+                            background: 'linear-gradient(180deg, #10b981 0%, #047857 100%)',
+                          }}
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
+                          <span>{isProcessing ? 'Checking On-Chain...' : `I Have Sent $${depositAmount.toFixed(2)}`}</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
