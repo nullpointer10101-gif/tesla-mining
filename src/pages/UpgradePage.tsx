@@ -21,7 +21,7 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
   onOpenDeposit,
 }) => {
   const { t } = useLanguage();
-  const [usdAmount, setUsdAmount] = useState<number>(3);
+  const [usdAmount, setUsdAmount] = useState<number>(5);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Exact Math:
@@ -32,7 +32,7 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
   const dailyUsd = dailyTokens / 10000;
   const profitRate = '10.0%';
 
-  const quickPicks = [1, 3, 5, 10, 25, 50, 100];
+  const quickPicks = [5, 10, 25, 50, 100];
 
   const handlePickAmount = (amt: number) => {
     playFeedback('select');
@@ -40,9 +40,9 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
   };
 
   const handleBuyPower = async () => {
-    if (usdAmount <= 0) {
+    if (usdAmount < 5) {
       triggerHaptic('error');
-      toast.error('Please enter a valid USD amount');
+      toast.error('Minimum power upgrade is 5 USDT');
       return;
     }
 
@@ -88,30 +88,30 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
           <div className="relative max-w-[220px] mx-auto">
             <input
               type="number"
-              min="1"
+              min="5"
               max="5000"
               value={usdAmount || ''}
               onChange={(e) => setUsdAmount(Math.max(0, Number(e.target.value)))}
               className="w-full bg-[#060914] border border-[#18233f] focus:border-cyan-400 text-white font-black text-2xl text-center py-2 px-3 rounded-2xl shadow-inner outline-none font-cyber tracking-wider transition-colors"
             />
             <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">
-              USD
+              USDT
             </span>
           </div>
 
           {/* Quick Amount Selector Pills */}
-          <div className="flex items-center justify-center gap-1.5 flex-wrap mt-3">
+          <div className="grid grid-cols-5 gap-1.5 mt-3">
             {quickPicks.map((amt) => (
               <button
                 key={amt}
                 onClick={() => handlePickAmount(amt)}
-                className={`text-xs px-2.5 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-w-[42px] active:scale-95 ${
+                className={`text-[11px] px-1 py-2 rounded-xl font-bold transition-all cursor-pointer active:scale-95 ${
                   usdAmount === amt
                     ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-sm border border-cyan-400/40'
                     : 'bg-[#0f172a] text-slate-400 hover:text-white border border-[#1c2948]'
                 }`}
               >
-                ${amt}
+                {amt} <span className="text-[8.5px] opacity-80">USDT</span>
               </button>
             ))}
           </div>
@@ -166,7 +166,7 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
         <div className="mt-4">
           <button
             onClick={handleBuyPower}
-            disabled={isSubmitting || usdAmount <= 0}
+            disabled={isSubmitting || usdAmount < 5}
             className="w-full py-3.5 rounded-2xl font-black text-white text-sm tracking-wider uppercase transition-all duration-150 cursor-pointer border border-cyan-400/40 active:translate-y-0.5 disabled:opacity-50"
             style={{
               background: 'linear-gradient(180deg, #38bdf8 0%, #0284c7 50%, #0369a1 100%)',
