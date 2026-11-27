@@ -209,9 +209,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <svg viewBox="0 0 32 32" className="w-6 h-6 fill-white">
-          <path d="M16 4L4 12l12 16 12-16zM6.8 12.5L16 6.4l9.2 6.1L16 25z"/>
-        </svg>
+        <img src="/assets/tokens/ton.png" alt="GRAM TON" className="w-full h-full object-cover rounded-full" />
       ),
     },
     {
@@ -226,9 +224,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <svg viewBox="0 0 32 32" className="w-6 h-6 fill-white font-bold font-mono">
-          <path d="M16 4C9.4 4 4 7.6 4 12c0 3.8 4 7 10 7.8v8.2h4v-8.2c6-.8 10-4 10-7.8 0-4.4-5.4-8-12-8zm0 13c-4.4 0-8-1.8-8-4s3.6-4 8-4 8 1.8 8 4-3.6 4-8 4z"/>
-        </svg>
+        <div className="relative w-full h-full">
+          <img src="/assets/tokens/usdt.png" alt="USDT BEP20" className="w-full h-full object-cover rounded-full" />
+          <img src="/assets/tokens/bnb.png" alt="BSC" className="w-4 h-4 rounded-full border border-[#090e1d] absolute -bottom-0.5 -right-0.5 bg-[#090e1d]" />
+        </div>
       ),
     },
     {
@@ -243,9 +242,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <svg viewBox="0 0 32 32" className="w-6 h-6 fill-white font-bold font-mono">
-          <path d="M16 4C9.4 4 4 7.6 4 12c0 3.8 4 7 10 7.8v8.2h4v-8.2c6-.8 10-4 10-7.8 0-4.4-5.4-8-12-8zm0 13c-4.4 0-8-1.8-8-4s3.6-4 8-4 8 1.8 8 4-3.6 4-8 4z"/>
-        </svg>
+        <div className="relative w-full h-full">
+          <img src="/assets/tokens/usdt.png" alt="USDT TRC20" className="w-full h-full object-cover rounded-full" />
+          <img src="/assets/tokens/trx.png" alt="TRON" className="w-4 h-4 rounded-full border border-[#090e1d] absolute -bottom-0.5 -right-0.5 bg-[#090e1d]" />
+        </div>
       ),
     },
     {
@@ -260,9 +260,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <svg viewBox="0 0 32 32" className="w-6 h-6 fill-white">
-          <path d="M16 4l4.5 4.5-4.5 4.5-4.5-4.5zM8.5 11.5l4.5 4.5-4.5 4.5-4.5-4.5zM23.5 11.5l4.5 4.5-4.5 4.5-4.5-4.5zM16 19l4.5 4.5-4.5 4.5-4.5-4.5zM16 13.5l2.5 2.5-2.5 2.5-2.5-2.5z"/>
-        </svg>
+        <img src="/assets/tokens/bnb.png" alt="BNB" className="w-full h-full object-cover rounded-full" />
       ),
     },
     {
@@ -277,9 +275,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <svg viewBox="0 0 32 32" className="w-6 h-6 fill-white">
-          <path d="M4 6l23 5-15 17zM18 13.5l6-1.5-12 11.5z"/>
-        </svg>
+        <img src="/assets/tokens/trx.png" alt="TRX" className="w-full h-full object-cover rounded-full" />
       ),
     },
     {
@@ -294,9 +290,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <svg viewBox="0 0 32 32" className="w-6 h-6 fill-white">
-          <path d="M6 9h16l4 3H10zM10 14.5h16l-4 3H6zM6 20h16l4 3H10z"/>
-        </svg>
+        <img src="/assets/tokens/sol.png" alt="SOL" className="w-full h-full object-cover rounded-full" />
       ),
     },
     {
@@ -311,10 +305,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <svg viewBox="0 0 32 32" className="w-6 h-6 fill-white">
-          <circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" strokeWidth="3"/>
-          <path d="M16 10v6l4 4" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-        </svg>
+        <img src="/assets/tokens/base.png" alt="Base" className="w-full h-full object-cover rounded-full" />
       ),
     },
   ];
@@ -804,9 +795,9 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 className="flex items-center justify-between px-3 xs:px-4 py-3 xs:py-3.5 cursor-pointer select-none"
               >
                 <div className="flex items-center gap-2.5 xs:gap-3.5">
-                  {/* Circular 3D Icon Badge */}
+                  {/* Real Token Logo Badge */}
                   <div
-                    className={`w-9.5 h-9.5 xs:w-11 xs:h-11 rounded-full bg-gradient-to-tr ${net.badgeColor} flex items-center justify-center shadow-[0_2px_10px_rgba(0,0,0,0.4)] border border-white/20 shrink-0`}
+                    className="w-9.5 h-9.5 xs:w-11 xs:h-11 rounded-full bg-[#0d152a] p-0.5 flex items-center justify-center shadow-[0_2px_10px_rgba(0,0,0,0.4)] border border-white/15 shrink-0"
                   >
                     {net.iconSvg}
                   </div>
