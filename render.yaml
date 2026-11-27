@@ -6,6 +6,19 @@ services:
     region: oregon
     buildCommand: npm install
     startCommand: node server/index.js
+    # Only redeploy when backend server files change — ignore frontend-only changes
+    autoDeploy: true
+    ignoredPaths:
+      - src/**
+      - public/**
+      - dist/**
+      - index.html
+      - vite.config.*
+      - tsconfig*
+      - tailwind.config*
+      - postcss.config*
+      - "*.tsx"
+      - "*.ts"
     envVars:
       - key: PORT
         value: 10000
