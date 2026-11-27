@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Settings, Headphones, Gift } from 'lucide-react';
+import { Settings, Headphones, Gift, Copy, Check } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { FlagIcon } from './FlagIcon';
 import { useLanguage } from '../i18n/LanguageContext';
 import { triggerHaptic, TelegramService } from '../utils/telegram';
@@ -26,7 +27,33 @@ export const HudTop: React.FC<HudTopProps> = ({
   const { language, setIsLanguageModalOpen, t } = useLanguage();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSoundOn, setIsSoundOn] = useState<boolean>(sound.isEnabled());
+  const [copiedId, setCopiedId] = useState(false);
   const { setCrateModalOpen } = useUiStore();
+  const activeUserId = getActiveTelegramId();
+
+  const handleCopyUserId = () => {
+    const idStr = String(activeUserId || '');
+    if (!idStr) return;
+    triggerHaptic('success');
+    playFeedback('tap');
+    try {
+      navigator.clipboard?.writeText(idStr).catch(() => {});
+      const ta = document.createElement('textarea');
+      ta.value = idStr;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch {
+      // ignore fallback errors
+    }
+    setCopiedId(true);
+    toast.success(`User ID ${idStr} copied!`);
+    setTimeout(() => setCopiedId(false), 2000);
+  };
 
   const handleOpenCrates = () => {
     playFeedback('success');
@@ -218,6 +245,26 @@ export const HudTop: React.FC<HudTopProps> = ({
               SETTINGS
             </h3>
             <div className="space-y-3 font-label text-xs">
+              {/* User ID with 1-Click Copy for Customer Support */}
+              <button
+                type="button"
+                onClick={handleCopyUserId}
+                className="w-full flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#070b18] border border-cyan-500/30 hover:border-cyan-400/60 active:scale-[0.98] transition-all cursor-pointer text-left"
+              >
+                <div className="min-w-0">
+                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
+                    Your User ID (For Support)
+                  </span>
+                  <span className="font-mono text-sm font-black text-cyan-300 select-all truncate block">
+                    {activeUserId}
+                  </span>
+                </div>
+                <span className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold flex items-center gap-1 shrink-0">
+                  {copiedId ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedId ? 'Copied' : 'Copy'}</span>
+                </span>
+              </button>
+
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.04]">
                 <span>Haptic Vibration</span>
                 <span className="text-emerald-400 font-bold">Enabled</span>
