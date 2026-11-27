@@ -75,14 +75,9 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       const uid = getActiveTelegramId();
       const data = await api.getTasks(uid);
       if (Array.isArray(data)) {
-        const savedClaimed = typeof window !== 'undefined'
-          ? (localStorage.getItem(`tesla_claimed_tasks_${uid}`) || localStorage.getItem('tesla_claimed_tasks'))
-          : null;
-        const localSet = savedClaimed ? new Set(JSON.parse(savedClaimed)) : new Set();
-        const filtered = data.filter((t: any) => !localSet.has(t.id));
-        setDynamicTasks(filtered);
+        setDynamicTasks(data);
         try {
-          localStorage.setItem(`tesla_cache_tasks_${uid}`, JSON.stringify(filtered));
+          localStorage.setItem(`tesla_cache_tasks_${uid}`, JSON.stringify(data));
         } catch (_) {}
       }
     } catch (e) {
@@ -609,19 +604,17 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     }
   };
 
-  // 1. Promoter & Partner Channels (tasks with links)
+  // 1. Promoter & Partner Channels (tasks with links) — keep all active tasks visible to all users
   const rawPromoterTasks = dynamicTasks
     .filter((t) => {
-      if (claimedTaskIds.has(t.id) || tasksState[t.id]?.claimed) return false;
       if (t.id === 'task_tg_channel' || t.id === 'task_tg_chat') return false;
       if (t.category === 'referral' || String(t.id).startsWith('task_invite_') || String(t.id).startsWith('task_ref_')) return false;
       if (t.category === 'deposit' || t.id === 'task_topup_5' || t.id === 'task_reinvest_5' || (t.category === 'other' && !t.link)) return false;
-      if ((t.id === 'task_join_tg' || t.id === 'task_tg_payouts') && isPayoutsClaimed) return false;
       return Boolean(t.link || t.category === 'promoter' || t.category === 'follow' || t.category === 'social');
     });
 
   const mergedPromoterTasks = [...rawPromoterTasks];
-  if (!isPayoutsClaimed && !claimedTaskIds.has('task_join_tg') && !claimedTaskIds.has('task_tg_payouts') && !mergedPromoterTasks.some(t => t.id === 'task_join_tg' || t.id === 'task_tg_payouts')) {
+  if (!mergedPromoterTasks.some(t => t.id === 'task_join_tg' || t.id === 'task_tg_payouts')) {
     mergedPromoterTasks.unshift({
       id: 'task_join_tg',
       title: 'Join Tesla Mining Payouts Channel',
@@ -641,17 +634,17 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     link: t.link,
     isOfficial: t.id === 'task_join_tg' || t.id === 'task_tg_payouts' || Boolean(t.isOfficial),
     category: t.category,
+    claimed: Boolean(t.claimed),
   }));
 
   // 2. In-App Quests (Top Up Balance & Reinvest)
   const rawQuestTasks = dynamicTasks
     .filter((t) => {
-      if (claimedTaskIds.has(t.id) || tasksState[t.id]?.claimed) return false;
       return t.category === 'deposit' || t.id === 'task_topup_5' || t.id === 'task_reinvest_5' || (t.category === 'other' && !t.link);
     });
 
   const mergedQuestTasks = [...rawQuestTasks];
-  if (!claimedTaskIds.has('task_topup_5') && !tasksState['task_topup_5']?.claimed && !mergedQuestTasks.some(t => t.id === 'task_topup_5')) {
+  if (!mergedQuestTasks.some(t => t.id === 'task_topup_5')) {
     mergedQuestTasks.push({
       id: 'task_topup_5',
       title: 'Top Up Balance ($5.00 USDT)',
@@ -660,7 +653,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       rewardPower: 10000,
     });
   }
-  if (!claimedTaskIds.has('task_reinvest_5') && !tasksState['task_reinvest_5']?.claimed && !mergedQuestTasks.some(t => t.id === 'task_reinvest_5')) {
+  if (!mergedQuestTasks.some(t => t.id === 'task_reinvest_5')) {
     mergedQuestTasks.push({
       id: 'task_reinvest_5',
       title: 'Reinvest Earnings ($5.00 USD)',
@@ -686,13 +679,13 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       completed,
       progressPercent: pct,
       type: isTopup ? 'deposit' : 'reinvest',
+      claimed: Boolean(t.claimed),
     };
   });
 
   // 3. Referral Milestone Tasks (from Admin Panel or fallback)
   const dynamicRefTasks = dynamicTasks
     .filter((t) => {
-      if (claimedTaskIds.has(t.id) || tasksState[t.id]?.claimed) return false;
       return t.category === 'referral' || String(t.id).startsWith('task_invite_');
     });
 
@@ -703,7 +696,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     { id: 'task_invite_25', title: 'Invite 25 Friends', target: 25, rewardPower: 150000 },
   ];
   defaultMilestones.forEach((dm) => {
-    if (!claimedTaskIds.has(dm.id) && !tasksState[dm.id]?.claimed && !mergedRefTasks.some(t => t.id === dm.id)) {
+    if (!mergedRefTasks.some(t => t.id === dm.id)) {
       mergedRefTasks.push(dm);
     }
   });
@@ -720,6 +713,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       completed: realReferralCount >= target,
       progress: `${cur} / ${target.toLocaleString()} Friends`,
       progressPercent: pct,
+      claimed: Boolean(t.claimed),
     };
   });
 
@@ -1404,7 +1398,11 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                         </div>
 
                         <div className="shrink-0">
-                          {state.completed ? (
+                          {(t.claimed || claimedTaskIds.has(t.id) || state.claimed) ? (
+                            <span className="px-3 py-1.5 rounded-xl text-[11px] font-black uppercase text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" /> Claimed
+                            </span>
+                          ) : state.completed ? (
                             <button
                               onClick={() => handleClaim(t.id, t.reward, t.rewardPower)}
                               className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-emerald-400/40"
@@ -1478,7 +1476,11 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                     </div>
 
                     <div className="text-right flex items-center gap-2">
-                      {t.completed ? (
+                      {(t.claimed || claimedTaskIds.has(t.id) || tasksState[t.id]?.claimed) ? (
+                        <span className="px-3 py-1.5 rounded-xl text-[11px] font-black uppercase text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5" /> Claimed
+                        </span>
+                      ) : t.completed ? (
                         <button
                           onClick={() => handleClaim(t.id, t.reward, t.rewardPower)}
                           className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-emerald-400/40 flex items-center gap-1"
@@ -1565,7 +1567,11 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                     </div>
 
                     <div className="text-right flex items-center gap-2">
-                      {t.completed ? (
+                      {(t.claimed || claimedTaskIds.has(t.id) || tasksState[t.id]?.claimed) ? (
+                        <span className="px-3 py-1.5 rounded-xl text-[11px] font-black uppercase text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5" /> Claimed
+                        </span>
+                      ) : t.completed ? (
                         <button
                           onClick={() => handleClaim(t.id, t.reward, t.rewardPower)}
                           className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase text-white shadow-md active:scale-95 transition-all cursor-pointer border border-emerald-400/40 flex items-center gap-1"

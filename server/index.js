@@ -687,12 +687,13 @@ app.get('/api/tasks/:telegramId', async (req, res) => {
 
   const dynamicTasks = (db.tasks || [])
     .filter(t => t.active !== false && (!t.maxClicks || t.maxClicks <= 0 || (t.clicks || 0) < t.maxClicks))
-    .filter(t => !claimed.includes(t.id))
     .map(t => {
+      const isClaimed = claimed.includes(t.id);
       if (t.id === 'task_topup_5') {
         const current = Math.min(t.target, actualDeposited);
         return {
           ...t,
+          claimed: isClaimed,
           current: Number(current.toFixed(2)),
           completed: current >= t.target,
         };
@@ -701,6 +702,7 @@ app.get('/api/tasks/:telegramId', async (req, res) => {
         const current = Math.min(t.target, actualReinvested);
         return {
           ...t,
+          claimed: isClaimed,
           current: Number(current.toFixed(2)),
           completed: current >= t.target,
         };
@@ -710,17 +712,18 @@ app.get('/api/tasks/:telegramId', async (req, res) => {
         const current = Math.min(t.target || 1, qualifiedCount);
         return {
           ...t,
+          claimed: isClaimed,
           current,
           completed: current >= (t.target || 1),
         };
       }
-      return t;
+      return { ...t, claimed: isClaimed };
     });
 
   res.json(dynamicTasks);
 });
 
-// 12.1 Public Tasks list (filter out inactive or click-capped tasks)
+// 12.1 Public Tasks list (show all active tasks to all users)
 app.get('/api/tasks', async (req, res) => {
   const tgId = req.query.telegramId;
   const activeTasks = (db.tasks || []).filter(
@@ -729,7 +732,7 @@ app.get('/api/tasks', async (req, res) => {
   if (tgId) {
     const user = await ensureUser(tgId);
     const claimed = user.claimedTasks || [];
-    return res.json(activeTasks.filter(t => !claimed.includes(t.id)));
+    return res.json(activeTasks.map(t => ({ ...t, claimed: claimed.includes(t.id) })));
   }
   res.json(activeTasks);
 });
