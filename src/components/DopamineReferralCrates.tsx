@@ -554,16 +554,15 @@ export const DopamineReferralCrates: React.FC<Props> = ({
       {/* ── CLAIM MODAL ──────────────────────────────────────────────────── */}
       {modalTier && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center p-0"
-          style={{ background: 'rgba(0,0,0,0.75)' }}
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          style={{ background: 'rgba(0,0,0,0.82)' }}
           onClick={e => { if (e.target === e.currentTarget && modalPhase !== 'opening') closeModal(); }}
         >
           <div
-            className="w-full max-w-md rounded-t-3xl p-5 text-center"
+            className="w-full max-w-md max-h-[88dvh] overflow-y-auto scrollbar-none rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 text-center"
             style={{
               background: 'linear-gradient(170deg,#0b1226 0%,#060c1e 100%)',
               border: '2px solid rgba(6,182,212,0.4)',
-              borderBottom: 'none',
               paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))',
             }}
           >
@@ -667,7 +666,7 @@ export const DopamineReferralCrates: React.FC<Props> = ({
                     <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">
                       ⚡ Mining Power Credited
                     </span>
-                    <span className="text-3xl font-black text-amber-300">
+                    <span className="text-2xl sm:text-3xl font-black text-amber-300">
                       +{(reward.rewardPower || 0).toLocaleString()} Power
                     </span>
                     <span className="text-[10px] text-emerald-400 font-semibold mt-1.5">

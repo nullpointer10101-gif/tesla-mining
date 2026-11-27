@@ -359,7 +359,7 @@ export const App: React.FC = () => {
         )}
 
         {/* 3. Main View Port - Adapts dynamically: seamless single-screen on standard screens, smooth scrolling on compact devices */}
-        <main className={`flex-1 min-h-0 w-full flex flex-col relative z-10 overscroll-contain ${
+        <main className={`flex-1 min-h-0 w-full flex flex-col relative overscroll-contain ${
           currentTab === 'ai' ? 'overflow-y-auto sm:overflow-hidden px-0 py-0 scrollbar-none' : 'overflow-y-auto px-2 xs:px-3 sm:px-3.5 py-1.5 pb-24 sm:pb-28 scroll-smooth'
         }`}>
           {currentTab === 'upgrade' && (
