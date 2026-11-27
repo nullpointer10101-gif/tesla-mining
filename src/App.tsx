@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { HudTop } from './components/HudTop';
 import { BottomNav, TabType } from './components/BottomNav';
 import { UpgradePage } from './pages/UpgradePage';
@@ -16,7 +16,7 @@ import { api } from './services/api';
 import { initTelegramWebApp, triggerHaptic } from './utils/telegram';
 import { getActiveTelegramId } from './services/telegram';
 import { useUiStore } from './store/uiStore';
-import { AlertTriangle, ShieldCheck, Zap } from 'lucide-react';
+import { AlertTriangle, Wrench } from 'lucide-react';
 
 import { playFeedback } from './services/sound';
 import { initAdexiumAutoScheduler } from './services/adexium';
@@ -40,17 +40,35 @@ export const App: React.FC = () => {
     },
   });
 
+  // Track consecutive backend failures — if ≥2 failures, treat as backend-down maintenance
+  const failCountRef = useRef(0);
+  const [backendDown, setBackendDown] = useState(false);
+
   const checkSystemStatus = useCallback(async () => {
     try {
       const data = await api.getSystemStatus();
-      if (data) setSystemStatus(data);
+      if (data) {
+        setSystemStatus(data);
+        failCountRef.current = 0;
+        // Backend came back up — clear down state
+        setBackendDown(false);
+      }
     } catch (e) {
+      failCountRef.current += 1;
+      if (failCountRef.current === 1) {
+        // Retry once quickly (2.5s) so a down/limit-exceeded backend shows maintenance right away
+        setTimeout(() => checkSystemStatus(), 2500);
+      } else if (failCountRef.current >= 2) {
+        setBackendDown(true);
+      }
       console.warn('System status check error:', e);
     }
   }, []);
 
   useEffect(() => {
+    // Check immediately on mount
     checkSystemStatus();
+    // Then re-check every 60 seconds; skip when tab is hidden
     const interval = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       checkSystemStatus();
@@ -220,13 +238,75 @@ export const App: React.FC = () => {
     attemptStart(3);
   };
 
-  // Dedicated Standalone Admin Route Checker
+  // ─── MAINTENANCE GATE ───────────────────────────────────────────────────────
+  // Shows ONLY when: (1) admin toggled maintenance ON, OR (2) backend is unreachable.
+  // Admin panel route bypasses this so admin can always access controls.
   const isAdminDirectRoute = typeof window !== 'undefined' && (
-    window.location.pathname === '/admin' || 
+    window.location.pathname === '/admin' ||
     window.location.pathname.startsWith('/admin/') ||
     window.location.hash === '#/admin' ||
     window.location.hash === '#admin'
   );
+
+  const showMaintenance = !isAdminDirectRoute && !isAdminOpen && (
+    backendDown || systemStatus.maintenance?.active
+  );
+
+  if (showMaintenance) {
+    const isDown = backendDown && !systemStatus.maintenance?.active;
+    return (
+      <div className="min-h-[100dvh] w-full bg-[#060207] flex items-center justify-center p-0 sm:p-2 md:p-4 relative overflow-hidden">
+        {/* Background glow */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0a0014] via-[#060207] to-[#060207] pointer-events-none" />
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-72 h-72 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative w-full max-w-[380px] flex flex-col items-center text-center px-6 gap-6">
+          {/* Icon */}
+          <div className="w-24 h-24 rounded-3xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shadow-2xl">
+            <Wrench className="w-11 h-11 text-amber-400" strokeWidth={1.5} />
+          </div>
+
+          {/* Badge */}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 font-mono text-[11px] font-bold uppercase tracking-widest">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+            {isDown ? 'Server Unreachable' : 'Scheduled Maintenance'}
+          </span>
+
+          {/* Headline */}
+          <div className="space-y-3">
+            <h1 className="text-2xl font-black text-white tracking-wide leading-tight">
+              Under Maintenance
+            </h1>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              {systemStatus.maintenance?.message ||
+                (isDown
+                  ? 'Our servers are temporarily unreachable. This may be a brief restart. Please check back in a few minutes.'
+                  : 'Tesla Mining is currently undergoing maintenance. All balances and hashrates are safely preserved.')}
+            </p>
+          </div>
+
+          {/* Support line */}
+          <div className="w-full border-t border-white/5 pt-4 flex flex-col gap-3">
+            <p className="text-xs text-zinc-500">
+              For support, contact us on Telegram:
+            </p>
+            <a
+              href="https://t.me/TeslaOfficalSupport"
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-3 px-4 rounded-xl bg-[#12141a] border border-zinc-700/60 text-white font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition-all"
+            >
+              <span>✈️</span>
+              <span>@TeslaOfficalSupport</span>
+            </a>
+          </div>
+        </div>
+
+        <Toaster position="top-center" />
+      </div>
+    );
+  }
+  // ─────────────────────────────────────────────────────────────────────────────
 
   if (isAdminDirectRoute || isAdminOpen) {
     return (
@@ -311,52 +391,7 @@ export const App: React.FC = () => {
           announcement={systemStatus.announcement}
         />
 
-        {/* 2b. Maintenance Mode Screen (if enabled by admin and admin panel is closed) */}
-        {systemStatus.maintenance?.active && !isAdminOpen && (
-          <div className="absolute inset-0 z-40 bg-[#060207]/98 flex flex-col items-center justify-center p-6 text-center space-y-4 select-none">
-            {/* Glowing Icon */}
-            <div className="relative">
-              <div className="w-20 h-20 rounded-3xl bg-amber-500/10 border border-amber-500/40 flex items-center justify-center shadow-xl relative z-10">
-                <AlertTriangle className="w-10 h-10 text-amber-400" />
-              </div>
-            </div>
-
-            {/* Headline & Description */}
-            <div className="space-y-2 max-w-xs">
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-[10px] font-bold uppercase tracking-wider">
-                ⚡ Infrastructure Upgrade
-              </span>
-              <h2 className="text-xl font-black font-cyber tracking-wider text-white">
-                UNDER MAINTENANCE
-              </h2>
-              <p className="text-xs text-slate-300 leading-relaxed font-sans">
-                {systemStatus.maintenance.message ||
-                  'Tesla Mining Supercluster is currently undergoing cloud server migration and infrastructure upgrades. All mining balances and hashrates are securely preserved. We will be back online shortly!'}
-              </p>
-            </div>
-
-            {/* Live Security Badges */}
-            <div className="pt-2 flex flex-col gap-2 w-full max-w-xs">
-              <div className="p-2.5 rounded-2xl bg-[#091224] border border-cyan-500/20 text-[11px] font-cyber text-cyan-300 flex items-center justify-center gap-1.5 shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-                <span>Balances & Hashrates: 100% Preserved</span>
-              </div>
-              <div className="p-2.5 rounded-2xl bg-[#070b16] border border-white/[0.08] text-[11px] font-mono text-emerald-400 flex items-center justify-center gap-1.5">
-                <span>⚡ Mining Sessions: Continuing in Background</span>
-              </div>
-
-              {/* Official Payout Channel Button */}
-              <a
-                href="https://t.me/TeslaMiningPayouts"
-                target="_blank"
-                rel="noreferrer"
-                className="mt-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-cyber font-bold text-xs shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer border border-emerald-400/30"
-              >
-                <span>💸 Official Payouts Channel (@TeslaMiningPayouts)</span>
-              </a>
-            </div>
-          </div>
-        )}
+        {/* 2b. (Maintenance handled as full-screen gate above App render — see showMaintenance) */}
 
         {/* 3. Main View Port - Adapts dynamically: seamless single-screen on standard screens, smooth scrolling on compact devices */}
         <main className={`flex-1 min-h-0 w-full flex flex-col relative overscroll-contain ${

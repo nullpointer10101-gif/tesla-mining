@@ -27,12 +27,8 @@ const getAdminHeaders = () => {
 export const api = {
   // Get System Status (Maintenance & Live Announcements)
   getSystemStatus: async () => {
-    try {
-      const res = await axios.get(`${API_BASE}/system/status`, { timeout: 4000 });
-      return res.data;
-    } catch {
-      return { maintenance: { active: false }, announcement: { active: false } };
-    }
+    const res = await axios.get(`${API_BASE}/system/status`, { timeout: 8000 });
+    return res.data;
   },
   // Get Master Config & Live Deposit Networks from Backend
   getConfig: async () => {

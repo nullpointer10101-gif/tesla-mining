@@ -1340,9 +1340,8 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
             {/* Specific Installed Wallet Apps */}
             <div className="grid grid-cols-2 gap-2 pt-1">
               {[
-                { id: 'telegram' as const, label: 'Telegram Wallet', icon: '✈️', supported: true },
+                { id: 'tonkeeper' as const, label: 'Tonkeeper', icon: '💎', supported: true },
                 { id: 'trust' as const, label: 'Trust Wallet', icon: '🛡️', supported: true },
-                { id: 'tonkeeper' as const, label: 'Tonkeeper', icon: '💎', supported: walletPickerNet.id === 'GRAM' },
                 {
                   id: 'metamask' as const,
                   label: 'MetaMask',

@@ -441,6 +441,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const [payoutStatusFilter, setPayoutStatusFilter] = useState<string>('PENDING');
 
   const [settings, setSettings] = useState<MathSettings | null>(null);
+  // Maintenance Mode state
+  const [maintenanceActive, setMaintenanceActive] = useState(false);
+  const [maintenanceMessage, setMaintenanceMessage] = useState('');
+  const [isSavingMaintenance, setIsSavingMaintenance] = useState(false);
 
   // Telegram Broadcast Form State
   const [hypeTemplate, setHypeTemplate] = useState(PREBUILT_TEMPLATES[0].id);
@@ -603,6 +607,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     } catch (e) {
       console.error('Failed to load settings:', e);
     }
+    // Load maintenance state
+    try {
+      const m = await adminApi.getMaintenance();
+      setMaintenanceActive(m?.maintenance?.active ?? m?.active ?? false);
+      setMaintenanceMessage(m?.maintenance?.message ?? m?.message ?? '');
+    } catch (_) {}
   }, []);
 
   const loadAdminTasks = useCallback(async () => {
@@ -699,6 +709,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       loadOverview();
     } catch (e: any) {
       toast.error(e.response?.data?.error || 'Failed to reconcile deposits');
+    }
+  };
+
+  const handleSaveMaintenance = async (active: boolean, message: string) => {
+    setIsSavingMaintenance(true);
+    try {
+      await adminApi.saveMaintenance({ active, message });
+      setMaintenanceActive(active);
+      setMaintenanceMessage(message);
+      toast.success(active ? '🔴 Maintenance mode ENABLED — users now see maintenance page' : '✅ Maintenance mode DISABLED — platform is live');
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error || 'Failed to save maintenance settings');
+    } finally {
+      setIsSavingMaintenance(false);
     }
   };
 
@@ -4033,6 +4057,69 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
            ========================================================================= */}
         {currentTab === 'settings' && (
           <div className="space-y-6 max-w-3xl mx-auto">
+            {/* Maintenance Mode Control Card */}
+            <div className={`bg-[#12141A] border rounded-xl p-6 space-y-4 shadow-xl ${maintenanceActive ? 'border-amber-500/60' : 'border-zinc-800/80'}`}>
+              <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${maintenanceActive ? 'bg-amber-500/15 border-amber-500/40 text-amber-400' : 'bg-zinc-800 border-zinc-700 text-zinc-400'}`}>
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-white text-base">
+                      🛠️ Platform Maintenance Mode
+                    </h3>
+                    <p className={`text-xs font-bold mt-0.5 ${maintenanceActive ? 'text-amber-400' : 'text-emerald-400'}`}>
+                      {maintenanceActive
+                        ? '🔴 MAINTENANCE ON — All users see Under Maintenance screen'
+                        : '🟢 PLATFORM LIVE — Users have normal access'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={isSavingMaintenance}
+                  onClick={() => handleSaveMaintenance(!maintenanceActive, maintenanceMessage)}
+                  className={`px-4 py-2 rounded-lg font-extrabold text-xs cursor-pointer transition-all disabled:opacity-50 ${
+                    maintenanceActive
+                      ? 'bg-emerald-500 hover:bg-emerald-400 text-black'
+                      : 'bg-amber-500 hover:bg-amber-400 text-black'
+                  }`}
+                >
+                  {isSavingMaintenance
+                    ? 'Saving...'
+                    : maintenanceActive
+                    ? 'Disable Maintenance'
+                    : 'Enable Maintenance'}
+                </button>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <label className="text-zinc-400 font-bold block">
+                  MAINTENANCE MESSAGE (SHOWN TO USERS)
+                </label>
+                <textarea
+                  rows={2}
+                  value={maintenanceMessage}
+                  onChange={(e) => setMaintenanceMessage(e.target.value)}
+                  placeholder="Tesla Mining is currently undergoing maintenance. All balances and hashrates are safely preserved."
+                  className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2.5 text-white text-xs focus:outline-none focus:border-amber-500"
+                />
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-[11px] text-zinc-500">
+                    Support handle <code className="text-zinc-300">@TeslaOfficalSupport</code> is automatically shown on the maintenance screen.
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isSavingMaintenance}
+                    onClick={() => handleSaveMaintenance(maintenanceActive, maintenanceMessage)}
+                    className="px-3.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                  >
+                    Save Message
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {/* Master Wallets Security Card */}
             <div className="bg-[#12141A] border border-emerald-500/40 rounded-xl p-6 space-y-4 shadow-xl">
               <div className="flex items-center gap-3 border-b border-zinc-800 pb-4">
