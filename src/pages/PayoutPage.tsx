@@ -422,17 +422,16 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     if (wallet === 'phantom') {
       return `https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}`;
     }
-    // Trust Wallet — Android intent:// URL (works in WebView, no crash, opens app directly)
-    // Fallback embedded in intent so if app not installed, opens https://link.trustwallet.com
-    const fallback = encodeURIComponent('https://link.trustwallet.com/send');
-    const intentBase = `intent://send`;
-    if (isTon) return `${intentBase}?asset=c607&address=${encodeURIComponent(addr)}#Intent;scheme=trust;package=com.wallet.crypto.trustapp;S.browser_fallback_url=${fallback};end`;
-    if (isSol) return `${intentBase}?asset=c501&address=${encodeURIComponent(addr)}#Intent;scheme=trust;package=com.wallet.crypto.trustapp;S.browser_fallback_url=${fallback};end`;
-    if (isUsdtTrc20) return `${intentBase}?asset=c195_t${tronUsdt}&address=${encodeURIComponent(addr)}#Intent;scheme=trust;package=com.wallet.crypto.trustapp;S.browser_fallback_url=${fallback};end`;
-    if (isTrx) return `${intentBase}?asset=c195&address=${encodeURIComponent(addr)}#Intent;scheme=trust;package=com.wallet.crypto.trustapp;S.browser_fallback_url=${fallback};end`;
-    if (isUsdtBep20) return `${intentBase}?asset=c20000714_t${bscUsdt}&address=${encodeURIComponent(addr)}#Intent;scheme=trust;package=com.wallet.crypto.trustapp;S.browser_fallback_url=${fallback};end`;
-    if (isBase) return `${intentBase}?asset=c8453&address=${encodeURIComponent(addr)}#Intent;scheme=trust;package=com.wallet.crypto.trustapp;S.browser_fallback_url=${fallback};end`;
-    return `${intentBase}?asset=c20000714_t${bscUsdt}&address=${encodeURIComponent(addr)}#Intent;scheme=trust;package=com.wallet.crypto.trustapp;S.browser_fallback_url=${fallback};end`;
+    // Trust Wallet — trust:// deep link (opened via hidden <a> click, NOT window.location.href)
+    // Hidden anchor click is handled as an external intent by Android — does NOT crash the WebView
+    const bscFallback = `https://link.trustwallet.com/send?asset=c20000714_t${bscUsdt}&address=${encodeURIComponent(addr)}`;
+    if (isTon) return `trust://send?asset=c607&address=${encodeURIComponent(addr)}`;
+    if (isSol) return `trust://send?asset=c501&address=${encodeURIComponent(addr)}`;
+    if (isUsdtTrc20) return `trust://send?asset=c195_t${tronUsdt}&address=${encodeURIComponent(addr)}`;
+    if (isTrx) return `trust://send?asset=c195&address=${encodeURIComponent(addr)}`;
+    if (isUsdtBep20) return `trust://send?asset=c20000714_t${bscUsdt}&address=${encodeURIComponent(addr)}`;
+    if (isBase) return `trust://send?asset=c8453&address=${encodeURIComponent(addr)}`;
+    return bscFallback;
   };
 
   const launchWalletOption = async (
@@ -458,28 +457,23 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     const payUrl = getWalletDeepLink(net, wallet as Exclude<WalletOptionId, 'injected'>);
     const hasAutoFill = ['system', 'tonkeeper', 'metamask', 'trust'].includes(wallet);
 
-    // Trust Wallet: Android intent:// URL — opens app directly via Android Intent system (no WebView crash)
-    // Address already copied above as silent fallback
+    // Trust Wallet: hidden <a href="trust://"> click — Android handles it as an external app intent
+    // This is fundamentally different from window.location.href (which crashes WebView)
+    // A hidden anchor click does NOT navigate the page — it fires the Android intent chooser
     if (wallet === 'trust') {
-      toast.success('Opening Trust Wallet with address pre-filled!');
       setWalletPickerNet(null);
-      const isAndroid = /android/i.test(navigator.userAgent);
-      if (isAndroid) {
-        // intent:// is handled by Android WebView natively — does NOT cause ERR_UNKNOWN_URL_SCHEME
-        try { window.location.href = payUrl; } catch { /* address already copied */ }
-      } else {
-        // iOS: use HTTPS universal link via Telegram openLink
-        const httpsUrl = payUrl.replace(
-          /^intent:\/\/(.+)#Intent;.+$/,
-          (_m, path) => `https://link.trustwallet.com/${path}`
-        );
-        try {
-          if ((window as any).Telegram?.WebApp?.openLink) {
-            (window as any).Telegram.WebApp.openLink(httpsUrl, { try_instant_view: false });
-          } else {
-            window.open(httpsUrl, '_blank', 'noopener,noreferrer');
-          }
-        } catch { /* address already copied */ }
+      toast.success('Opening Trust Wallet with address pre-filled!');
+      try {
+        const a = document.createElement('a');
+        a.href = payUrl;         // trust://send?asset=...&address=...
+        a.style.display = 'none';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => document.body.removeChild(a), 500);
+      } catch {
+        // Address already copied — silent fallback
+        toast('Address copied — paste in Trust Wallet to send.', { icon: '📋' });
       }
       return;
     }
