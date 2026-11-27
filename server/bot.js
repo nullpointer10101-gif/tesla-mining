@@ -919,25 +919,44 @@ export async function sendAdminDepositNotification({
   fullName,
   username,
   amountUsd,
+  cryptoAmount,
+  cryptoSymbol,
   powerGained,
+  instantBonus,
+  newPower,
+  newUsdBalance,
+  totalDepositedUsd,
+  withdrawalUnlocked,
   txHash,
   networkId,
+  creditedItem,
+  clientIp,
+  userAgent,
   note,
 }) {
   const adminId = BOT_CONFIG.adminId || db.settings?.adminTelegramId || process.env.ADMIN_TELEGRAM_ID || process.env.ADMIN_CHAT_ID || '6446145632';
   if (!adminId) return;
 
   const userDisplayName = fullName || username || `Miner #${String(telegramId).slice(-4)}`;
+  const now = new Date();
+  const timeUtc = now.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  const timeIst = now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true });
+  const cryptoLine = cryptoAmount ? ` (${cryptoAmount} ${cryptoSymbol || ''})` : '';
+  const safeUa = userAgent ? (userAgent.length > 70 ? userAgent.slice(0, 70) + '...' : userAgent) : null;
+
   const text = 
 `🔔 <b>DEPOSIT CONFIRMED & CREDITED!</b> 💰
 
 👤 <b>User:</b> ${userDisplayName} (<code>${telegramId}</code>)
-${username ? `🔗 <b>Username:</b> @${username}\n` : ''}💵 <b>Amount Credited:</b> <b>$${Number(amountUsd).toFixed(2)} USD</b>
-⚡ <b>Power Added:</b> <code>+${Number(powerGained).toLocaleString()} GH/s</code>
-🌐 <b>Network:</b> <code>${networkId || 'CRYPTO'}</code>
-📜 <b>Transaction / Hash:</b> <code>${txHash ? (txHash.length > 28 ? txHash.slice(0, 12) + '...' + txHash.slice(-8) : txHash) : 'Verified'}</code>
-${note ? `📝 <b>Note:</b> ${note}\n` : ''}
-✅ <i>User account updated and credited in real-time.</i>`;
+${username ? `🔗 <b>Username:</b> @${username}\n` : ''}💵 <b>Amount Credited:</b> <b>$${Number(amountUsd || 0).toFixed(2)} USD</b>${cryptoLine}
+⚡ <b>What Was Added:</b> ${creditedItem || `<code>+${Number(powerGained || 0).toLocaleString()} GH/s Power</code>`}${instantBonus > 0 ? ` + <b>$${Number(instantBonus).toFixed(2)} Cashback</b>` : ''}
+📊 <b>Account Totals:</b> Power: <code>${Number(newPower || 0).toLocaleString()} GH/s</code> | Bal: <code>$${Number(newUsdBalance || 0).toFixed(4)}</code> | Dep: <code>$${Number(totalDepositedUsd || 0).toFixed(2)}</code>
+🔓 <b>Withdrawals:</b> ${withdrawalUnlocked ? 'UNLOCKED ✅' : 'Locked (<$3)'}
+🌐 <b>Chain / Network:</b> <code>${networkId || 'CRYPTO'}</code>
+📜 <b>Full TX Hash:</b> <code>${txHash || 'Verified'}</code>
+🕒 <b>Time:</b> <code>${timeIst} IST</code> (<code>${timeUtc}</code>)
+🌍 <b>IP / Source:</b> <code>${clientIp || 'On-Chain Watcher'}</code>${safeUa ? `\n📱 <b>Device / UA:</b> <code>${safeUa}</code>` : ''}
+${note ? `📝 <b>Note:</b> ${note}\n` : ''}✅ <i>Supabase & live cache synced in real-time.</i>`;
 
   try {
     const res = await tgRequest('sendMessage', {

@@ -524,9 +524,18 @@ export async function creditUserDeposit({
       fullName: user.fullName,
       username: user.username,
       amountUsd: amount,
+      cryptoAmount: depositRecord?.cryptoAmount || null,
+      cryptoSymbol: depositRecord?.cryptoSymbol || networkId,
       powerGained: powerGained,
+      instantBonus: instantBonus,
+      newPower: user.power,
+      newUsdBalance: user.usdBalance,
+      totalDepositedUsd: user.totalDepositedUsd,
+      withdrawalUnlocked: user.withdrawalUnlocked,
       txHash: generatedTx,
       networkId: networkId,
+      creditedItem: `+${Number(powerGained).toLocaleString()} GH/s Mining Power`,
+      clientIp: isAuto ? 'Auto-Watcher (On-Chain)' : 'API Deposit Verify',
       note: note || (isAuto ? 'Auto-detected on blockchain' : 'Instant verified deposit'),
     });
   } catch (err) {

@@ -10,8 +10,8 @@ import { api } from '../services/api';
 
 // Promote Master Wallet – TON/GRAM only, locked
 const PROMOTE_WALLET = 'UQA64uUd0dZ1J1ywxethYliOPj0WEMPAE15N5zq73IamtcW6';
-const BASE_MIN_MEMBERS = 500;
-const BASE_MIN_GRAM = 0.7;
+const BASE_MIN_MEMBERS = 1000;
+const BASE_MIN_GRAM = 3;
 
 interface TasksPageProps {
   totalDepositedUsd?: number;
@@ -984,10 +984,10 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                   <div className="bg-black/50 rounded-xl p-3 border border-purple-500/20 mb-3 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] text-slate-400 font-bold uppercase">Base Ratio</span>
-                      <span className="text-white font-extrabold text-sm">500 Members = 0.7 GRAM</span>
+                      <span className="text-white font-extrabold text-sm">1,000 Members = 3 GRAM</span>
                     </div>
                     <div className="text-[11px] text-slate-400 leading-relaxed">
-                      Scale to any member count at this exact price ratio (0.0014 GRAM per member). Automated on-chain TON payment verification.
+                      Scale to any member count at this exact price ratio (0.003 GRAM per member). Automated on-chain TON payment verification.
                     </div>
                   </div>
 
@@ -1030,14 +1030,14 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                 {/* 1. Member selection */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-[11px] text-slate-300 font-bold">Select Target Members (Min 500)</label>
+                    <label className="text-[11px] text-slate-300 font-bold">Select Target Members (Min 1,000)</label>
                     <span className="text-purple-300 font-extrabold text-xs">{promoteMembers.toLocaleString()} Members</span>
                   </div>
 
                   {/* Preset Pills */}
                   <div className="grid grid-cols-4 gap-1.5 mb-2">
-                    {[500, 1000, 2500, 5000].map((count) => {
-                      const gram = Number(((count / 500) * 0.7).toFixed(2));
+                    {[1000, 2000, 5000, 10000].map((count) => {
+                      const gram = Number(((count / 1000) * 3).toFixed(2));
                       return (
                         <button
                           key={count}
@@ -1060,15 +1060,15 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                   <div className="relative">
                     <input
                       type="number"
-                      min={500}
-                      step={100}
+                      min={1000}
+                      step={500}
                       value={promoteMembers}
                       onChange={(e) => {
                         const val = parseInt(e.target.value) || 0;
                         setPromoteMembers(val);
                       }}
                       className="w-full bg-[#0d1120] border border-[#1a2540] rounded-xl px-3 py-2 text-white text-xs font-bold focus:outline-none focus:border-purple-500"
-                      placeholder="Enter custom member count (min 500)"
+                      placeholder="Enter custom member count (min 1000)"
                     />
                     <span className="absolute right-3 top-2 text-[11px] text-slate-400 font-bold">
                       Members
@@ -1081,8 +1081,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                   <div>
                     <div className="text-[10px] text-slate-400 uppercase font-bold">Calculated Price</div>
                     <div className="text-white font-extrabold text-xs mt-0.5">
-                      {promoteMembers < 500 ? (
-                        <span className="text-amber-400">Minimum is 500 members</span>
+                      {promoteMembers < 1000 ? (
+                        <span className="text-amber-400">Minimum is 1,000 members</span>
                       ) : (
                         <span>For {promoteMembers.toLocaleString()} members</span>
                       )}
@@ -1128,8 +1128,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                   </button>
                   <button
                     onClick={() => {
-                      if (promoteMembers < 500) {
-                        toast.error('Minimum target is 500 members');
+                      if (promoteMembers < 1000) {
+                        toast.error('Minimum target is 1,000 members');
                         return;
                       }
                       if (!promoteLink.includes('t.me/') && !promoteLink.startsWith('@')) {

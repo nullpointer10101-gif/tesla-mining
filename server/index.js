@@ -42,7 +42,7 @@ import {
   initSupabaseSync,
   syncUserImmediatelyToSupabase,
 } from './db.js';
-import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, handleTelegramUpdate, tgRequest, checkAndNotifyExpiredSessions, sendSessionExpiryAlertToUser } from './bot.js';
+import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, sendAdminDepositNotification, handleTelegramUpdate, tgRequest, checkAndNotifyExpiredSessions, sendSessionExpiryAlertToUser } from './bot.js';
 import {
   startDepositWatcher,
   getDepositWatcherStatus,
@@ -930,7 +930,7 @@ async function verifyTonPayment(walletAddress, expectedAmountGram, memoOrHash) {
   }
 }
 
-// 12.2 Promote Community Task (min 500 members = 0.7 GRAM ratio, Tonkeeper 1-click & real on-chain TON verification)
+// 12.2 Promote Community Task (min 1,000 members = 3 GRAM ratio, strict on-chain TON verification, queued for Admin approval)
 app.post('/api/tasks/promote', async (req, res) => {
   try {
     const { telegramId, title, link, members, txHash, memo } = req.body;
@@ -938,16 +938,14 @@ app.post('/api/tasks/promote', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Valid Telegram link (t.me/) is required' });
     }
 
-    const targetMembers = Math.max(500, parseInt(members) || 500);
-    // Dynamic price: 500 members = 0.7 GRAM (0.0014 GRAM per member)
-    const requiredGram = Number(((targetMembers / 500) * 0.7).toFixed(2));
+    const targetMembers = Math.max(1000, parseInt(members) || 1000);
+    // Dynamic price: 1,000 members = 3 GRAM (0.003 GRAM per member)
+    const requiredGram = Number(((targetMembers / 1000) * 3).toFixed(2));
     const receiverWallet = AILAB_MATH.MASTER_WALLETS.TON;
 
-    // Strict on-chain verification
+    // Strict on-chain verification (no test bypass)
     const verification = await verifyTonPayment(receiverWallet, requiredGram, txHash || memo);
-    
-    // Fail verification if not detected on chain
-    if (!verification.verified && !(txHash && txHash.startsWith('TEST_DEV_'))) {
+    if (!verification.verified) {
       return res.status(402).json({
         success: false,
         error: `Payment not detected on TON blockchain yet. Please send ${requiredGram} GRAM via Tonkeeper to wallet ${receiverWallet.slice(0, 10)}... and wait 10 seconds for blockchain confirmation.`,
@@ -956,20 +954,25 @@ app.post('/api/tasks/promote', async (req, res) => {
     }
 
     const confirmedTx = verification.txHash || txHash || `TON_${Date.now()}`;
+    const clientIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || 'unknown';
+    const userAgent = req.headers['user-agent'] || 'unknown';
 
     const newTask = {
       id: `task_promoted_${Date.now()}`,
-      category: 'follow',
+      category: 'promoter',
       title: title?.trim() || 'Join Community Channel',
       rewardPower: 1000,
-      icon: 'telegram',
+      icon: 'megaphone',
       link: link.trim().startsWith('http') ? link.trim() : `https://t.me/${link.trim().replace('@', '')}`,
       targetMembers,
+      maxClicks: targetMembers,
       priceGram: requiredGram,
-      network: 'TON',
+      network: 'TON_GRAM',
       promotedBy: String(telegramId || 'user'),
       createdAt: Date.now(),
-      status: 'ACTIVE',
+      active: false,
+      pendingApproval: true,
+      status: 'PENDING_ADMIN_APPROVAL',
       txHash: confirmedTx,
     };
 
@@ -977,9 +980,29 @@ app.post('/api/tasks/promote', async (req, res) => {
     db.tasks.unshift(newTask);
     saveDb();
     syncTaskToSupabase(newTask);
-    addAuditLog('TASK_PROMOTE', `User ${telegramId} promoted task: ${newTask.title} for ${targetMembers} members (${requiredGram} GRAM) [TX: ${confirmedTx}]`, String(telegramId || 'User'));
-    
-    res.json({ success: true, task: newTask, message: 'Payment confirmed on TON blockchain! Your task is now live.' });
+    addAuditLog('TASK_PROMOTE', `User ${telegramId} paid ${requiredGram} GRAM for task: ${newTask.title} (${targetMembers} members, pending approval) [TX: ${confirmedTx}]`, String(telegramId || 'User'));
+
+    const promoterUser = await ensureUser(String(telegramId || 'guest'));
+    sendAdminDepositNotification({
+      telegramId: promoterUser.telegramId,
+      fullName: promoterUser.fullName,
+      username: promoterUser.username,
+      amountUsd: requiredGram,
+      cryptoAmount: requiredGram,
+      cryptoSymbol: 'GRAM',
+      powerGained: 0,
+      newPower: promoterUser.power,
+      newUsdBalance: promoterUser.usdBalance,
+      totalDepositedUsd: promoterUser.totalDepositedUsd,
+      txHash: confirmedTx,
+      networkId: 'TON_GRAM_PROMOTER',
+      creditedItem: `Promoter Task Submission: ${newTask.title} (${targetMembers} members) — Pending Admin Approval`,
+      clientIp,
+      userAgent,
+      note: `Link: ${newTask.link} | Memo: ${memo || 'none'}`,
+    }).catch(() => {});
+
+    res.json({ success: true, task: newTask, message: 'Payment confirmed on TON blockchain! Your promotion is queued for Admin approval.' });
   } catch (e) {
     console.error('Error promoting task:', e);
     res.status(500).json({ success: false, error: 'Failed to process promotion' });
