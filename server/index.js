@@ -99,17 +99,18 @@ app.post('/api/telegram-webhook', async (req, res) => {
 // Only fresh deposits of at least 3.00 USDT made from now onwards qualify!
 export const WITHDRAWAL_UNLOCK_CUTOFF = 1793018800000;
 
+export function getRequiredDepositTargetUsd(user) {
+  const dep = Math.max(0, Number(user?.totalDepositedUsd || 0));
+  // Base min verification is $5.00 USDT; if deposited >= $5, require 2x of their deposit infinitely
+  if (dep < 5) return 5.00;
+  return Number((dep * 2).toFixed(2));
+}
+
 export function isWithdrawalUnlockedForUser(user) {
   if (!user) return false;
-  // 1. Must have deposited at least 3.00 USDT from now onwards
-  if (user.verifiedDepositNow && user.verifiedDepositNow >= 3.00) {
-    return true;
-  }
-  // 2. Or explicit unlock granted from now onwards
-  if (user.withdrawalUnlocked && user.withdrawalUnlockedAt && user.withdrawalUnlockedAt >= WITHDRAWAL_UNLOCK_CUTOFF) {
-    return true;
-  }
-  return false;
+  const dep = Math.max(0, Number(user.totalDepositedUsd || 0));
+  const target = getRequiredDepositTargetUsd(user);
+  return dep >= target;
 }
 
 export function getQualifiedDirectReferralsCount(telegramId, user) {
@@ -210,8 +211,11 @@ app.get('/api/user/:telegramId', async (req, res) => {
   const isBanned = isUserBanned(telegramId);
   const adStats = getDailyAdStats(user);
 
-  // Strict withdrawal unlock verification: only deposits >= 3.00 USDT from now onwards count!
+  // Dynamic withdrawal unlock verification: $5.00 min base, or 2x of current deposit (>= $5)
   const isWithdrawUnlocked = isWithdrawalUnlockedForUser(user);
+  const currentDep = Math.max(0, Number(user.totalDepositedUsd || 0));
+  const requiredTarget = getRequiredDepositTargetUsd(user);
+  const remainingDepositUsd = Math.max(0, Number((requiredTarget - currentDep).toFixed(2)));
 
   res.json({
     ...user,
@@ -227,13 +231,17 @@ app.get('/api/user/:telegramId', async (req, res) => {
     dailyTokens,
     dailyUsd,
     withdrawalUnlocked: isWithdrawUnlocked,
-    verifiedDepositNow: Number(user.verifiedDepositNow || user.totalDepositedUsd || 0),
+    verifiedDepositNow: currentDep,
+    requiredDepositUsd: requiredTarget,
+    remainingDepositUsd,
     specialWithdrawalRule: !isWithdrawUnlocked ? {
       active: true,
-      requiredDepositUsd: 3.0,
+      requiredDepositUsd: requiredTarget,
+      remainingDepositUsd,
+      currentDepositedUsd: currentDep,
       network: 'USDT_BEP20',
       title: 'Account Verification Required',
-      message: 'Deposit 3.00 USDT once to verify your on-chain wallet and permanently unlock all future withdrawals.'
+      message: `Deposit ${requiredTarget.toFixed(2)} USDT (${remainingDepositUsd.toFixed(2)} USDT remaining) to verify your on-chain wallet and unlock withdrawals.`
     } : null,
     dailyAds: {
       date: adStats.date,
@@ -626,13 +634,18 @@ app.post('/api/payout/request', async (req, res) => {
     return res.status(400).json({ error: `Minimum payout is $${AILAB_MATH.MIN_PAYOUT_USD.toFixed(2)} USD` });
   }
 
-  // Account Verification Rule: Must have deposited at least $3.00 USDT from now onwards
+  // Account Verification Rule: $5.00 USDT base min, or 2x of current deposit (>= $5)
   const isVerified = isWithdrawalUnlockedForUser(user);
   if (!isVerified) {
+    const reqTarget = getRequiredDepositTargetUsd(user);
+    const curDep = Math.max(0, Number(user.totalDepositedUsd || 0));
+    const remDep = Math.max(0, Number((reqTarget - curDep).toFixed(2)));
     return res.status(403).json({
-      error: 'Account Verification Required: Deposit at least $3.00 USDT from now onwards to verify on-chain wallet and unlock automated withdrawals.',
+      error: `Account Verification Required: Deposit $${reqTarget.toFixed(2)} USDT ($${remDep.toFixed(2)} USDT remaining) to verify on-chain wallet and unlock withdrawals.`,
       requiresVerification: true,
-      requiredDepositUsd: 3.00,
+      requiredDepositUsd: reqTarget,
+      remainingDepositUsd: remDep,
+      currentDepositedUsd: curDep,
       network: 'USDT_BEP20'
     });
   }

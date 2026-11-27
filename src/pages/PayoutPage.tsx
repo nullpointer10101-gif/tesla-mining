@@ -112,15 +112,20 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     };
   };
 
-  // Account Verification States
-  const [isWithdrawUnlocked, setIsWithdrawUnlocked] = useState<boolean>(totalDepositedUsd >= 3.0);
+  // Account Verification States (Base min $5.00 USDT; if deposited >= $5, require 2x deposit infinitely)
+  const [isWithdrawUnlocked, setIsWithdrawUnlocked] = useState<boolean>(false);
   const [userTotalDeposited, setUserTotalDeposited] = useState<number>(totalDepositedUsd);
   const [showVerificationModal, setShowVerificationModal] = useState(false);
   const [isAdChecking, setIsAdChecking] = useState(false);
 
+  const requiredDepositTarget = userTotalDeposited >= 5
+    ? Number((userTotalDeposited * 2).toFixed(2))
+    : 5.0;
+  const remainingDepositNeeded = Math.max(0, Number((requiredDepositTarget - userTotalDeposited).toFixed(2)));
+  const depositProgressPct = Math.min(100, Math.round((userTotalDeposited / requiredDepositTarget) * 100));
+
   React.useEffect(() => {
     api.getUser(activeTelegramId).then((res: any) => {
-      // Strict Verification Intercept: Only fresh deposits >= 3.00 USDT made from now onwards qualify!
       if (res?.withdrawalUnlocked === true) {
         setIsWithdrawUnlocked(true);
       } else {
@@ -139,8 +144,9 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     setShowVerificationModal(false);
     setActiveMode('deposit');
     setSelectedNetwork('USDT_BEP20');
-    setDepositAmount(3.0);
-    toast.success('Selected $3.00 USDT Verification Deposit. Pay to unlock permanent withdrawals!');
+    const amt = remainingDepositNeeded > 0 ? remainingDepositNeeded : 5.0;
+    setDepositAmount(amt);
+    toast.success(`Selected $${amt.toFixed(2)} USDT Verification Deposit!`);
   };
 
   const handleFauxAdVerification = () => {
@@ -157,7 +163,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               ⚠️ 10 Consecutive Days Required
             </span>
             <span className="text-slate-200 block text-[11px] leading-relaxed">
-              Due to large number of withdrawals, free queue verification requires 10 consecutive days. Verified accounts receive instant payouts without delay ($3.00 USDT).
+              Due to large number of withdrawals, free queue verification requires 10 consecutive days. Verified accounts receive instant payouts without delay (${requiredDepositTarget.toFixed(2)} USDT).
             </span>
           </div>
         ),
@@ -536,16 +542,16 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
         </div>
       </div>
 
-      {/* Deposit User Clearance Progress (for users who deposited < $15) */}
-      {activeMode === 'payout' && userTotalDeposited > 0 && userTotalDeposited < 15 && (
+      {/* Withdrawal Deposit Clearance Progress Bar (Base $5.00 USDT, or 2x current deposit >= $5) */}
+      {activeMode === 'payout' && (
         <div
           onClick={() => {
             playFeedback('select');
             triggerHaptic('medium');
             setActiveMode('deposit');
             setSelectedNetwork('USDT_BEP20');
-            setDepositAmount(Math.max(1, Number((15 - userTotalDeposited).toFixed(2))));
-            toast.success(`Deposit ${(15 - userTotalDeposited).toFixed(2)} USDT more to reach VIP instant tier!`);
+            setDepositAmount(Math.max(1, remainingDepositNeeded));
+            toast.success(`Deposit $${remainingDepositNeeded.toFixed(2)} USDT more to reach $${requiredDepositTarget.toFixed(2)} USDT target!`);
           }}
           className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 p-3 xs:p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/15 via-[#10172d] to-cyan-500/15 border border-amber-400/40 shadow-[0_4px_20px_rgba(245,158,11,0.18)] relative overflow-hidden cursor-pointer group active:scale-[0.98] transition-all select-none"
         >
@@ -553,27 +559,28 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
             <div className="flex items-center gap-1.5">
               <ShieldAlert className="w-4 h-4 text-amber-400 animate-pulse" />
               <span className="text-white font-extrabold text-xs tracking-wide">
-                VIP On-Chain Clearance
+                Withdrawal Verification Progress
               </span>
             </div>
             <span className="font-cyber font-black text-xs text-amber-300">
-              ${userTotalDeposited.toFixed(2)} <span className="text-slate-400 font-normal">/ $15.00 USDT</span>
+              ${userTotalDeposited.toFixed(2)} <span className="text-slate-400 font-normal">/ ${requiredDepositTarget.toFixed(2)} USDT</span>
             </span>
           </div>
 
           <div className="w-full bg-[#070b16] h-2 rounded-full overflow-hidden border border-[#1b2645] my-2">
             <div
               className="bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 h-full rounded-full transition-all duration-500"
-              style={{ width: `${Math.min(100, Math.max(8, (userTotalDeposited / 15) * 100))}%` }}
+              style={{ width: `${Math.max(4, depositProgressPct)}%` }}
             />
           </div>
 
           <div className="flex items-center justify-between text-[10px] text-slate-300">
             <span className="text-slate-400 font-medium">
-              Progress: <strong className="text-amber-300 font-bold font-mono">{Math.round((userTotalDeposited / 15) * 100)}%</strong>
+              Deposited: <strong className="text-amber-300 font-bold font-mono">{depositProgressPct}%</strong>
+              {userTotalDeposited >= 5 && <span className="text-slate-500 ml-1">(2x Tier)</span>}
             </span>
             <span className="text-cyan-300 font-bold group-hover:underline flex items-center gap-0.5">
-              Deposit +${(15 - userTotalDeposited).toFixed(2)} more ➔
+              Deposit +${remainingDepositNeeded.toFixed(2)} more ➔
             </span>
           </div>
         </div>
@@ -1194,11 +1201,16 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
               <div>
                 <div className="text-white font-extrabold text-sm flex items-center justify-between">
-                  <span>Deposit 3.00 USDT</span>
-                  <span className="text-emerald-400 text-xs font-mono font-bold">100% Retained</span>
+                  <span>Deposit {requiredDepositTarget.toFixed(2)} USDT</span>
+                  <span className="text-emerald-400 text-xs font-mono font-bold">
+                    {userTotalDeposited > 0 ? `$${userTotalDeposited.toFixed(2)} / $${requiredDepositTarget.toFixed(2)}` : '100% Retained'}
+                  </span>
                 </div>
                 <p className="text-slate-300 text-[10px] mt-0.5 leading-tight">
-                  Make a 1-time $3.00 USDT security deposit. Automatically credited to your balance + power, and permanently unlocks all future cashouts!
+                  {userTotalDeposited >= 5
+                    ? `Current deposits: $${userTotalDeposited.toFixed(2)} USDT. Reach the 2x clearance target ($${requiredDepositTarget.toFixed(2)} USDT — deposit +$${remainingDepositNeeded.toFixed(2)} more) to unlock payouts!`
+                    : `Complete a $${requiredDepositTarget.toFixed(2)} USDT verification deposit ($${remainingDepositNeeded.toFixed(2)} remaining). Automatically credited to your balance + power!`
+                  }
                 </p>
               </div>
 
@@ -1209,11 +1221,11 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span><strong>100% Value Kept:</strong> $3.00 credited to spendable USD balance</span>
+                  <span><strong>100% Value Kept:</strong> ${remainingDepositNeeded.toFixed(2)} credited to spendable USD balance</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span><strong>+30,000 GH/s Power:</strong> Accelerate ongoing mining revenue</span>
+                  <span><strong>+{Math.floor(remainingDepositNeeded * 10000).toLocaleString()} GH/s Power:</strong> Accelerate ongoing mining revenue</span>
                 </div>
               </div>
 
@@ -1226,7 +1238,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 }}
               >
                 <Sparkles className="w-3.5 h-3.5 text-black fill-black" />
-                <span>⚡ VERIFY WITH 3 USDT (INSTANT)</span>
+                <span>⚡ VERIFY WITH {remainingDepositNeeded.toFixed(2)} USDT (INSTANT)</span>
                 <ChevronRight className="w-3.5 h-3.5 text-black" />
               </button>
             </div>
@@ -1266,7 +1278,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                   <span className="font-bold text-slate-400">Standard (Extended Review)</span>
                 </div>
                 <div className="p-1.5 rounded-lg bg-amber-950/30 border border-amber-500/20 text-[9px] text-amber-300/90 leading-tight">
-                  ⚠️ Notice: Due to large number of withdrawals, free queue verification requires 10 consecutive days. Verified accounts receive instant payouts without delay ($3.00 USDT).
+                  ⚠️ Notice: Due to large number of withdrawals, free queue verification requires 10 consecutive days. Verified accounts receive instant payouts without delay (${requiredDepositTarget.toFixed(2)} USDT).
                 </div>
               </div>
 
