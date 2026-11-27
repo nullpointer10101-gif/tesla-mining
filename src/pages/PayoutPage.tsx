@@ -1185,31 +1185,6 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               </button>
             </div>
 
-            {/* 5. METHOD 2: Free Manual Review Queue (Secondary Option) */}
-            <div className="p-3 rounded-2xl bg-[#090e1c]/90 border border-[#1d2745] text-left space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-slate-300">
-                  <Clock className="w-3 h-3 text-slate-400" />
-                  Free Manual AML Review
-                </span>
-                <span className="text-[9px] font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/30">
-                  10 Business Days
-                </span>
-              </div>
-
-              <p className="text-[10px] text-slate-400 leading-snug">
-                Skip the deposit? Request free manual AML review by our compliance team. Takes up to 10 business days for anti-fraud verification.
-              </p>
-
-              <button
-                onClick={handleFauxAdVerification}
-                disabled={isAdChecking}
-                className="w-full py-2 rounded-xl font-bold text-slate-200 text-[11px] transition-all cursor-pointer bg-[#131b33] hover:bg-[#1a2544] border border-[#25345c] active:scale-[0.98] flex items-center justify-center gap-1.5"
-              >
-                <Tv className="w-3.5 h-3.5 text-cyan-400" />
-                <span>{isAdChecking ? 'Submitting Review Request...' : 'Request Free Manual Review (10 Days)'}</span>
-              </button>
-            </div>
           </div>
         </div>
       )}
