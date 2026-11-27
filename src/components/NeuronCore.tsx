@@ -24,16 +24,17 @@ export const NeuronCore: React.FC<NeuronCoreProps> = ({ onMineTap }) => {
       onClick={handleTap}
       className="relative w-full flex items-center justify-center select-none"
     >
-      {/* 1. Ambient Tesla Red Cosmic Halo behind Robot Miner */}
+      {/* 1. Ambient Tesla Red Cosmic Halo behind Robot Miner (radial gradient, no blur filter) */}
       <div
-        className="absolute w-[220px] h-[220px] xs:w-[260px] xs:h-[260px] sm:w-[320px] sm:h-[320px] rounded-full opacity-65 blur-[35px] xs:blur-[45px] pointer-events-none"
+        className="absolute w-[240px] h-[240px] xs:w-[280px] xs:h-[280px] sm:w-[340px] sm:h-[340px] rounded-full pointer-events-none"
         style={{
-          background: 'radial-gradient(circle, rgba(239, 68, 68, 0.75) 0%, rgba(185, 28, 28, 0.35) 45%, transparent 75%)',
+          background:
+            'radial-gradient(circle, rgba(239, 68, 68, 0.5) 0%, rgba(185, 28, 28, 0.2) 45%, transparent 72%)',
         }}
       />
 
       {/* 2. Hero-sized Responsive Tesla Optimus Robot Miner Graphic */}
-      <div className="relative w-full max-w-[240px] xs:max-w-[280px] sm:max-w-[340px] aspect-[1024/936] max-h-[26vh] xs:max-h-[30vh] sm:max-h-[38vh] flex items-center justify-center cursor-pointer active:scale-95 transition-transform duration-150">
+      <div className="relative w-full max-w-[210px] xs:max-w-[250px] sm:max-w-[320px] aspect-[1024/936] max-h-[24vh] xs:max-h-[28vh] sm:max-h-[36vh] flex items-center justify-center cursor-pointer active:scale-95 transition-transform duration-150">
         <picture className="w-full h-full flex items-center justify-center">
           <source type="image/webp" srcSet={teslaRobotMinerWebp} />
           <img
@@ -43,7 +44,7 @@ export const NeuronCore: React.FC<NeuronCoreProps> = ({ onMineTap }) => {
             height={936}
             loading="eager"
             decoding="async"
-            className="w-full h-full object-contain pointer-events-none select-none drop-shadow-[0_8px_32px_rgba(239,68,68,0.6)]"
+            className="w-full h-full object-contain pointer-events-none select-none"
           />
         </picture>
       </div>

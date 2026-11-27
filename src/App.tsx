@@ -258,7 +258,7 @@ export const App: React.FC = () => {
     <div className="min-h-[100dvh] w-full bg-[#060207] flex items-center justify-center p-0 sm:p-2 md:p-4 overflow-hidden relative">
       {/* Full Screen Desktop Atmospheric Backdrop */}
       <div
-        className="hidden sm:block absolute inset-0 bg-cover bg-center filter brightness-[0.3] blur-md scale-105 pointer-events-none"
+        className="hidden sm:block absolute inset-0 bg-cover bg-center filter brightness-[0.25] pointer-events-none"
         style={{ backgroundImage: `url('/src/assets/scene/tesla_core_scene.jpg')` }}
       />
       <div className="hidden sm:block absolute inset-0 bg-[#060207]/80 pointer-events-none" />
@@ -313,12 +313,11 @@ export const App: React.FC = () => {
 
         {/* 2b. Maintenance Mode Screen (if enabled by admin and admin panel is closed) */}
         {systemStatus.maintenance?.active && !isAdminOpen && (
-          <div className="absolute inset-0 z-40 bg-[#060207]/95 backdrop-blur-2xl flex flex-col items-center justify-center p-6 text-center space-y-4 animate-in fade-in select-none">
+          <div className="absolute inset-0 z-40 bg-[#060207]/98 flex flex-col items-center justify-center p-6 text-center space-y-4 select-none">
             {/* Glowing Icon */}
             <div className="relative">
-              <div className="absolute -inset-4 rounded-full bg-amber-500/20 blur-xl animate-pulse" />
-              <div className="w-20 h-20 rounded-3xl bg-amber-500/10 border border-amber-500/40 flex items-center justify-center shadow-[0_0_40px_rgba(245,158,11,0.3)] relative z-10">
-                <AlertTriangle className="w-10 h-10 text-amber-400 animate-pulse" />
+              <div className="w-20 h-20 rounded-3xl bg-amber-500/10 border border-amber-500/40 flex items-center justify-center shadow-xl relative z-10">
+                <AlertTriangle className="w-10 h-10 text-amber-400" />
               </div>
             </div>
 

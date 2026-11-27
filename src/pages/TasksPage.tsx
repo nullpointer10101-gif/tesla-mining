@@ -731,62 +731,62 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       </h1>
 
       {/* 2. 4-Part Subtabs Switcher: Watch Ads, Promoter, Quests, Referral */}
-      <div className="w-full max-w-sm sm:max-w-md grid grid-cols-4 bg-[#090e1c]/90 p-1 xs:p-1.5 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner gap-0.5 xs:gap-1">
+      <div className="w-full max-w-sm sm:max-w-md grid grid-cols-4 bg-[#090e1c] p-1 rounded-2xl border border-[#16213c] mb-3.5 shadow-inner gap-1">
         <button
           onClick={() => handleTabSwitch('ads')}
-          className={`py-2 px-1 rounded-xl text-[10px] xs:text-xs font-black tracking-normal transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1 ${
+          className={`min-w-0 py-2 px-1 rounded-xl text-[9.5px] xs:text-[11px] font-black tracking-normal transition-colors cursor-pointer flex items-center justify-center gap-1 ${
             activeTab === 'ads'
-              ? 'bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-slate-950 shadow-lg shadow-yellow-500/20 border border-yellow-300/80 font-black'
+              ? 'bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-slate-950 shadow-md border border-yellow-300/80'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Tv className="w-3.5 h-3.5 shrink-0" />
-          <span>Ads</span>
+          <Tv className="w-3 h-3 xs:w-3.5 xs:h-3.5 shrink-0" />
+          <span className="truncate">Ads</span>
         </button>
         <button
           onClick={() => handleTabSwitch('promoter')}
-          className={`py-2 px-1 rounded-xl text-[10px] xs:text-xs font-black tracking-normal transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1 ${
+          className={`min-w-0 py-2 px-1 rounded-xl text-[9.5px] xs:text-[11px] font-black tracking-normal transition-colors cursor-pointer flex items-center justify-center gap-0.5 xs:gap-1 ${
             activeTab === 'promoter'
-              ? 'bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 text-white shadow-lg shadow-pink-500/20 border border-pink-400/40'
+              ? 'bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 text-white shadow-md border border-pink-400/40'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Megaphone className="w-3.5 h-3.5 shrink-0" />
-          <span>Promoter</span>
+          <Megaphone className="w-3 h-3 xs:w-3.5 xs:h-3.5 shrink-0 hidden xs:block" />
+          <span className="truncate">Promoter</span>
           {promoterTasksList.length > 0 && (
-            <span className="text-[9px] bg-pink-500/30 px-1 rounded-full text-pink-200">
+            <span className="text-[8px] xs:text-[9px] bg-pink-500/30 px-1 rounded-full text-pink-200 shrink-0">
               {promoterTasksList.length}
             </span>
           )}
         </button>
         <button
           onClick={() => handleTabSwitch('quests')}
-          className={`py-2 px-1 rounded-xl text-[10px] xs:text-xs font-black tracking-normal transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1 ${
+          className={`min-w-0 py-2 px-1 rounded-xl text-[9.5px] xs:text-[11px] font-black tracking-normal transition-colors cursor-pointer flex items-center justify-center gap-0.5 xs:gap-1 ${
             activeTab === 'quests'
-              ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 text-white shadow-lg shadow-teal-500/20 border border-emerald-400/40'
+              ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 text-white shadow-md border border-emerald-400/40'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Zap className="w-3.5 h-3.5 shrink-0" />
-          <span>Quests</span>
+          <Zap className="w-3 h-3 xs:w-3.5 xs:h-3.5 shrink-0 hidden xs:block" />
+          <span className="truncate">Quests</span>
           {questTasksList.length > 0 && (
-            <span className="text-[9px] bg-emerald-500/30 px-1 rounded-full text-emerald-200">
+            <span className="text-[8px] xs:text-[9px] bg-emerald-500/30 px-1 rounded-full text-emerald-200 shrink-0">
               {questTasksList.length}
             </span>
           )}
         </button>
         <button
           onClick={() => handleTabSwitch('referral')}
-          className={`py-2 px-1 rounded-xl text-[10px] xs:text-xs font-black tracking-normal transition-all cursor-pointer whitespace-nowrap flex items-center justify-center gap-1 ${
+          className={`min-w-0 py-2 px-1 rounded-xl text-[9.5px] xs:text-[11px] font-black tracking-normal transition-colors cursor-pointer flex items-center justify-center gap-0.5 xs:gap-1 ${
             activeTab === 'referral'
-              ? 'bg-gradient-to-r from-blue-600 via-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/20 border border-cyan-400/40'
+              ? 'bg-gradient-to-r from-blue-600 via-cyan-500 to-blue-600 text-white shadow-md border border-cyan-400/40'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Users className="w-3.5 h-3.5 shrink-0" />
-          <span>Referral</span>
+          <Users className="w-3 h-3 xs:w-3.5 xs:h-3.5 shrink-0 hidden xs:block" />
+          <span className="truncate">Referral</span>
           {activeReferralTasks.length > 0 && (
-            <span className="text-[9px] bg-cyan-500/30 px-1 rounded-full text-cyan-200">
+            <span className="text-[8px] xs:text-[9px] bg-cyan-500/30 px-1 rounded-full text-cyan-200 shrink-0">
               {activeReferralTasks.length}
             </span>
           )}
@@ -823,9 +823,6 @@ export const TasksPage: React.FC<TasksPageProps> = ({
             )}
 
             <div className="w-full relative overflow-hidden bg-gradient-to-b from-[#10172e] via-[#0b1021] to-[#060a17] border border-yellow-500/40 rounded-3xl p-4 shadow-2xl">
-            {/* Background Glow */}
-            <div className="absolute -top-10 -right-10 w-40 h-40 bg-yellow-500/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
 
             {/* Station Header */}
             <div className="flex items-center justify-between mb-3.5 relative z-10">
@@ -1027,7 +1024,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
             {/* Step: Form (Select Members & Enter Link) */}
             {promoteStep === 'form' && (
-              <div className="bg-[#090e1d]/95 backdrop-blur-md border border-purple-500/30 rounded-2xl p-4 space-y-3.5 shadow-xl">
+              <div className="bg-[#090e1d] border border-purple-500/30 rounded-2xl p-4 space-y-3.5 shadow-xl">
                 <div className="flex items-center gap-2">
                   <span className="w-6 h-6 rounded-full bg-purple-600 flex items-center justify-center text-white font-black text-xs">1</span>
                   <h4 className="text-white font-extrabold text-sm">Target Members & Link</h4>
@@ -1156,7 +1153,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
             {/* Step: Payment (1-Click Tonkeeper + Real Blockchain Verification) */}
             {promoteStep === 'payment' && (
-              <div className="bg-[#090e1d]/95 backdrop-blur-md border border-purple-500/30 rounded-2xl p-4 space-y-3 shadow-xl">
+              <div className="bg-[#090e1d] border border-purple-500/30 rounded-2xl p-4 space-y-3 shadow-xl">
                 <div className="flex items-center gap-2">
                   <span className="w-6 h-6 rounded-full bg-purple-600 flex items-center justify-center text-white font-black text-xs">2</span>
                   <h4 className="text-white font-extrabold text-sm">Pay {currentPriceGram} GRAM via TON</h4>
@@ -1371,7 +1368,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                     return (
                       <div
                         key={t.id}
-                        className="bg-[#090e1d]/95 backdrop-blur-md border border-purple-500/20 rounded-2xl p-3 flex items-center justify-between shadow-xl transition-all"
+                        className="bg-[#090e1d] border border-purple-500/20 rounded-2xl p-3 flex items-center justify-between shadow-xl transition-all"
                       >
                         <div className="flex items-center gap-3 min-w-0 pr-2">
                           <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
@@ -1459,7 +1456,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
               questTasksList.map((t) => (
                 <div
                   key={t.id}
-                  className="bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] hover:border-emerald-500/30 rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-xl transition-all"
+                  className="bg-[#090e1d] border border-[#16213c] hover:border-emerald-500/30 rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-xl transition-all"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -1554,7 +1551,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
               activeReferralTasks.map((t) => (
                 <div
                   key={t.id}
-                  className="bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] hover:border-amber-500/30 rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-xl transition-all"
+                  className="bg-[#090e1d] border border-[#16213c] hover:border-amber-500/30 rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-xl transition-all"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">

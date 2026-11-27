@@ -109,7 +109,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
                   boxShadow: 'inset 0 1px 2px rgba(255, 255, 255, 0.4), 0 2px 6px rgba(0, 0, 0, 0.3)',
                 }}
               >
-                <Gift className="w-4.5 h-4.5 xs:w-5 xs:h-5 sm:w-5.5 sm:h-5.5 text-white animate-bounce-slow" />
+                <Gift className="w-4.5 h-4.5 xs:w-5 xs:h-5 sm:w-5.5 sm:h-5.5 text-white" />
               </div>
 
               <div className="flex flex-col text-left min-w-0">
@@ -118,11 +118,11 @@ export const ActionBar: React.FC<ActionBarProps> = ({
                     1 INVITE = 1 CRATE
                   </span>
                   <span className="px-1.5 py-0.2 rounded-full bg-black/40 text-[8px] xs:text-[9px] font-cyber font-extrabold text-amber-300 border border-amber-300/40">
-                    1K-5K⚡
+                    UP TO 5K⚡
                   </span>
                 </div>
                 <span className="text-[9.5px] xs:text-[10.5px] sm:text-xs font-sans font-semibold text-white/95 mt-0.5 tracking-tight truncate drop-shadow-sm">
-                  Win Power, USDT or GRAM • Tap to Open
+                  Win up to 5,000 Mining Power • Tap to Open
                 </span>
               </div>
             </div>
@@ -181,9 +181,6 @@ export const ActionBar: React.FC<ActionBarProps> = ({
           </div>
         )}
 
-        {/* Ambient Shimmer Sweep */}
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full animate-[shimmer_3s_infinite] pointer-events-none" />
-
         {/* Slide Indicator Dots */}
         <div className="absolute bottom-1 right-2 flex items-center gap-1 z-10 pointer-events-none">
           <span
@@ -214,9 +211,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
           onClick={handleTimerClick}
           whileTap={{ scale: 0.96, y: 3 }}
           transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-          className={`relative w-full h-[46px] xs:h-[50px] sm:h-[54px] rounded-[12px] sm:rounded-[14px] flex items-center justify-center cursor-pointer btn-3d-timer overflow-hidden select-none ${
-            isReadyToClaim ? 'animate-pulse' : ''
-          }`}
+          className="relative w-full h-[46px] xs:h-[50px] sm:h-[54px] rounded-[12px] sm:rounded-[14px] flex items-center justify-center cursor-pointer btn-3d-timer overflow-hidden select-none"
         >
           {/* Click pulse wave */}
           <AnimatePresence>
@@ -237,14 +232,14 @@ export const ActionBar: React.FC<ActionBarProps> = ({
             </span>
           ) : !hasClaimedSession && liveTokens > 0 ? (
             <div className="flex items-center gap-1.5 xs:gap-2">
-              <Sparkles className="w-4 h-4 xs:w-5 xs:h-5 text-white animate-spin-slow" />
+              <Sparkles className="w-4 h-4 xs:w-5 xs:h-5 text-white" />
               <span className="font-cyber font-bold text-lg xs:text-xl sm:text-2xl tracking-wider text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]">
                 CLAIM
               </span>
             </div>
           ) : (
             <div className="flex items-center gap-1.5 xs:gap-2">
-              <Sparkles className="w-4 h-4 xs:w-5 xs:h-5 text-amber-300 animate-pulse" />
+              <Sparkles className="w-4 h-4 xs:w-5 xs:h-5 text-amber-300" />
               <span className="font-cyber font-bold text-lg xs:text-xl sm:text-2xl tracking-wider text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]">
                 START (6h)
               </span>

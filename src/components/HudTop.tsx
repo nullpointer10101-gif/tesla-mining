@@ -67,25 +67,25 @@ export const HudTop: React.FC<HudTopProps> = ({
   return (
     <>
       <header
-        className="w-full px-2.5 xs:px-3 sm:px-3.5 pt-2 pb-1 flex items-center justify-between z-30 relative select-none"
+        className="w-full px-2 xs:px-3 sm:px-3.5 pt-2 pb-1 flex items-center justify-between gap-1.5 z-30 relative select-none"
         style={{ paddingTop: 'max(0.6rem, env(safe-area-inset-top, 0.6rem))' }}
       >
         {/* Left: Balance pill + Crates Campaign quick button */}
-        <div className="flex items-center gap-1.5 xs:gap-2">
+        <div className="flex items-center gap-1 xs:gap-1.5 min-w-0">
           <button
             type="button"
             onClick={handleOpenDeposit}
-            className="flex items-center gap-1.5 xs:gap-2 px-2 xs:px-2.5 py-1 xs:py-1.5 rounded-pill hover:bg-[#200812] active:scale-95 transition-all duration-150 shadow-glossy cursor-pointer backdrop-blur-md"
+            className="flex items-center gap-1.5 xs:gap-2 px-2 xs:px-2.5 py-1 xs:py-1.5 rounded-pill hover:bg-[#200812] active:scale-95 transition-transform duration-150 shadow-glossy cursor-pointer min-w-0"
             style={{
-              backgroundColor: 'rgba(24, 6, 14, 0.88)',
+              backgroundColor: 'rgba(24, 6, 14, 0.94)',
               borderRadius: '14px',
               border: '1px solid rgba(239, 68, 68, 0.35)',
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
             }}
           >
             {/* Small Cash / Coin Icon */}
             <div
-              className="w-5 h-5 xs:w-6 xs:h-6 rounded-full flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(239,68,68,0.5)]"
+              className="w-5 h-5 xs:w-6 xs:h-6 rounded-full flex items-center justify-center shrink-0"
               style={{
                 background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
                 borderRadius: '9999px',
@@ -95,15 +95,15 @@ export const HudTop: React.FC<HudTopProps> = ({
             </div>
 
             {/* Amount Display */}
-            <div className="flex flex-col items-start leading-tight">
+            <div className="flex flex-col items-start leading-tight min-w-0">
               <span className="text-[7px] xs:text-[8px] font-cyber font-black text-slate-400 uppercase tracking-widest">
                 BALANCE
               </span>
-              <div className="flex items-baseline gap-1 font-cyber">
-                <span className="text-white font-extrabold text-[12px] xs:text-[14px] sm:text-[15px] tracking-tight tabular-nums">
+              <div className="flex items-baseline gap-1 font-cyber min-w-0">
+                <span className="text-white font-extrabold text-[12px] xs:text-[14px] sm:text-[15px] tracking-tight tabular-nums truncate">
                   {usdBalance.toFixed(4)}
                 </span>
-                <span className="text-red-400 font-cyber font-bold text-[8px] xs:text-[9px] uppercase">
+                <span className="text-red-400 font-cyber font-bold text-[8px] xs:text-[9px] uppercase shrink-0">
                   {t.usd || 'USD'}
                 </span>
               </div>
@@ -114,58 +114,54 @@ export const HudTop: React.FC<HudTopProps> = ({
           <button
             type="button"
             onClick={handleOpenCrates}
-            className="flex items-center gap-1 px-1.5 xs:px-2 py-1 xs:py-1.5 hover:bg-[#250d18] active:scale-95 transition-all duration-150 shadow-glossy cursor-pointer backdrop-blur-md relative group shrink-0"
+            className="flex items-center gap-1 px-1.5 xs:px-2 py-1 xs:py-1.5 hover:bg-[#250d18] active:scale-95 transition-transform duration-150 cursor-pointer relative shrink-0"
             style={{
-              backgroundColor: 'rgba(28, 8, 20, 0.92)',
+              backgroundColor: 'rgba(28, 8, 20, 0.96)',
               borderRadius: '12px',
               border: '1px solid rgba(245, 158, 11, 0.5)',
-              boxShadow: '0 2px 10px rgba(245, 158, 11, 0.25)',
+              boxShadow: '0 2px 8px rgba(245, 158, 11, 0.2)',
             }}
-            title="Referral Mystery Crates (1k - 5k Power)"
+            title="Referral Mystery Crates (100 - 5,000 Power)"
           >
-            <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-rose-600 flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(245,158,11,0.6)]">
-              <Gift className="w-3 h-3 text-white animate-bounce-slow" />
+            <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-rose-600 flex items-center justify-center shrink-0">
+              <Gift className="w-3 h-3 text-white" />
             </div>
-            <span className="text-white font-cyber font-black text-[9px] xs:text-[10px] leading-none text-amber-200">
-              1k-5k⚡
+            <span className="font-cyber font-black text-[9px] xs:text-[10px] leading-none text-amber-200">
+              5k⚡
             </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
           </button>
         </div>
 
         {/* Right: Rounded-square dark translucent buttons (Support care + Language flag + Settings gear) */}
-        <div className="flex items-center gap-1 xs:gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1 xs:gap-1.5 shrink-0">
           {/* Support Care Button (@TeslaOfficalSupport) with Attention Red Dot */}
           <button
             type="button"
             onClick={handleOpenSupport}
-            className="w-8 h-8 xs:w-8.5 xs:h-8.5 sm:w-9 sm:h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md group relative"
+            className="w-8 h-8 xs:w-8.5 xs:h-8.5 sm:w-9 sm:h-9 hover:bg-[#200812] active:scale-90 transition-transform duration-150 flex items-center justify-center cursor-pointer relative"
             style={{
-              backgroundColor: 'rgba(24, 6, 14, 0.88)',
+              backgroundColor: 'rgba(24, 6, 14, 0.94)',
               borderRadius: '12px',
               border: '1px solid rgba(239, 68, 68, 0.35)',
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
             }}
             title="Customer Support (@TeslaOfficalSupport)"
           >
-            <Headphones className="w-3.5 h-3.5 xs:w-4 xs:h-4 text-slate-300 group-hover:text-cyan-400 group-hover:scale-110 transition-all duration-150" />
-            {/* Pulsing Red Attention Dot */}
-            <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 border border-[#060207] shadow-[0_0_6px_rgba(239,68,68,0.9)]" />
-            </span>
+            <Headphones className="w-3.5 h-3.5 xs:w-4 xs:h-4 text-slate-300" />
+            <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2 rounded-full bg-red-500 border border-[#060207]" />
           </button>
 
           {/* Flag Button */}
           <button
             type="button"
             onClick={handleOpenLanguage}
-            className="w-8 h-8 xs:w-8.5 xs:h-8.5 sm:w-9 sm:h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md"
+            className="w-8 h-8 xs:w-8.5 xs:h-8.5 sm:w-9 sm:h-9 hover:bg-[#200812] active:scale-90 transition-transform duration-150 flex items-center justify-center cursor-pointer"
             style={{
-              backgroundColor: 'rgba(24, 6, 14, 0.88)',
+              backgroundColor: 'rgba(24, 6, 14, 0.94)',
               borderRadius: '12px',
               border: '1px solid rgba(239, 68, 68, 0.35)',
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
             }}
             title="Language"
           >
@@ -176,16 +172,16 @@ export const HudTop: React.FC<HudTopProps> = ({
           <button
             type="button"
             onClick={handleOpenSettings}
-            className="w-8 h-8 xs:w-8.5 xs:h-8.5 sm:w-9 sm:h-9 hover:bg-[#200812] active:scale-90 transition-all duration-150 flex items-center justify-center shadow-glossy cursor-pointer backdrop-blur-md group"
+            className="w-8 h-8 xs:w-8.5 xs:h-8.5 sm:w-9 sm:h-9 hover:bg-[#200812] active:scale-90 transition-transform duration-150 flex items-center justify-center cursor-pointer"
             style={{
-              backgroundColor: 'rgba(24, 6, 14, 0.88)',
+              backgroundColor: 'rgba(24, 6, 14, 0.94)',
               borderRadius: '12px',
               border: '1px solid rgba(239, 68, 68, 0.35)',
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
             }}
             title="Settings"
           >
-            <Settings className="w-3.5 h-3.5 xs:w-4 xs:h-4 text-slate-300 group-hover:rotate-45 group-hover:text-red-400 transition-all duration-200" />
+            <Settings className="w-3.5 h-3.5 xs:w-4 xs:h-4 text-slate-300" />
           </button>
         </div>
       </header>
@@ -216,7 +212,7 @@ export const HudTop: React.FC<HudTopProps> = ({
 
       {/* Simple Settings Modal */}
       {isSettingsOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4">
           <div className="w-full max-w-[320px] bg-[#0c142c] border border-cyan-500/30 rounded-2xl p-4 text-white shadow-2xl space-y-4">
             <h3 className="font-game text-base text-center text-cyan-300 tracking-wide">
               SETTINGS

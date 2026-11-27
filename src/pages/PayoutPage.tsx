@@ -524,7 +524,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       >
         <div className="flex items-center gap-2.5 xs:gap-3">
           {/* Glowing Translucent Chip Squircle */}
-          <div className="w-9 h-9 xs:w-10 xs:h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white border border-white/30 shrink-0">
+          <div className="w-9 h-9 xs:w-10 xs:h-10 rounded-xl bg-white/20 flex items-center justify-center text-white border border-white/30 shrink-0">
             <Cpu className="w-5 h-5 xs:w-6 xs:h-6 text-white" />
           </div>
           <div>
@@ -592,16 +592,13 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           }}
           className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 p-3 xs:p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/20 via-[#131d35] to-emerald-500/20 border border-amber-400/50 shadow-[0_4px_20px_rgba(245,158,11,0.22)] relative overflow-hidden cursor-pointer group active:scale-[0.98] transition-all select-none"
         >
-          {/* Ambient Glow */}
-          <div className="absolute -top-10 -right-10 w-28 h-28 bg-amber-400/20 rounded-full blur-2xl pointer-events-none animate-pulse" />
-
           {/* Top Tag & Status */}
           <div className="flex items-center justify-between mb-2">
             <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-black font-black text-[9px] uppercase tracking-wider flex items-center gap-1 shadow">
               <Sparkles className="w-2.5 h-2.5 fill-black" /> Limited Flash Deal
             </span>
             <span className="text-[10px] font-extrabold text-amber-300 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping inline-block" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
               ⚡ Instant 20% Cashback
             </span>
           </div>
@@ -657,7 +654,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           </div>
           <div>
             <div className="text-white font-extrabold text-[11px] xs:text-xs flex items-center gap-1.5">
-              Live Payout Proofs <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping inline-block" />
+              Live Payout Proofs <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
             </div>
             <div className="text-emerald-300/80 text-[10px] xs:text-[11px] font-medium">
               View verified receipts on @TeslaMiningPayouts
@@ -668,7 +665,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       </a>
 
       {/* 4. Crypto Options List (Single Cohesive Card 1:1 with Screenshot) */}
-      <div className="w-full max-w-sm sm:max-w-md bg-[#090e1d]/95 backdrop-blur-md border border-[#16213c] rounded-3xl overflow-hidden shadow-2xl divide-y divide-[#151f38]">
+      <div className="w-full max-w-sm sm:max-w-md bg-[#090e1d] border border-[#16213c] rounded-3xl overflow-hidden shadow-2xl divide-y divide-[#151f38]">
         {liveNetworks.map((net) => {
           const isSelected = selectedNetwork === net.id;
           return (
@@ -1023,7 +1020,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
       {/* 5. Reinvest Confirmation Modal */}
       {isReinvestModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 xs:p-4 animate-in fade-in select-none">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 xs:p-4 select-none">
           <div className="w-full max-w-[360px] max-h-[90dvh] overflow-y-auto scrollbar-none bg-[#0a0f1e] border border-[#1d2b4e] rounded-3xl p-4 xs:p-5 text-white shadow-2xl relative">
             <div className="flex items-center justify-between pb-3 border-b border-[#18233f]">
               <div className="flex items-center gap-2">
@@ -1122,39 +1119,37 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       )}
       {/* Dopamine-Style Responsive Account Verification Modal (Triggered only on Withdraw) */}
       {showVerificationModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-lg px-3 pt-16 pb-20 animate-in fade-in select-none">
-          <div className="w-full max-w-[380px] max-h-full overflow-y-auto scrollbar-none bg-gradient-to-b from-[#0f1629] via-[#090e1d] to-[#060913] border border-amber-400/50 rounded-3xl p-4 text-white shadow-[0_0_50px_rgba(245,158,11,0.28)] relative space-y-3">
-            {/* Ambient Top Glow */}
-            <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-24 bg-amber-500/20 blur-2xl pointer-events-none rounded-full" />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 px-3 pt-14 pb-16 select-none">
+          <div className="w-full max-w-[380px] max-h-full overflow-y-auto scrollbar-none bg-gradient-to-b from-[#0f1629] via-[#090e1d] to-[#060913] border border-amber-400/50 rounded-3xl p-4 text-white shadow-2xl relative space-y-3">
 
             {/* 1. Clean Hero Header */}
             <div className="flex items-center justify-between relative z-10">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400/30 to-emerald-500/20 border border-amber-400/50 flex items-center justify-center shadow-[0_0_15px_rgba(245,158,11,0.3)]">
-                  <ShieldAlert className="w-5 h-5 text-amber-300 animate-pulse" />
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400/30 to-emerald-500/20 border border-amber-400/50 flex items-center justify-center shrink-0">
+                  <ShieldAlert className="w-5 h-5 text-amber-300" />
                 </div>
-                <div className="text-left">
-                  <h3 className="font-black text-sm text-white tracking-wide leading-tight">
+                <div className="text-left min-w-0">
+                  <h3 className="font-black text-sm text-white tracking-wide leading-tight truncate">
                     Unlock Instant Payouts
                   </h3>
-                  <span className="text-[10px] text-emerald-300 font-bold tracking-wide">
+                  <span className="text-[10px] text-emerald-300 font-bold tracking-wide block truncate">
                     Quick 1-Step On-Chain Verification
                   </span>
                 </div>
               </div>
               <button
                 onClick={() => setShowVerificationModal(false)}
-                className="text-slate-400 hover:text-white w-8 h-8 flex items-center justify-center rounded-xl bg-[#141d33] border border-[#243258] cursor-pointer active:scale-90 transition-all"
+                className="text-slate-400 hover:text-white w-8 h-8 flex items-center justify-center rounded-xl bg-[#141d33] border border-[#243258] cursor-pointer active:scale-90 transition-transform shrink-0"
               >
                 ✕
               </button>
             </div>
 
             {/* 2. Dopamine Clearance Progress Card */}
-            <div className="p-3 rounded-2xl bg-[#060a15]/90 border border-cyan-500/30 shadow-inner space-y-2">
-              <div className="flex items-center justify-between text-xs">
+            <div className="p-3 rounded-2xl bg-[#060a15] border border-cyan-500/30 shadow-inner space-y-2">
+              <div className="flex items-center justify-between text-xs gap-2">
                 <span className="text-slate-300 font-bold flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                   Clearance Progress
                 </span>
                 <span className="font-cyber font-black text-amber-300">

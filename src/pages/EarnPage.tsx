@@ -177,7 +177,6 @@ export const EarnPage: React.FC = () => {
 
           {/* Card: Personal Referral Link */}
           <div className="relative overflow-hidden bg-gradient-to-br from-[#0c152e] via-[#080e20] to-[#060915] border border-cyan-500/35 rounded-3xl p-3.5 sm:p-4 shadow-2xl">
-            <div className="absolute -top-12 -right-12 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none" />
             <div className="flex items-center justify-between gap-2 mb-2">
               <label className="text-slate-200 font-extrabold text-xs">
                 Your personal invite link
@@ -322,7 +321,7 @@ export const EarnPage: React.FC = () => {
             Earn Rewards for Inviting Friends!
           </h2>
 
-          <div className="bg-[#0b1020]/95 backdrop-blur-md border border-[#1c2948] rounded-2xl p-4 shadow-xl space-y-3.5 text-xs text-slate-300">
+          <div className="bg-[#0b1020] border border-[#1c2948] rounded-2xl p-4 shadow-xl space-y-3.5 text-xs text-slate-300">
             <p className="leading-relaxed">
               Boost your AI Agent power by{' '}
               <strong className="text-white font-extrabold">+250 Power</strong> for every partner who

@@ -43,28 +43,28 @@ export const ReferralCratesModal: React.FC<ReferralCratesModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md p-0 sm:p-4 animate-in fade-in select-none">
-      <div className="w-full max-w-sm sm:max-w-md h-[90dvh] max-h-[740px] bg-[#080d1a] border-t sm:border border-cyan-500/40 rounded-t-[30px] sm:rounded-3xl flex flex-col overflow-hidden shadow-[0_0_60px_rgba(6,182,212,0.25)] relative">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 p-0 sm:p-4 select-none">
+      <div className="w-full max-w-md h-[90dvh] max-h-[760px] bg-[#080d1a] border-t sm:border border-cyan-500/40 rounded-t-[28px] sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl relative">
         {/* Mobile Drag Indicator */}
         <div className="w-10 h-1 bg-white/25 rounded-full mx-auto mt-2 -mb-1 sm:hidden shrink-0" />
 
         {/* Modal Top Header */}
-        <div className="w-full px-4 py-3 bg-[#0d162a]/95 border-b border-[#1b2b4e] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 via-rose-500 to-purple-600 flex items-center justify-center shadow-[0_0_12px_rgba(245,158,11,0.5)]">
-              <Gift className="w-4 h-4 text-white animate-bounce-slow" />
+        <div className="w-full px-4 py-3 bg-[#0d162a] border-b border-[#1b2b4e] flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 via-rose-500 to-purple-600 flex items-center justify-center shrink-0">
+              <Gift className="w-4 h-4 text-white" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h3 className="font-cyber font-black text-xs sm:text-sm text-white tracking-wider uppercase">
+                <h3 className="font-cyber font-black text-xs sm:text-sm text-white tracking-wider uppercase truncate">
                   Mystery Crate Roadmap
                 </h3>
-                <span className="px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 text-[9px] font-cyber font-bold border border-amber-400/30">
+                <span className="px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 text-[9px] font-cyber font-bold border border-amber-400/30 shrink-0">
                   LIVE
                 </span>
               </div>
-              <p className="text-[10px] text-slate-400 font-sans">
-                1 Invite = 1 Crate • Up to 15k Power
+              <p className="text-[10px] text-slate-400 font-sans truncate">
+                1 → 150 Invites • Up to 5,000 Power per Crate
               </p>
             </div>
           </div>

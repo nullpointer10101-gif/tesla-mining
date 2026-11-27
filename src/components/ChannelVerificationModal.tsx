@@ -63,21 +63,17 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 xs:p-4 bg-black/85 backdrop-blur-md select-none animate-in fade-in duration-200">
-      <div className="w-full max-w-sm max-h-[92dvh] overflow-y-auto scrollbar-none bg-gradient-to-b from-[#130616] via-[#0b030e] to-[#050106] border border-red-500/40 rounded-3xl p-4 xs:p-6 shadow-[0_0_60px_rgba(239,68,68,0.35)] relative overflow-hidden text-center flex flex-col items-center">
-        {/* Glow halo */}
-        <div className="absolute -top-16 -left-16 w-36 h-36 bg-red-600/25 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-16 -right-16 w-36 h-36 bg-amber-500/20 rounded-full blur-3xl pointer-events-none" />
-
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 xs:p-4 bg-black/85 select-none">
+      <div className="w-full max-w-sm max-h-[92dvh] overflow-y-auto scrollbar-none bg-gradient-to-b from-[#130616] via-[#0b030e] to-[#050106] border border-red-500/40 rounded-3xl p-4 xs:p-6 shadow-2xl relative text-center flex flex-col items-center">
         {/* Top Badge */}
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-[11px] font-bold text-red-400 uppercase tracking-widest mb-3">
           <Shield className="w-3.5 h-3.5" /> 1-Time Verification
         </div>
 
         {/* Big Gift Icon */}
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-red-600 to-amber-500 p-0.5 shadow-[0_0_30px_rgba(239,68,68,0.6)] mb-3 flex items-center justify-center">
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-red-600 to-amber-500 p-0.5 shadow-lg mb-3 flex items-center justify-center">
           <div className="w-full h-full bg-[#0a020d] rounded-2xl flex items-center justify-center">
-            <Zap className="w-9 h-9 text-amber-400 animate-pulse" />
+            <Zap className="w-9 h-9 text-amber-400" />
           </div>
         </div>
 
@@ -176,7 +172,7 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
             type="button"
             className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-red-600 via-amber-600 to-emerald-500 text-white font-black text-sm tracking-wider shadow-[0_0_30px_rgba(239,68,68,0.5)] hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer animate-in zoom-in-95 duration-200"
           >
-            <Zap className={`w-5 h-5 ${isClaiming ? 'animate-spin' : 'animate-bounce'}`} />
+            <Zap className={`w-5 h-5 ${isClaiming ? 'animate-spin' : ''}`} />
             {isClaiming ? 'VERIFYING...' : 'CLAIM 500 POWER NOW ✨'}
           </button>
         ) : (

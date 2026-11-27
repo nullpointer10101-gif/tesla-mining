@@ -77,10 +77,8 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
         {t.powerStore || 'Power Store'}
       </h1>
 
-      {/* 2. Main Glass Card */}
-      <div className="w-full max-w-sm sm:max-w-md bg-[#090e1d]/95 border border-[#16213c] rounded-3xl p-4 shadow-2xl relative overflow-hidden backdrop-blur-md">
-        {/* Subtle Ambient Top Glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-40 h-10 bg-cyan-500/10 blur-xl pointer-events-none" />
+      {/* 2. Main Card */}
+      <div className="w-full max-w-sm sm:max-w-md bg-[#090e1d] border border-[#16213c] rounded-3xl p-4 shadow-2xl relative overflow-hidden">
 
         {/* Input Section */}
         <div className="text-center mb-3.5">
@@ -140,7 +138,7 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
             {/* 2. Tokens Daily */}
             <div className="flex items-center justify-between pb-2 border-b border-[#141d34]">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-cyan-400" />
                 <span className="text-cyan-200 font-bold">
                   {dailyTokens.toLocaleString()} {t.tokens || 'Tokens'} / d
                 </span>
