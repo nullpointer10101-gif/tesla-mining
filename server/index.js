@@ -2667,7 +2667,7 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
   // Force approved template message text & official buttons to prevent tampering
   const safeMessage = approvedTemplate.message;
   const safeTitle = approvedTemplate.title || title || 'Instant Broadcast';
-  const safePhotoUrl = approvedTemplate.photoUrl || photoUrl || '';
+  const safePhotoUrl = photoUrl !== undefined ? photoUrl : (approvedTemplate.photoUrl || '');
   const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
     { text: approvedTemplate.button1Text || approvedTemplate.buttonText || 'Open App ➔', url: approvedTemplate.button1Url || approvedTemplate.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true },
     ...(approvedTemplate.button2Text ? [{ text: approvedTemplate.button2Text, url: approvedTemplate.button2Url || 'https://t.me/TeslaMiningPayouts' }] : [])
@@ -2756,7 +2756,7 @@ app.post('/api/admin/broadcast/test', requireAdminAuth, async (req, res) => {
   }
 
   const safeMessage = approvedTemplate.message;
-  const safePhotoUrl = approvedTemplate.photoUrl || photoUrl || '';
+  const safePhotoUrl = photoUrl !== undefined ? photoUrl : (approvedTemplate.photoUrl || '');
   const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
     { text: approvedTemplate.button1Text || approvedTemplate.buttonText || 'Open App ➔', url: approvedTemplate.button1Url || approvedTemplate.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true }
   ];

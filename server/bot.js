@@ -483,7 +483,7 @@ export function stopBot() {
 }
 
 let activeBroadcastAbortController = null;
-let broadcastCachedPhotoFileId = null;
+const broadcastPhotoFileIdCache = new Map();
 
 export function stopAllActiveBroadcasts() {
   if (activeBroadcastAbortController) {
@@ -634,7 +634,7 @@ async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMark
       ? `${BOT_CONFIG.webAppUrl.replace(/\/$/, '')}${rawPhoto}`
       : rawPhoto;
     if (cleanPhoto) {
-      const photoPayload = broadcastCachedPhotoFileId || cleanPhoto;
+      const photoPayload = broadcastPhotoFileIdCache.get(cleanPhoto) || cleanPhoto;
       res = await tgRequest('sendPhoto', {
         chat_id: chatId,
         photo: photoPayload,
@@ -643,9 +643,10 @@ async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMark
         reply_markup: replyMarkup,
       });
 
-      if (!broadcastCachedPhotoFileId && res?.ok && Array.isArray(res?.result?.photo) && res.result.photo.length > 0) {
-        broadcastCachedPhotoFileId = res.result.photo[res.result.photo.length - 1].file_id;
-        console.log('[Broadcast Speed Engine] Cached Telegram photo file_id for instant delivery:', broadcastCachedPhotoFileId);
+      if (!broadcastPhotoFileIdCache.has(cleanPhoto) && res?.ok && Array.isArray(res?.result?.photo) && res.result.photo.length > 0) {
+        const fid = res.result.photo[res.result.photo.length - 1].file_id;
+        broadcastPhotoFileIdCache.set(cleanPhoto, fid);
+        console.log('[Broadcast Speed Engine] Cached Telegram photo file_id for instant delivery:', fid);
       }
     } else {
       res = await tgRequest('sendMessage', {
@@ -757,8 +758,11 @@ export async function broadcastTelegramMessage(payload) {
   }
 
   // High-Speed Pipelined Engine (28 msgs/sec steady rate with 12 continuous workers)
-  const cleanPhoto = (photoUrl || '').trim();
-  if (cleanPhoto && !broadcastCachedPhotoFileId) {
+  const rawPhoto = (photoUrl || '').trim();
+  const cleanPhoto = rawPhoto.startsWith('/')
+    ? `${BOT_CONFIG.webAppUrl.replace(/\/$/, '')}${rawPhoto}`
+    : rawPhoto;
+  if (cleanPhoto && targetIds.length > 1 && !broadcastPhotoFileIdCache.has(cleanPhoto)) {
     try {
       const adminTarget = BOT_CONFIG.adminId || '6446145632';
       const warmup = await tgRequest('sendPhoto', {
@@ -768,8 +772,9 @@ export async function broadcastTelegramMessage(payload) {
         parse_mode: 'HTML',
       });
       if (warmup?.ok && Array.isArray(warmup?.result?.photo) && warmup.result.photo.length > 0) {
-        broadcastCachedPhotoFileId = warmup.result.photo[warmup.result.photo.length - 1].file_id;
-        console.log('[Broadcast Speed Engine] Pre-cached Telegram photo file_id:', broadcastCachedPhotoFileId);
+        const fid = warmup.result.photo[warmup.result.photo.length - 1].file_id;
+        broadcastPhotoFileIdCache.set(cleanPhoto, fid);
+        console.log('[Broadcast Speed Engine] Pre-cached Telegram photo file_id:', fid);
       }
     } catch (_) {}
   }

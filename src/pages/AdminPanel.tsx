@@ -882,7 +882,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         templateId: hypeTemplate,
         title: 'Telegram Announcement',
         message: hypeContent,
-        photoUrl: '',
+        photoUrl: hypePhotoUrl || undefined,
         buttons,
         targetAudience: hypeAudience,
         sendToTelegram: true,
