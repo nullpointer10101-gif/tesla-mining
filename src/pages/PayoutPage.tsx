@@ -542,50 +542,6 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
         </div>
       </div>
 
-      {/* Withdrawal Deposit Clearance Progress Bar (Base $5.00 USDT, or 2x current deposit >= $5) */}
-      {activeMode === 'payout' && (
-        <div
-          onClick={() => {
-            playFeedback('select');
-            triggerHaptic('medium');
-            setActiveMode('deposit');
-            setSelectedNetwork('USDT_BEP20');
-            setDepositAmount(Math.max(1, remainingDepositNeeded));
-            toast.success(`Deposit $${remainingDepositNeeded.toFixed(2)} USDT more to reach $${requiredDepositTarget.toFixed(2)} USDT target!`);
-          }}
-          className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 p-3 xs:p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/15 via-[#10172d] to-cyan-500/15 border border-amber-400/40 shadow-[0_4px_20px_rgba(245,158,11,0.18)] relative overflow-hidden cursor-pointer group active:scale-[0.98] transition-all select-none"
-        >
-          <div className="flex items-center justify-between mb-1.5">
-            <div className="flex items-center gap-1.5">
-              <ShieldAlert className="w-4 h-4 text-amber-400 animate-pulse" />
-              <span className="text-white font-extrabold text-xs tracking-wide">
-                Withdrawal Verification Progress
-              </span>
-            </div>
-            <span className="font-cyber font-black text-xs text-amber-300">
-              ${userTotalDeposited.toFixed(2)} <span className="text-slate-400 font-normal">/ ${requiredDepositTarget.toFixed(2)} USDT</span>
-            </span>
-          </div>
-
-          <div className="w-full bg-[#070b16] h-2 rounded-full overflow-hidden border border-[#1b2645] my-2">
-            <div
-              className="bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 h-full rounded-full transition-all duration-500"
-              style={{ width: `${Math.max(4, depositProgressPct)}%` }}
-            />
-          </div>
-
-          <div className="flex items-center justify-between text-[10px] text-slate-300">
-            <span className="text-slate-400 font-medium">
-              Deposited: <strong className="text-amber-300 font-bold font-mono">{depositProgressPct}%</strong>
-              {userTotalDeposited >= 5 && <span className="text-slate-500 ml-1">(2x Tier)</span>}
-            </span>
-            <span className="text-cyan-300 font-bold group-hover:underline flex items-center gap-0.5">
-              Deposit +${remainingDepositNeeded.toFixed(2)} more ➔
-            </span>
-          </div>
-        </div>
-      )}
-
       {/* 3. Mode Switcher (1:1 with Screenshot) */}
       <div className="w-full max-w-sm sm:max-w-md flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3 xs:mb-3.5">
         <button
@@ -1204,6 +1160,22 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                   <span>Deposit {requiredDepositTarget.toFixed(2)} USDT</span>
                   <span className="text-emerald-400 text-xs font-mono font-bold">
                     {userTotalDeposited > 0 ? `$${userTotalDeposited.toFixed(2)} / $${requiredDepositTarget.toFixed(2)}` : '100% Retained'}
+                  </span>
+                </div>
+                {/* Progress Bar shown inside modal when user tries to withdraw */}
+                <div className="w-full bg-[#070b16] h-2 rounded-full overflow-hidden border border-[#1b2645] my-2">
+                  <div
+                    className="bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 h-full rounded-full transition-all duration-500"
+                    style={{ width: `${Math.max(4, depositProgressPct)}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1.5">
+                  <span>
+                    Progress: <strong className="text-amber-300 font-mono">{depositProgressPct}%</strong>
+                    {userTotalDeposited >= 5 && <span className="text-slate-500 ml-1">(2x Tier)</span>}
+                  </span>
+                  <span className="text-cyan-300 font-bold">
+                    Remaining: +${remainingDepositNeeded.toFixed(2)} USDT
                   </span>
                 </div>
                 <p className="text-slate-300 text-[10px] mt-0.5 leading-tight">
