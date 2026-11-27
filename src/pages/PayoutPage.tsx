@@ -209,7 +209,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <img src="/assets/tokens/ton.png" alt="GRAM TON" className="w-full h-full object-cover rounded-full" />
+        <img src="/assets/tokens/ton.png" alt="GRAM TON" className="w-full h-full object-contain rounded-full" />
       ),
     },
     {
@@ -224,9 +224,9 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <div className="relative w-full h-full">
-          <img src="/assets/tokens/usdt.png" alt="USDT BEP20" className="w-full h-full object-cover rounded-full" />
-          <img src="/assets/tokens/bnb.png" alt="BSC" className="w-4 h-4 rounded-full border border-[#090e1d] absolute -bottom-0.5 -right-0.5 bg-[#090e1d]" />
+        <div className="relative w-full h-full rounded-full bg-white flex items-center justify-center p-1.5">
+          <img src="/assets/tokens/usdt.png" alt="USDT BEP20" className="w-full h-full object-contain" />
+          <img src="/assets/tokens/bnb.png" alt="BSC" className="w-4 h-4 rounded-full border-2 border-[#090e1d] absolute -bottom-0.5 -right-0.5 bg-[#090e1d] object-contain" />
         </div>
       ),
     },
@@ -242,9 +242,9 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <div className="relative w-full h-full">
-          <img src="/assets/tokens/usdt.png" alt="USDT TRC20" className="w-full h-full object-cover rounded-full" />
-          <img src="/assets/tokens/trx.png" alt="TRON" className="w-4 h-4 rounded-full border border-[#090e1d] absolute -bottom-0.5 -right-0.5 bg-[#090e1d]" />
+        <div className="relative w-full h-full rounded-full bg-white flex items-center justify-center p-1.5">
+          <img src="/assets/tokens/usdt.png" alt="USDT TRC20" className="w-full h-full object-contain" />
+          <img src="/assets/tokens/trx.png" alt="TRON" className="w-4 h-4 rounded-full border-2 border-[#090e1d] absolute -bottom-0.5 -right-0.5 bg-white p-0.5 object-contain" />
         </div>
       ),
     },
@@ -260,7 +260,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <img src="/assets/tokens/bnb.png" alt="BNB" className="w-full h-full object-cover rounded-full" />
+        <img src="/assets/tokens/bnb.png" alt="BNB" className="w-full h-full object-contain rounded-full" />
       ),
     },
     {
@@ -275,7 +275,9 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <img src="/assets/tokens/trx.png" alt="TRX" className="w-full h-full object-cover rounded-full" />
+        <div className="w-full h-full rounded-full bg-white flex items-center justify-center p-2">
+          <img src="/assets/tokens/trx.png" alt="TRX" className="w-full h-full object-contain" />
+        </div>
       ),
     },
     {
@@ -290,7 +292,9 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <img src="/assets/tokens/sol.png" alt="SOL" className="w-full h-full object-cover rounded-full" />
+        <div className="w-full h-full rounded-full bg-[#11182c] flex items-center justify-center p-2">
+          <img src="/assets/tokens/sol.png" alt="SOL" className="w-full h-full object-contain" />
+        </div>
       ),
     },
     {
@@ -305,7 +309,9 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
       minPayout: '$0.10',
       memoRequired: false,
       iconSvg: (
-        <img src="/assets/tokens/base.png" alt="Base" className="w-full h-full object-cover rounded-full" />
+        <div className="w-full h-full rounded-full bg-white ring-2 ring-[#0052FF] flex items-center justify-center p-1.5">
+          <img src="/assets/tokens/base.png" alt="Base" className="w-full h-full object-contain" />
+        </div>
       ),
     },
   ];
