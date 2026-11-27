@@ -457,24 +457,13 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     const payUrl = getWalletDeepLink(net, wallet as Exclude<WalletOptionId, 'injected'>);
     const hasAutoFill = ['system', 'tonkeeper', 'metamask', 'trust'].includes(wallet);
 
-    // Trust Wallet: hidden <a href="trust://"> click — Android handles it as an external app intent
-    // This is fundamentally different from window.location.href (which crashes WebView)
-    // A hidden anchor click does NOT navigate the page — it fires the Android intent chooser
+    // Trust Wallet: Telegram WebView blocks all custom URI schemes — just copy + instruct
     if (wallet === 'trust') {
       setWalletPickerNet(null);
-      toast.success('Opening Trust Wallet with address pre-filled!');
-      try {
-        const a = document.createElement('a');
-        a.href = payUrl;         // trust://send?asset=...&address=...
-        a.style.display = 'none';
-        a.rel = 'noopener noreferrer';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => document.body.removeChild(a), 500);
-      } catch {
-        // Address already copied — silent fallback
-        toast('Address copied — paste in Trust Wallet to send.', { icon: '📋' });
-      }
+      toast.success(
+        '📋 Address copied! Now open Trust Wallet app → tap Send → paste address',
+        { duration: 5000 }
+      );
       return;
     }
 
