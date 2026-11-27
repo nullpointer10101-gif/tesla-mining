@@ -254,6 +254,34 @@ export const PREBUILT_TEMPLATES = [
     "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
   },
   {
+    "id": "real_elon_stage_promo",
+    "title": "📸 Elon Musk: Tesla AI Mining Live",
+    "category": "REAL PHOTO",
+    "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
+    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/real_elon_modelx.jpg",
+    "message": "⚡ <b>Tesla AI Mining Network</b> 🚀\n\nBacked by next-gen Tesla cloud compute — earn <b>10% daily</b> on your active rig.\n\n💵 Start from <b>$5 USDT</b> • Instant on-chain payouts 👇",
+    "button1Text": "⚡ Start Mining Now ➔",
+    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button2Text": "🛡️ Live Payout Proofs",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "⚡ Start Mining Now ➔",
+    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+  },
+  {
+    "id": "real_tesla_factory_promo",
+    "title": "📸 Tesla Gigafactory: Cloud Hashrate",
+    "category": "REAL PHOTO",
+    "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
+    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/real_tesla_gigafactory.jpg",
+    "message": "🏭 <b>Tesla Gigafactory Cloud Power</b> ⚡\n\nScale your daily crypto income with industrial-grade mining capacity.\n\n🔥 <b>$10</b> ➔ $1.00/day • <b>$25</b> ➔ $2.50/day\n💸 Cash out anytime from $0.10 USD 👇",
+    "button1Text": "⚡ Upgrade Hashrate ➔",
+    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button2Text": "🛡️ Proofs Channel",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "⚡ Upgrade Hashrate ➔",
+    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+  },
+  {
     "id": "elon_vip_program",
     "title": "🖼️ Elon Musk VIP: $10 ➔ Daily AI Yield",
     "category": "IMAGE PROMO",
@@ -2942,7 +2970,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
                     {[
-                      { label: '⚡ Elon Tesla VIP', url: 'https://tesla-mini-app.vercel.app/assets/promos/elon_tesla_vip.jpg' },
+                      { label: '📸 Elon Musk (Real)', url: 'https://tesla-mini-app.vercel.app/assets/promos/real_elon_musk.jpg' },
+                      { label: '📸 Elon On Stage (Real)', url: 'https://tesla-mini-app.vercel.app/assets/promos/real_elon_modelx.jpg' },
+                      { label: '📸 Cybertruck (Real)', url: 'https://tesla-mini-app.vercel.app/assets/promos/real_cybertruck.jpg' },
+                      { label: '📸 Gigafactory (Real)', url: 'https://tesla-mini-app.vercel.app/assets/promos/real_tesla_gigafactory.jpg' },
+                      { label: '⚡ Elon Tesla VIP (AI)', url: 'https://tesla-mini-app.vercel.app/assets/promos/elon_tesla_vip.jpg' },
                       { label: '🖥️ Tesla Datacenter', url: 'https://tesla-mini-app.vercel.app/assets/promos/tesla_datacenter_ai.jpg' },
                       { label: '💸 Cyber Payout Vault', url: 'https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg' },
                       { label: '🤖 Optimus AI Rig', url: 'https://tesla-mini-app.vercel.app/assets/promos/optimus_mining_rig.jpg' },

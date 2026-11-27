@@ -61,28 +61,52 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
 
   const photoPresets = [
     {
+      id: 'real_elon',
+      title: '📸 Elon Musk (Real)',
+      url: 'https://tesla-mini-app.vercel.app/assets/promos/real_elon_musk.jpg',
+      badge: 'Real Photo',
+    },
+    {
+      id: 'real_elon_stage',
+      title: '📸 Elon On Stage (Real)',
+      url: 'https://tesla-mini-app.vercel.app/assets/promos/real_elon_modelx.jpg',
+      badge: 'Real Photo',
+    },
+    {
+      id: 'real_cybertruck',
+      title: '📸 Cybertruck (Real)',
+      url: 'https://tesla-mini-app.vercel.app/assets/promos/real_cybertruck.jpg',
+      badge: 'Real Photo',
+    },
+    {
+      id: 'real_gigafactory',
+      title: '📸 Tesla Gigafactory (Real)',
+      url: 'https://tesla-mini-app.vercel.app/assets/promos/real_tesla_gigafactory.jpg',
+      badge: 'Real Photo',
+    },
+    {
       id: 'elon_vip',
-      title: '⚡ Elon Tesla VIP',
+      title: '⚡ Elon Tesla VIP (AI)',
       url: 'https://tesla-mini-app.vercel.app/assets/promos/elon_tesla_vip.jpg',
-      badge: 'New • VIP Promo',
+      badge: 'VIP Promo',
     },
     {
       id: 'tesla_dc',
       title: '🖥️ Tesla AI Datacenter',
       url: 'https://tesla-mini-app.vercel.app/assets/promos/tesla_datacenter_ai.jpg',
-      badge: 'New • Supercluster',
+      badge: 'Supercluster',
     },
     {
       id: 'cyber_vault',
       title: '💸 Cyber Payout Vault',
       url: 'https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg',
-      badge: 'New • Payouts',
+      badge: 'Payouts',
     },
     {
       id: 'optimus_rig',
       title: '🤖 Optimus AI Rig',
       url: 'https://tesla-mini-app.vercel.app/assets/promos/optimus_mining_rig.jpg',
-      badge: 'New • Auto-Miner',
+      badge: 'Auto-Miner',
     },
     {
       id: 'tesla_ai',
