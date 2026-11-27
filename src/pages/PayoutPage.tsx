@@ -320,50 +320,6 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
     });
   }, []);
 
-  const [isReinvestModalOpen, setIsReinvestModalOpen] = useState(false);
-  const [reinvestAmount, setReinvestAmount] = useState<number>(usdBalance > 0 ? usdBalance : 0.1);
-
-  // Sync default reinvest amount
-  React.useEffect(() => {
-    if (usdBalance > 0) {
-      setReinvestAmount(usdBalance);
-    }
-  }, [usdBalance]);
-
-  // Reinvest USD balance into Power (+5% bonus, 0% commission)
-  const handleReinvestSubmit = async () => {
-    if (reinvestAmount < 1.0) {
-      triggerHaptic('error');
-      toast.error('Minimum reinvest is 1 USDT ($1.00 USD)');
-      return;
-    }
-
-    if (usdBalance < reinvestAmount) {
-      triggerHaptic('warning');
-      toast.error('Insufficient USD balance');
-      return;
-    }
-
-    try {
-      setIsProcessing(true);
-      const res = await api.reinvest(activeTelegramId, reinvestAmount);
-      triggerHaptic('success');
-      confetti({ particleCount: 55, spread: 65, origin: { y: 0.6 } });
-      toast.success(res.message || 'Reinvested successfully with +5% bonus!');
-      setIsReinvestModalOpen(false);
-      onSuccess();
-    } catch (e: any) {
-      triggerHaptic('error');
-      toast.error(e.response?.data?.error || 'Failed to reinvest');
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const basePowerCalc = Math.floor(reinvestAmount * 10000);
-  const bonusPowerCalc = Math.floor(basePowerCalc * 0.05);
-  const totalPowerCalc = basePowerCalc + bonusPowerCalc;
-
   const handleCopyAddress = (addr: string) => {
     triggerHaptic('success');
     navigator.clipboard.writeText(addr);
@@ -506,49 +462,12 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
   return (
     <div className="w-full max-w-sm sm:max-w-md mx-auto px-0.5 xs:px-1 py-1 flex flex-col items-center select-none">
-      {/* 1. Header Title (1:1 with Screenshot) */}
+      {/* 1. Header Title */}
       <h1 className="text-xl font-extrabold text-white text-center mb-3 xs:mb-3.5 tracking-wide drop-shadow-sm font-sans">
         {activeMode === 'payout' ? (t.payoutTitle || 'Payout') : (t.depositTitle || 'Deposit')}
       </h1>
 
-      {/* 2. Top Card: Reinvest +5% (1:1 with Screenshot) */}
-      <div
-        onClick={() => {
-          playFeedback('select');
-          setIsReinvestModalOpen(true);
-        }}
-        className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 p-3 xs:p-3.5 rounded-2xl flex items-center justify-between shadow-[0_6px_20px_rgba(147,51,234,0.35)] active:scale-[0.98] transition-all cursor-pointer border border-purple-400/30"
-        style={{
-          background: 'linear-gradient(135deg, #7c3aed 0%, #9333ea 50%, #b855f7 100%)',
-        }}
-      >
-        <div className="flex items-center gap-2.5 xs:gap-3">
-          {/* Glowing Translucent Chip Squircle */}
-          <div className="w-9 h-9 xs:w-10 xs:h-10 rounded-xl bg-white/20 flex items-center justify-center text-white border border-white/30 shrink-0">
-            <Cpu className="w-5 h-5 xs:w-6 xs:h-6 text-white" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h3 className="text-white font-black text-xs xs:text-sm tracking-wide">
-                {t.reinvestExtraPower || 'Reinvest +5%'}
-              </h3>
-              <Sparkles className="w-3.5 h-3.5 text-yellow-300 fill-yellow-300" />
-            </div>
-            <p className="text-purple-100/90 text-[10px] xs:text-[11px] font-medium">0% Commission</p>
-          </div>
-        </div>
-
-        <div className="text-right">
-          <span className="text-[9px] xs:text-[10px] text-purple-200/80 block font-medium">
-            Balance
-          </span>
-          <span className="font-cyber font-black text-white text-sm xs:text-base">
-            ${usdBalance.toFixed(4)}
-          </span>
-        </div>
-      </div>
-
-      {/* 3. Mode Switcher (1:1 with Screenshot) */}
+      {/* 2. Mode Switcher */}
       <div className="w-full max-w-sm sm:max-w-md flex items-center bg-[#090e1c]/90 p-1 rounded-2xl border border-[#16213c] mb-3 xs:mb-3.5">
         <button
           onClick={() => {
@@ -592,25 +511,40 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           }}
           className="w-full max-w-sm sm:max-w-md mb-3 xs:mb-3.5 p-3 xs:p-3.5 rounded-2xl relative overflow-hidden cursor-pointer group active:scale-[0.98] transition-transform select-none"
           style={{
-            background: 'linear-gradient(135deg, #2b1505 0%, #111830 50%, #05251a 100%)',
-            border: '1.5px solid rgba(251, 191, 36, 0.55)',
-            boxShadow: '0 6px 24px rgba(245, 158, 11, 0.22)',
+            background: 'linear-gradient(135deg, #2d1604 0%, #101935 50%, #05281c 100%)',
+            border: '1.5px solid rgba(251, 191, 36, 0.65)',
+            boxShadow: '0 8px 28px rgba(245, 158, 11, 0.28)',
           }}
         >
+          {/* Smooth GPU-composited light sheen sweep */}
+          <div
+            className="absolute inset-y-0 -left-1/2 w-1/2 pointer-events-none"
+            style={{
+              background: 'linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.12) 50%, transparent 80%)',
+              animation: 'vipSheen 3.2s ease-in-out infinite',
+            }}
+          />
+
           {/* Top Tag & Urgency */}
-          <div className="flex items-center justify-between gap-1.5 mb-2.5">
-            <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 text-slate-950 font-black text-[8.5px] xs:text-[9px] uppercase tracking-wider flex items-center gap-1 shadow shrink-0">
+          <div className="relative z-10 flex items-center justify-between gap-1.5 mb-2.5">
+            <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 text-slate-950 font-black text-[8.5px] xs:text-[9px] uppercase tracking-wider flex items-center gap-1 shadow shrink-0">
               <Sparkles className="w-2.5 h-2.5 fill-slate-950" /> First Come, First Served
             </span>
-            <span className="text-[9.5px] xs:text-[10px] font-black text-emerald-300 flex items-center gap-1 truncate">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+            <span className="text-[9.5px] xs:text-[10px] font-black text-emerald-300 flex items-center gap-1.5 truncate">
+              <span
+                className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"
+                style={{ animation: 'vipPulse 1.6s ease-in-out infinite' }}
+              />
               Direct Withdraw
             </span>
           </div>
 
           {/* Main Headline */}
-          <div className="flex items-center gap-2.5">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-xl shadow-lg shrink-0 border border-amber-200/50">
+          <div className="relative z-10 flex items-center gap-2.5">
+            <div
+              className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-xl shadow-lg shrink-0 border border-amber-200/60"
+              style={{ animation: 'vipFloat 2.6s ease-in-out infinite' }}
+            >
               💎
             </div>
             <div className="flex-1 text-left min-w-0">
@@ -625,25 +559,40 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           </div>
 
           {/* Perks Bar */}
-          <div className="grid grid-cols-3 gap-1.5 mt-2.5 pt-2.5 border-t border-white/10 text-center">
-            <div className="bg-[#081020] rounded-lg py-1.5 px-1 border border-emerald-500/30 min-w-0">
+          <div className="relative z-10 grid grid-cols-3 gap-1.5 mt-2.5 pt-2.5 border-t border-white/10 text-center">
+            <div className="bg-[#081020] rounded-lg py-1.5 px-1 border border-emerald-500/35 min-w-0">
               <span className="text-[8.5px] text-slate-400 block font-bold truncate">Instant Bonus</span>
               <span className="text-[10.5px] xs:text-[11px] font-black text-emerald-400 truncate block">+20.00 USDT</span>
             </div>
-            <div className="bg-[#081020] rounded-lg py-1.5 px-1 border border-cyan-500/30 min-w-0">
+            <div className="bg-[#081020] rounded-lg py-1.5 px-1 border border-cyan-500/35 min-w-0">
               <span className="text-[8.5px] text-slate-400 block font-bold truncate">Bonus Status</span>
-              <span className="text-[10.5px] xs:text-[11px] font-black text-cyan-300 truncate block">Withdrawable</span>
+              <span className="text-[10.5px] xs:text-[11px] font-black text-cyan-300 truncate block">Direct Withdraw</span>
             </div>
-            <div className="bg-[#081020] rounded-lg py-1.5 px-1 border border-amber-500/30 min-w-0">
+            <div className="bg-[#081020] rounded-lg py-1.5 px-1 border border-amber-500/35 min-w-0">
               <span className="text-[8.5px] text-slate-400 block font-bold truncate">Daily Yield</span>
               <span className="text-[10.5px] xs:text-[11px] font-black text-amber-300 truncate block">+5.00 USDT/d</span>
             </div>
           </div>
 
-          <div className="mt-2.5 py-1.5 px-3 rounded-xl bg-gradient-to-r from-amber-400/20 to-emerald-400/20 border border-amber-400/40 text-center text-[10px] font-black text-amber-200 flex items-center justify-center gap-1">
-            <span>TAP TO CLAIM $50 VIP DEPOSIT (+20 USDT)</span>
-            <ChevronRight className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+          <div className="relative z-10 mt-2.5 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-500 text-slate-950 text-center text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 shadow-md">
+            <span>CLAIM 50 USDT VIP OFFER (+20 USDT BONUS)</span>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
           </div>
+
+          <style>{`
+            @keyframes vipSheen {
+              0% { transform: translateX(-100%); }
+              55%, 100% { transform: translateX(420%); }
+            }
+            @keyframes vipFloat {
+              0%, 100% { transform: translateY(0px); }
+              50% { transform: translateY(-3px); }
+            }
+            @keyframes vipPulse {
+              0%, 100% { opacity: 1; }
+              50% { opacity: 0.35; }
+            }
+          `}</style>
         </div>
       )}
 
@@ -1024,105 +973,6 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
         })}
       </div>
 
-      {/* 5. Reinvest Confirmation Modal */}
-      {isReinvestModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 xs:p-4 select-none">
-          <div className="w-full max-w-[360px] max-h-[90dvh] overflow-y-auto scrollbar-none bg-[#0a0f1e] border border-[#1d2b4e] rounded-3xl p-4 xs:p-5 text-white shadow-2xl relative">
-            <div className="flex items-center justify-between pb-3 border-b border-[#18233f]">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-300">
-                  <Cpu className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-sm text-white">Reinvest Balance</h3>
-                  <span className="text-[10px] text-purple-300 font-bold">+5% Bonus Power • 0% Fee</span>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsReinvestModalOpen(false)}
-                className="text-slate-400 hover:text-white w-7 h-7 flex items-center justify-center rounded-lg bg-[#141d33] border border-[#202e52]"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="py-4 space-y-3.5 text-xs">
-              {/* Current Balance */}
-              <div className="bg-[#060914] p-3 rounded-2xl border border-[#16213c] flex items-center justify-between">
-                <div>
-                  <span className="text-slate-400 text-[10px] uppercase font-bold block">Available USD Balance</span>
-                  <span className="text-white font-cyber font-black text-base">${usdBalance.toFixed(4)} USD</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setReinvestAmount(usdBalance)}
-                  className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#141e38] text-cyan-300 border border-[#203058] hover:bg-[#1b284c] cursor-pointer"
-                >
-                  USE MAX
-                </button>
-              </div>
-
-              {/* Amount to Reinvest */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-slate-300 font-extrabold text-xs block">
-                    Amount to Reinvest (USD):
-                  </label>
-                  <span className="text-[10px] text-purple-300 font-bold">
-                    Min: 1 USDT ($1.00)
-                  </span>
-                </div>
-                <div className="relative">
-                  <input
-                    type="number"
-                    step="0.10"
-                    min="1.00"
-                    value={reinvestAmount || ''}
-                    onChange={(e) => setReinvestAmount(Number(e.target.value))}
-                    className="w-full bg-[#060914] border border-[#18233f] focus:border-purple-400 rounded-xl px-3 py-2 text-white font-cyber font-black text-lg outline-none"
-                    placeholder="1.00"
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">
-                    USD
-                  </span>
-                </div>
-              </div>
-
-              {/* Breakdown Preview */}
-              <div className="bg-[#0b0f22] p-3 rounded-2xl border border-purple-900/40 space-y-2">
-                <div className="flex items-center justify-between text-slate-300">
-                  <span>Base Hashrate (10k / $1):</span>
-                  <span className="font-cyber font-bold">{basePowerCalc.toLocaleString()} Power</span>
-                </div>
-                <div className="flex items-center justify-between text-yellow-300">
-                  <span className="flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5" /> Reinvest Bonus (+5%):
-                  </span>
-                  <span className="font-cyber font-bold">+{bonusPowerCalc.toLocaleString()} Power</span>
-                </div>
-                <div className="flex items-center justify-between pt-1.5 border-t border-[#1a2342] text-sm font-extrabold text-white">
-                  <span>Total Power Received:</span>
-                  <span className="text-purple-300 font-cyber font-black text-base">
-                    {totalPowerCalc.toLocaleString()} Power
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={handleReinvestSubmit}
-              disabled={isProcessing || reinvestAmount <= 0 || usdBalance < reinvestAmount}
-              className="w-full py-3.5 rounded-2xl font-black text-white text-xs tracking-wider uppercase transition-all duration-150 cursor-pointer border border-purple-400/40 active:translate-y-0.5 disabled:opacity-50"
-              style={{
-                background: 'linear-gradient(135deg, #7c3aed 0%, #9333ea 50%, #c026d3 100%)',
-                boxShadow: '0 4px 14px rgba(147,51,234,0.4)',
-              }}
-            >
-              {isProcessing ? 'PROCESSING...' : `CONFIRM REINVEST (+$${reinvestAmount.toFixed(2)} USD)`}
-            </button>
-          </div>
-        </div>
-      )}
       {/* Dopamine-Style Responsive Account Verification Modal (Triggered only on Withdraw) */}
       {showVerificationModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 px-3 pt-14 pb-16 select-none">
