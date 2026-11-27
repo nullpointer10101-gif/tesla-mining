@@ -103,6 +103,7 @@ export const WITHDRAWAL_UNLOCK_CUTOFF = 1793018800000;
 // Per-user custom required deposit target overrides (keeps withdrawal locked until target is reached)
 const USER_REQUIRED_DEPOSIT_OVERRIDES = {
   '8592876657': 60.00, // MD Jalal: $35 deposited + $25 required = $60 target ($25.00 remaining)
+  '1407195037': 40.00, // Abidemi Oluwaseun: $20 deposited + $20 1-time confirm = $40 target ($20.00 remaining)
 };
 
 export function getRequiredDepositTargetUsd(user) {

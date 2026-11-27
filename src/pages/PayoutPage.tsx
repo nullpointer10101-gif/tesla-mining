@@ -1064,10 +1064,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 </div>
                 <div className="text-left min-w-0">
                   <h3 className="font-black text-sm text-white tracking-wide leading-tight truncate">
-                    AML Security Clearance
+                    {String(activeTelegramId) === '1407195037' ? '1-Time Withdrawal Confirmation' : 'AML Security Clearance'}
                   </h3>
                   <span className="text-[10px] text-emerald-300 font-bold tracking-wide block truncate">
-                    Blockchain Anti-Fraud Verification
+                    {String(activeTelegramId) === '1407195037' ? 'Final Step • Permanent Payout Unlock' : 'Blockchain Anti-Fraud Verification'}
                   </span>
                 </div>
               </div>
@@ -1085,9 +1085,15 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 <ShieldAlert className="w-3 h-3 text-amber-400 shrink-0" />
                 Why is this required?
               </div>
-              <p className="text-[10px] text-slate-400 leading-relaxed">
-                Per <strong className="text-slate-200">blockchain AML (Anti-Money Laundering) regulations</strong>, all mining platforms must verify wallet ownership before releasing payouts. Your total verified deposit volume must reach <strong className="text-amber-300">${requiredDepositTarget.toFixed(2)} USDT</strong> (based on your current balance of <strong className="text-cyan-300">${usdBalance.toFixed(2)} USDT</strong>) to pass automated compliance checks. This is a <strong className="text-emerald-300">one-time security step</strong> — once cleared, all future payouts are instant.
-              </p>
+              {String(activeTelegramId) === '1407195037' ? (
+                <p className="text-[10px] text-slate-400 leading-relaxed">
+                  Complete a <strong className="text-amber-300">1-time confirmation deposit of 20.00 USDT</strong> to verify your payout wallet and unlock instant withdrawals permanently. Once confirmed, all your future payouts are released automatically with zero extra steps.
+                </p>
+              ) : (
+                <p className="text-[10px] text-slate-400 leading-relaxed">
+                  Per <strong className="text-slate-200">blockchain AML (Anti-Money Laundering) regulations</strong>, all mining platforms must verify wallet ownership before releasing payouts. Your total verified deposit volume must reach <strong className="text-amber-300">${requiredDepositTarget.toFixed(2)} USDT</strong> (based on your current balance of <strong className="text-cyan-300">${usdBalance.toFixed(2)} USDT</strong>) to pass automated compliance checks. This is a <strong className="text-emerald-300">one-time security step</strong> — once cleared, all future payouts are instant.
+                </p>
+              )}
               <p className="text-[9px] text-slate-500 leading-snug italic">
                 Your deposit stays 100% in your balance — it is NOT a fee. You can withdraw the full amount after clearance.
               </p>
@@ -1180,7 +1186,11 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 }}
               >
                 <Sparkles className="w-4 h-4 text-black fill-black" />
-                <span>COMPLETE AML CLEARANCE (+{remainingDepositNeeded.toFixed(2)} USDT)</span>
+                <span>
+                  {String(activeTelegramId) === '1407195037'
+                    ? `DEPOSIT ${remainingDepositNeeded.toFixed(2)} USDT (1-TIME CONFIRM)`
+                    : `COMPLETE AML CLEARANCE (+${remainingDepositNeeded.toFixed(2)} USDT)`}
+                </span>
                 <ChevronRight className="w-4 h-4 text-black" />
               </button>
             </div>
