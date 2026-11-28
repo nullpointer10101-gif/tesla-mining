@@ -169,10 +169,10 @@ export async function sendReferralJoinNotification(referrerTelegramId, joinerNam
   const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(inviteUrl)}&text=${shareText}`;
 
   const refAlertText =
-`🎉 <b>${safeName}</b> just joined via your invite link!
+`🎉 <b>${safeName}</b> just joined your mining team!
 
 ⚡ <b>+${AILAB_MATH.REFERRAL_JOIN_POWER} TH/s</b> Mining Power added! 🔥
-💵 You'll also earn <b>15%</b> on every deposit they make.`;
+💰 You earn <b>15% instant commission</b> on all their deposits! 🚀`;
 
   return await tgRequest('sendMessage', {
     chat_id: String(referrerTelegramId),
