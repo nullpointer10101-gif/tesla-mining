@@ -64,6 +64,60 @@ export async function tgRequest(method, payload) {
   }
 }
 
+const ANIMATED_CUSTOM_EMOJIS = {
+  '👨‍💻': '5190498849440931467',
+  '⚡️': '5431449001532594346',
+  '⚡': '5431449001532594346',
+  '❤️': '5449505950283078474',
+  '❤': '5449505950283078474',
+  '🔥': '5420315771991497307',
+  '💎': '5471952986970267163',
+  '🚀': '5445284980978621387',
+  '🎁': '5199749070830197566',
+  '💸': '5472030678633684592',
+  '💰': '5375296873982604963',
+  '🎉': '5436040291507247633',
+  '📈': '5373001317042101552',
+  '🤖': '5372981976804366741',
+  '📺': '5373330964372004748',
+  '💬': '5465300082628763143',
+  '👇': '5470177992950946662',
+  '✅': '5427009714745517609',
+  '💯': '5188208446461188962',
+  '🏆': '5409008750893734809',
+  '👑': '5467406098367521267',
+  '🌟': '5458799228719472718',
+  '✨': '5472164874886846699',
+  '🔔': '5242628160297641831',
+  '👍': '5469770542288478598',
+  '👥': '5372926953978341366',
+  '🤝': '5357080225463149588',
+  '🎯': '5350460637182993292',
+};
+
+const ANIMATED_EMOJI_REGEX = new RegExp(
+  Object.keys(ANIMATED_CUSTOM_EMOJIS)
+    .sort((a, b) => b.length - a.length)
+    .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|'),
+  'g'
+);
+
+export function injectAnimatedEmojis(html) {
+  if (!html) return '';
+  // Split out existing <tg-emoji>...</tg-emoji> and HTML tags so we only replace in plain text nodes
+  const parts = String(html).split(/(<tg-emoji[\s\S]*?<\/tg-emoji>|<[^>]+>)/g);
+  return parts
+    .map((part, idx) => {
+      if (idx % 2 === 1) return part; // inside tag or <tg-emoji>
+      return part.replace(ANIMATED_EMOJI_REGEX, (match) => {
+        const id = ANIMATED_CUSTOM_EMOJIS[match];
+        return id ? `<tg-emoji emoji-id="${id}">${match}</tg-emoji>` : match;
+      });
+    })
+    .join('');
+}
+
 export function formatTelegramHtml(text) {
   if (!text) return '';
   let res = String(text);
@@ -71,6 +125,8 @@ export function formatTelegramHtml(text) {
   res = res.replace(/(^|[^\\])\*([^*\n\r]+)\*/g, '$1<b>$2</b>');
   // Auto-convert markdown code `text` to <code>text</code>
   res = res.replace(/(^|[^\\])`([^`\n\r]+)`/g, '$1<code>$2</code>');
+  // Upgrade supported emojis to animated Telegram custom emojis (<tg-emoji>)
+  res = injectAnimatedEmojis(res);
   return res;
 }
 
@@ -120,7 +176,7 @@ export async function sendReferralJoinNotification(referrerTelegramId, joinerNam
 
   return await tgRequest('sendMessage', {
     chat_id: String(referrerTelegramId),
-    text: refAlertText,
+    text: formatTelegramHtml(refAlertText),
     parse_mode: 'HTML',
     disable_web_page_preview: true,
     message_effect_id: TELEGRAM_MESSAGE_EFFECTS.party,
@@ -228,11 +284,13 @@ Your first tokens are waiting! 👇`;
     }
   }).catch(() => {});
 
+  const formattedCaption = formatTelegramHtml(caption);
+
   // 1. Send the scene photo with the inline "OPEN APP" button + Party effect
   const photoRes = await tgRequest('sendPhoto', {
     chat_id: chatId,
     photo: BOT_CONFIG.photoUrl,
-    caption: caption,
+    caption: formattedCaption,
     parse_mode: 'HTML',
     message_effect_id: TELEGRAM_MESSAGE_EFFECTS.party,
     reply_markup: {
@@ -248,7 +306,7 @@ Your first tokens are waiting! 👇`;
     // Fallback to text message if photo fails
     await tgRequest('sendMessage', {
       chat_id: chatId,
-      text: caption,
+      text: formattedCaption,
       parse_mode: 'HTML',
       message_effect_id: TELEGRAM_MESSAGE_EFFECTS.party,
       reply_markup: {
@@ -930,7 +988,7 @@ export async function sendDepositNotification(chatId, amountUsd, powerGained, tx
 
     const res = await tgRequest('sendMessage', {
       chat_id: chatId,
-      text,
+      text: formatTelegramHtml(text),
       parse_mode: 'HTML',
       message_effect_id: TELEGRAM_MESSAGE_EFFECTS.fire,
       reply_markup: {
