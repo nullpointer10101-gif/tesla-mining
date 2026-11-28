@@ -43,7 +43,7 @@ import {
   syncUserImmediatelyToSupabase,
   isBannedTask,
 } from './db.js';
-import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, sendAdminDepositNotification, handleTelegramUpdate, tgRequest, checkAndNotifyExpiredSessions, sendSessionExpiryAlertToUser } from './bot.js';
+import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, sendAdminDepositNotification, handleTelegramUpdate, tgRequest, checkAndNotifyExpiredSessions, sendSessionExpiryAlertToUser, formatTelegramHtml, TELEGRAM_MESSAGE_EFFECTS, formatButtonWithCustomEmoji, BUTTON_EMOJI_MAP } from './bot.js';
 import {
   startDepositWatcher,
   getDepositWatcherStatus,
@@ -2473,10 +2473,30 @@ app.post('/api/admin/payouts/action', requireAdminAuth, async (req, res) => {
     // Send live user notification strictly to that specific user ONLY (never broadcast!)
     if (payout.telegramId && !silent) {
       try {
+        const payoutText = `🚀💸✅ <b>WITHDRAWAL SETTLEMENT CONFIRMED!</b> 💎\n\nYour payout request of <b>$${Number(payout.amountUsd).toFixed(2)} USD</b> has been approved and sent to your wallet.\n\n🌐 Network: ${payout.network}\n💼 Destination: <code>${payout.address}</code>\n🔗 TX Hash: <code>${payout.txHash}</code>\n\nThank you for mining with Tesla Mining Farm!`;
         await tgRequest('sendMessage', {
           chat_id: String(payout.telegramId),
-          text: `💸 <b>Withdrawal Settlement Confirmed!</b>\n\nYour payout request of <b>$${Number(payout.amountUsd).toFixed(2)} USD</b> has been approved and sent to your wallet.\n\n🌐 Network: ${payout.network}\n💼 Destination: <code>${payout.address}</code>\n🔗 TX Hash: <code>${payout.txHash}</code>\n\nThank you for mining with Tesla Mining Farm!`,
+          text: formatTelegramHtml(payoutText),
           parse_mode: 'HTML',
+          message_effect_id: TELEGRAM_MESSAGE_EFFECTS.fire,
+          reply_markup: {
+            inline_keyboard: [
+              [
+                formatButtonWithCustomEmoji({
+                  text: 'Open Tesla Mining App',
+                  web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${payout.telegramId}` },
+                  icon_custom_emoji_id: BUTTON_EMOJI_MAP['⚡']
+                })
+              ],
+              [
+                formatButtonWithCustomEmoji({
+                  text: 'Official Payouts Proofs',
+                  url: BOT_CONFIG.payoutChannelUrl,
+                  icon_custom_emoji_id: BUTTON_EMOJI_MAP['💸']
+                })
+              ]
+            ]
+          }
         });
       } catch (e) {
         console.warn('Error sending payout confirmation to user:', e.message);
@@ -2499,10 +2519,29 @@ app.post('/api/admin/payouts/action', requireAdminAuth, async (req, res) => {
     // Only send notification if NOT silent (never broadcast!)
     if (payout.telegramId && !silent && req.body.silent !== true) {
       try {
+        const declineText = `⚠️⚡💬 <b>WITHDRAWAL REQUEST DECLINED</b> ℹ️\n\nYour payout request of <b>$${Number(payout.amountUsd).toFixed(2)} USD</b> was declined.\nReason: <i>${payout.rejectReason}</i>\n\nFunds have been fully refunded to your available balance.`;
         await tgRequest('sendMessage', {
           chat_id: String(payout.telegramId),
-          text: `⚠️ <b>Withdrawal Request Declined</b>\n\nYour payout request of <b>$${Number(payout.amountUsd).toFixed(2)} USD</b> was declined.\nReason: <i>${payout.rejectReason}</i>\n\nFunds have been fully refunded to your available balance.`,
+          text: formatTelegramHtml(declineText),
           parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [
+              [
+                formatButtonWithCustomEmoji({
+                  text: 'Open Tesla Mining App',
+                  web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${payout.telegramId}` },
+                  icon_custom_emoji_id: BUTTON_EMOJI_MAP['⚡']
+                })
+              ],
+              [
+                formatButtonWithCustomEmoji({
+                  text: 'Contact 24/7 Support',
+                  url: 'https://t.me/TeslaOfficalSupport',
+                  icon_custom_emoji_id: BUTTON_EMOJI_MAP['💬']
+                })
+              ]
+            ]
+          }
         });
       } catch (e) {
         console.warn('Error sending payout rejection to user:', e.message);

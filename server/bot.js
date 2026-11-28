@@ -290,10 +290,10 @@ export async function sendReferralJoinNotification(referrerTelegramId, joinerNam
   const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(inviteUrl)}&text=${shareText}`;
 
   const refAlertText =
-`🎉 <b>${safeName}</b> just joined your mining team!
+`🚀⚡🎉 <b>${safeName}</b> joined your mining team!
 
 ⚡ <b>+${AILAB_MATH.REFERRAL_JOIN_POWER} TH/s</b> Mining Power added! 🔥
-💰 You earn <b>15% instant commission</b> on all their deposits! 🚀`;
+💰 You earn <b>15% instant commission</b> on all their deposits! 💎`;
 
   return await tgRequest('sendMessage', {
     chat_id: String(referrerTelegramId),
@@ -395,7 +395,7 @@ async function sendWelcome(chatId, fromUser, refCode) {
   }
 
   const caption = 
-`💸 <b>There's money underground!</b>
+`🚀⚡💎 <b>WELCOME TO TESLA MINING!</b> 💰
 
 ⚡ <b>Start mining, sell your Tesla tokens, and turn your production into real money you can withdraw!</b>
 
@@ -1006,9 +1006,15 @@ export async function broadcastTelegramMessage(payload) {
   const errors = [];
 
   let cleanMessageText = messageText.trim();
-  // Ensure every broadcast message starts with the high-speed 60fps animated Rocket 🚀
-  if (!cleanMessageText.startsWith('🚀') && !cleanMessageText.startsWith('<tg-emoji emoji-id="5445284980978621387">')) {
-    cleanMessageText = `🚀 ${cleanMessageText}`;
+  // Ensure every broadcast message starts with a high-CTR multi-emoji cluster (at least 3 animated emojis within first 6 chars)
+  // so Telegram mobile chat list snippet displays vibrant animated emojis moving before truncation
+  const hasMultiEmojiHook = /^(🚀⚡💎|🚀💸✅|🚀🔥⚡|🚀👑⚡|🚀📈💰|🚀🎁💎|🚀💬⚡|🚀🤖⚡|🚀💸🔐|🚀🤖💰|🚀⚡🎉)/.test(cleanMessageText);
+  if (!hasMultiEmojiHook) {
+    if (cleanMessageText.startsWith('🚀')) {
+      cleanMessageText = cleanMessageText.replace(/^🚀\s*/, '🚀⚡💎 ');
+    } else {
+      cleanMessageText = `🚀⚡💎 ${cleanMessageText}`;
+    }
   }
 
   const formattedMessage = formatTelegramHtml(cleanMessageText);
@@ -1156,7 +1162,7 @@ export async function broadcastTelegramMessage(payload) {
 export async function sendDepositNotification(chatId, amountUsd, powerGained, txHash, networkId) {
   try {
     const text = 
-`💎 <b>DEPOSIT CONFIRMED!</b>
+`🚀⚡💎 <b>DEPOSIT CONFIRMED!</b> 💰
 
 ⚡ <b>$${Number(amountUsd).toFixed(2)} USD</b> has been credited to your account!
 
