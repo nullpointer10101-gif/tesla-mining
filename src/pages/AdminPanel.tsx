@@ -101,7 +101,7 @@ export const PREBUILT_TEMPLATES = [
     "title": "💬 24/7 Support (@TeslaOfficalSupport)",
     "category": "SUPPORT",
     "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
-    "message": "💬 <b>Need Help? We're Online 24/7</b> ⚡\n\nQuestions about deposits, payouts, or mining power? Message our official team anytime.\n\n👨‍💻 <b>Support:</b> @TeslaOfficalSupport\n🔥 <i>Official verified support — never share private keys.</i>",
+    "message": "🚀 <b>Need Help? We're Online 24/7</b> ⚡\n\nQuestions about deposits, payouts, or mining power? Message our official team anytime.\n\n👨‍💻 <b>Support:</b> @TeslaOfficalSupport\n🔥 <i>Official verified support — never share private keys.</i>",
     "button1Text": "💬 Contact Support (@TeslaOfficalSupport)",
     "button1Url": "https://t.me/TeslaOfficalSupport",
     "button2Text": "⚡ Open Tesla Mining App",
@@ -115,7 +115,7 @@ export const PREBUILT_TEMPLATES = [
     "category": "BONUS PROMO",
     "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
     "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/real_elon_modelx.jpg",
-    "message": "🎁 <b>Deposit $15 ➔ Get +$5.00 USDT Free!</b> ⚡\n\n💎 <b>Deposit:</b> $15.00 USDT\n🎁 <b>Instant Bonus:</b> +$5.00 USDT (Withdrawable)\n💰 <b>Daily Return:</b> $1.50/day (10% Daily)\n\n🚀 Instant on-chain withdrawals unlocked! 👇",
+    "message": "🚀 <b>Deposit $15 ➔ Get +$5.00 USDT Free!</b> ⚡\n\n💎 <b>Deposit:</b> $15.00 USDT\n🎁 <b>Instant Bonus:</b> +$5.00 USDT (Withdrawable)\n💰 <b>Daily Return:</b> $1.50/day (10% Daily)\n\n🚀 Instant on-chain withdrawals unlocked! 👇",
     "button1Text": "🎁 Deposit $15 (Get +$5 Free) ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
     "button2Text": "💎 Live Payout Proofs",
@@ -128,7 +128,7 @@ export const PREBUILT_TEMPLATES = [
     "title": "💸 Instant Payouts Live ($0.10 Min)",
     "category": "PAYOUTS",
     "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
-    "message": "💸 <b>Instant Payouts Are Live!</b> ⚡\n\n💰 <b>Min Cashout:</b> $0.10 USD\n🚀 <b>Speed:</b> Direct On-Chain\n💎 <b>Proofs:</b> @TeslaMiningPayouts\n\nTap below to withdraw your mined balance 👇",
+    "message": "🚀 <b>Instant Payouts Are Live!</b> ⚡\n\n💰 <b>Min Cashout:</b> $0.10 USD\n🚀 <b>Speed:</b> Direct On-Chain\n💎 <b>Proofs:</b> @TeslaMiningPayouts\n\nTap below to withdraw your mined balance 👇",
     "button1Text": "💸 Cash Out ($0.10 Min) ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=payout",
     "button2Text": "💎 Live Proofs Channel",
@@ -141,7 +141,7 @@ export const PREBUILT_TEMPLATES = [
     "title": "📈 Earn 10% Daily Passive Income",
     "category": "DEPOSIT",
     "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
-    "message": "📈 <b>Earn 10% Daily on Your Deposit</b> ⚡\n\n💰 <b>$5</b> ➔ $0.50/day\n💰 <b>$10</b> ➔ $1.00/day\n💰 <b>$25</b> ➔ $2.50/day\n\n💸 Cash out anytime from $0.10 USD 👇",
+    "message": "🚀 <b>Earn 10% Daily on Your Deposit</b> ⚡\n\n💰 <b>$5</b> ➔ $0.50/day\n💰 <b>$10</b> ➔ $1.00/day\n💰 <b>$25</b> ➔ $2.50/day\n\n💸 Cash out anytime from $0.10 USD 👇",
     "button1Text": "⚡ Deposit & Earn 10% Daily ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
     "button2Text": "💎 Live Payout Proofs",
@@ -154,7 +154,7 @@ export const PREBUILT_TEMPLATES = [
     "title": "💎 1-Time Unlock: Activate Payouts ($5)",
     "category": "DEPOSIT",
     "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
-    "message": "💎 <b>Unlock Instant Withdrawals</b> ⚡\n\nMake a quick 1-time deposit to verify your wallet and unlock payouts permanently.\n\n✅ <b>Start from $5.00 USDT</b>\n📈 <b>Earn 10% Daily</b> automatically\n💸 <b>Min Cashout:</b> $0.10 USD 👇",
+    "message": "🚀 <b>Unlock Instant Withdrawals</b> ⚡\n\nMake a quick 1-time deposit to verify your wallet and unlock payouts permanently.\n\n✅ <b>Start from $5.00 USDT</b>\n📈 <b>Earn 10% Daily</b> automatically\n💸 <b>Min Cashout:</b> $0.10 USD 👇",
     "button1Text": "💎 Verify & Unlock ($5) ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
     "button2Text": "🏆 Proofs Channel",
@@ -167,7 +167,7 @@ export const PREBUILT_TEMPLATES = [
     "title": "🤖 CyberRig: $10 ➔ $1.00/Day",
     "category": "DEPOSIT",
     "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
-    "message": "🤖 <b>Tesla CyberRig 100K</b> ⚡\n\n🔥 <b>Invest:</b> $10.00 USDT\n⚡ <b>Power:</b> +100,000 GH/s\n💰 <b>Profit:</b> $1.00/day (10% Daily)\n\nActivate your rig and earn every second 👇",
+    "message": "🚀 <b>Tesla CyberRig 100K</b> ⚡\n\n🔥 <b>Invest:</b> $10.00 USDT\n⚡ <b>Power:</b> +100,000 GH/s\n💰 <b>Profit:</b> $1.00/day (10% Daily)\n\nActivate your rig and earn every second 👇",
     "button1Text": "🤖 Deploy CyberRig ($10) ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
     "button2Text": "💎 Live Proofs",
@@ -180,7 +180,7 @@ export const PREBUILT_TEMPLATES = [
     "title": "📺 Free Daily Power (+500 GH/s)",
     "category": "WATCH ADS",
     "tagColor": "text-sky-400 bg-sky-500/10 border-sky-500/30",
-    "message": "📺 <b>Claim Free Mining Power Daily</b> 🎁\n\n⚡ Watch short ads for <b>+25 GH/s</b> each\n🔥 Up to <b>+500 GH/s</b> free every day\n\nTap below to boost your speed for free 👇",
+    "message": "🚀 <b>Claim Free Mining Power Daily</b> 🎁\n\n⚡ Watch short ads for <b>+25 GH/s</b> each\n🔥 Up to <b>+500 GH/s</b> free every day\n\nTap below to boost your speed for free 👇",
     "button1Text": "📺 Watch & Earn Free Power ⚡",
     "button1Url": "https://tesla-mini-app.vercel.app",
     "button2Text": "💎 Payouts Channel",
@@ -193,7 +193,7 @@ export const PREBUILT_TEMPLATES = [
     "title": "🔔 Miner Stopped — Claim & Restart",
     "category": "RETENTION",
     "tagColor": "text-yellow-400 bg-yellow-500/10 border-yellow-500/30",
-    "message": "🔔 <b>Your 6h Mining Cycle Finished!</b> ⚡\n\n💰 Your mined tokens are ready to claim.\n🚀 Tap <b>CLAIM &amp; START</b> to keep earning at 100% speed 👇",
+    "message": "🚀 <b>Your 6h Mining Cycle Finished!</b> ⚡\n\n💰 Your mined tokens are ready to claim.\n🚀 Tap <b>CLAIM &amp; START</b> to keep earning at 100% speed 👇",
     "button1Text": "⚡ Claim & Restart Miner (6h) ➔",
     "button1Url": "https://tesla-mini-app.vercel.app",
     "button2Text": "💎 Upgrade Power",
@@ -206,7 +206,7 @@ export const PREBUILT_TEMPLATES = [
     "title": "🎁 Invite Friends ➔ 15% Cash + Crates",
     "category": "VIRAL",
     "tagColor": "text-pink-400 bg-pink-500/10 border-pink-500/30",
-    "message": "🎁 <b>Invite Friends, Earn 15% Cash</b> 🚀\n\n🎁 <b>1 Invite</b> = 1 Mystery Crate (Up to 5,000⚡)\n💰 <b>15% Commission</b> on every friend's deposit\n\nShare your link and earn together 👇",
+    "message": "🚀 <b>Invite Friends, Earn 15% Cash</b> 🚀\n\n🎁 <b>1 Invite</b> = 1 Mystery Crate (Up to 5,000⚡)\n💰 <b>15% Commission</b> on every friend's deposit\n\nShare your link and earn together 👇",
     "button1Text": "👥 Open App & Invite Friends 🚀",
     "button1Url": "https://tesla-mini-app.vercel.app",
     "button2Text": "💎 Live Proofs",
@@ -219,7 +219,7 @@ export const PREBUILT_TEMPLATES = [
     "title": "🔥 Flash Promo: 2X Mining Power",
     "category": "DEPOSIT",
     "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
-    "message": "🔥 <b>Limited-Time 2X Power Surge!</b> ⚡\n\nEvery deposit gets <b>DOUBLE hashrate</b> right now:\n\n⚡ <b>$5</b> ➔ 100,000 GH/s\n⚡ <b>$10</b> ➔ 200,000 GH/s\n⚡ <b>$25</b> ➔ 500,000 GH/s\n\nBoost before the timer ends 👇",
+    "message": "🚀 <b>Limited-Time 2X Power Surge!</b> ⚡\n\nEvery deposit gets <b>DOUBLE hashrate</b> right now:\n\n⚡ <b>$5</b> ➔ 100,000 GH/s\n⚡ <b>$10</b> ➔ 200,000 GH/s\n⚡ <b>$25</b> ➔ 500,000 GH/s\n\nBoost before the timer ends 👇",
     "button1Text": "🔥 Claim 2X Power Surge ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
     "button2Text": "💎 Live Proofs Channel",
@@ -232,7 +232,7 @@ export const PREBUILT_TEMPLATES = [
     "title": "💎 Reinvest Balance (+5% Bonus)",
     "category": "REINVEST",
     "tagColor": "text-teal-400 bg-teal-500/10 border-teal-500/30",
-    "message": "💎 <b>Compound Your Profits (+5% Bonus)</b> ⚡\n\nReinvest your balance to grow your daily income faster:\n\n🎁 <b>+5% Extra GH/s</b> on every reinvest\n⚡ <b>0% Fees</b> — instant power upgrade 👇",
+    "message": "🚀 <b>Compound Your Profits (+5% Bonus)</b> ⚡\n\nReinvest your balance to grow your daily income faster:\n\n🎁 <b>+5% Extra GH/s</b> on every reinvest\n⚡ <b>0% Fees</b> — instant power upgrade 👇",
     "button1Text": "💎 Reinvest Balance (+5% Bonus) ➔",
     "button1Url": "https://tesla-mini-app.vercel.app",
     "button2Text": "🏆 Proofs Channel",
@@ -245,7 +245,7 @@ export const PREBUILT_TEMPLATES = [
     "title": "👑 VIP Whale Rig: $25 ➔ $2.50+/Day",
     "category": "DEPOSIT",
     "tagColor": "text-purple-400 bg-purple-500/10 border-purple-500/30",
-    "message": "👑 <b>Optimus VIP Cluster ($25)</b> ⚡\n\n⚡ <b>Power:</b> +300,000 GH/s (+20% Bonus)\n💰 <b>Daily Yield:</b> $2.50+/day\n💎 <b>VIP Perks:</b> Priority instant payouts\n\nDeploy your VIP miner now 👇",
+    "message": "🚀 <b>Optimus VIP Cluster ($25)</b> ⚡\n\n⚡ <b>Power:</b> +300,000 GH/s (+20% Bonus)\n💰 <b>Daily Yield:</b> $2.50+/day\n💎 <b>VIP Perks:</b> Priority instant payouts\n\nDeploy your VIP miner now 👇",
     "button1Text": "👑 Deploy VIP Rig ($25) ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
     "button2Text": "💎 VIP Payouts",
@@ -259,7 +259,7 @@ export const PREBUILT_TEMPLATES = [
     "category": "REAL PHOTO",
     "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
     "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/real_elon_modelx.jpg",
-    "message": "⚡ <b>Tesla AI Mining Network</b> 🚀\n\nBacked by next-gen Tesla cloud compute — earn <b>10% daily</b> on your active rig.\n\n💰 Start from <b>$5 USDT</b> • Instant on-chain payouts 👇",
+    "message": "🚀 <b>Tesla AI Mining Network</b> 🚀\n\nBacked by next-gen Tesla cloud compute — earn <b>10% daily</b> on your active rig.\n\n💰 Start from <b>$5 USDT</b> • Instant on-chain payouts 👇",
     "button1Text": "⚡ Start Mining Now ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
     "button2Text": "💎 Live Payout Proofs",
@@ -273,7 +273,7 @@ export const PREBUILT_TEMPLATES = [
     "category": "REAL PHOTO",
     "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
     "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/real_tesla_gigafactory.jpg",
-    "message": "🤖 <b>Tesla Gigafactory Cloud Power</b> ⚡\n\nScale your daily crypto income with industrial-grade mining capacity.\n\n🔥 <b>$10</b> ➔ $1.00/day • <b>$25</b> ➔ $2.50/day\n💸 Cash out anytime from $0.10 USD 👇",
+    "message": "🚀 <b>Tesla Gigafactory Cloud Power</b> ⚡\n\nScale your daily crypto income with industrial-grade mining capacity.\n\n🔥 <b>$10</b> ➔ $1.00/day • <b>$25</b> ➔ $2.50/day\n💸 Cash out anytime from $0.10 USD 👇",
     "button1Text": "⚡ Upgrade Hashrate ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
     "button2Text": "💎 Proofs Channel",
@@ -287,7 +287,7 @@ export const PREBUILT_TEMPLATES = [
     "category": "IMAGE PROMO",
     "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
     "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/elon_tesla_vip.jpg",
-    "message": "⚡ <b>Tesla AI Mining — VIP Access</b> 👑\n\nJoin Elon's next-gen AI mining network and earn daily crypto passively.\n\n💰 <b>Start from $10 USDT</b>\n📈 <b>10% Daily Profit</b> • Instant Withdrawals 👇",
+    "message": "🚀 <b>Tesla AI Mining — VIP Access</b> 👑\n\nJoin Elon's next-gen AI mining network and earn daily crypto passively.\n\n💰 <b>Start from $10 USDT</b>\n📈 <b>10% Daily Profit</b> • Instant Withdrawals 👇",
     "button1Text": "👑 Activate VIP Access ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
     "button2Text": "💎 Live Payout Proofs",
@@ -301,7 +301,7 @@ export const PREBUILT_TEMPLATES = [
     "category": "IMAGE PROMO",
     "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
     "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/tesla_datacenter_ai.jpg",
-    "message": "🤖 <b>Tesla AI Supercluster is Live!</b> ⚡\n\nReal cloud GPU power mining 24/7 for you.\n\n🔥 <b>$5</b> ➔ $0.50/day • <b>$25</b> ➔ $2.50/day\n💸 Cash out anytime from $0.10 USD 👇",
+    "message": "🚀 <b>Tesla AI Supercluster is Live!</b> ⚡\n\nReal cloud GPU power mining 24/7 for you.\n\n🔥 <b>$5</b> ➔ $0.50/day • <b>$25</b> ➔ $2.50/day\n💸 Cash out anytime from $0.10 USD 👇",
     "button1Text": "⚡ Rent Cloud Power ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
     "button2Text": "💎 Proofs Channel",
@@ -315,7 +315,7 @@ export const PREBUILT_TEMPLATES = [
     "category": "IMAGE PROMO",
     "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
     "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg",
-    "message": "💸 <b>CyberVault Payouts Open 24/7</b> 💎\n\nInstant USDT, TON, BNB & TRX withdrawals straight to your wallet.\n\n✅ <b>Min Cashout:</b> $0.10 USD\n🚀 <b>Speed:</b> Direct On-Chain 👇",
+    "message": "🚀 <b>CyberVault Payouts Open 24/7</b> 💎\n\nInstant USDT, TON, BNB & TRX withdrawals straight to your wallet.\n\n✅ <b>Min Cashout:</b> $0.10 USD\n🚀 <b>Speed:</b> Direct On-Chain 👇",
     "button1Text": "💸 Withdraw Now ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=payout",
     "button2Text": "💎 Live Proofs",
@@ -329,7 +329,7 @@ export const PREBUILT_TEMPLATES = [
     "category": "IMAGE PROMO",
     "tagColor": "text-sky-400 bg-sky-500/10 border-sky-500/30",
     "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/optimus_mining_rig.jpg",
-    "message": "🤖 <b>Let Optimus Mine For You 24/7</b> ⚡\n\nSet up your rig once and collect automated crypto rewards every hour.\n\n⚡ <b>+100,000 GH/s</b> for just $10 USDT\n💰 <b>Earns $1.00/day</b> automatically 👇",
+    "message": "🚀 <b>Let Optimus Mine For You 24/7</b> ⚡\n\nSet up your rig once and collect automated crypto rewards every hour.\n\n⚡ <b>+100,000 GH/s</b> for just $10 USDT\n💰 <b>Earns $1.00/day</b> automatically 👇",
     "button1Text": "🤖 Start Optimus Miner ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
     "button2Text": "⚡ Open App",
@@ -342,7 +342,7 @@ export const PREBUILT_TEMPLATES = [
     "title": "🔔 Payouts Dropping Live Right Now",
     "category": "PAYOUTS",
     "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
-    "message": "🔔 <b>Payouts Are Dropping Live!</b> 💸\n\nMiners are cashing out on-chain right now.\n💎 See verified receipts: @TeslaMiningPayouts\n\nCheck your balance &amp; cash out from $0.10 👇",
+    "message": "🚀 <b>Payouts Are Dropping Live!</b> 💸\n\nMiners are cashing out on-chain right now.\n💎 See verified receipts: @TeslaMiningPayouts\n\nCheck your balance &amp; cash out from $0.10 👇",
     "button1Text": "💸 Withdraw My Balance ➔",
     "button1Url": "https://tesla-mini-app.vercel.app?mode=payout",
     "button2Text": "💎 See Live Proofs",
@@ -1372,14 +1372,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
           <button
             onClick={loadAllData}
             disabled={isLoading}
-            className="p-2 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700"
+            className="p-2 rounded-lg bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 cursor-pointer"
             title="Refresh Data"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-amber-400' : ''}`} />
           </button>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="px-3 py-1.5 rounded-lg bg-amber-400 text-black font-black text-xs flex items-center gap-1.5 shadow-sm"
+            className="px-3 py-1.5 rounded-lg bg-amber-400 text-black font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer"
           >
             {mobileMenuOpen ? (
               <>
@@ -1396,6 +1396,43 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         </div>
       </div>
 
+      {/* MOBILE HORIZONTAL PILL TAB BAR (INSTANT TAP TO ANY TAB ON MOBILE) */}
+      <div className="lg:hidden bg-[#0A0C12] border-b border-zinc-800/80 px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar sticky top-14 z-30 shadow-md">
+        {[
+          { id: 'overview', label: 'Overview', icon: '📊' },
+          { id: 'users', label: 'Users', icon: '👥', badge: totalUsersCount },
+          { id: 'deposits', label: 'Deposits', icon: '💎', badge: deposits.length },
+          { id: 'withdrawals', label: 'Withdrawals', icon: '💸', badge: pendingPayoutsCount, badgeColor: pendingPayoutsCount > 0 ? 'bg-red-500 text-white animate-pulse' : undefined },
+          { id: 'broadcast', label: 'Broadcast', icon: '📢', badge: 'HUB' },
+          { id: 'tasks', label: 'Tasks', icon: '🎯' },
+          { id: 'campaigns', label: 'Links', icon: '🔗' },
+          { id: 'settings', label: 'Settings', icon: '🔒' },
+        ].map((t) => (
+          <button
+            key={t.id}
+            onClick={() => {
+              setCurrentTab(t.id as any);
+              setMobileMenuOpen(false);
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all shrink-0 cursor-pointer active:scale-95 ${
+              currentTab === t.id
+                ? 'bg-amber-400 text-black shadow-md shadow-amber-400/20 font-black'
+                : 'bg-[#12151E] text-zinc-400 border border-zinc-800 hover:text-white'
+            }`}
+          >
+            <span>{t.icon}</span>
+            <span>{t.label}</span>
+            {t.badge !== undefined && t.badge !== 0 && (
+              <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-black ${
+                currentTab === t.id ? 'bg-black/20 text-black' : (t.badgeColor || 'bg-amber-500/20 text-amber-300 border border-amber-500/30')
+              }`}>
+                {typeof t.badge === 'number' && t.badge > 999 ? `${(t.badge/1000).toFixed(1)}k` : t.badge}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
       {/* MOBILE BACKDROP OVERLAY */}
       {mobileMenuOpen && (
         <div
@@ -1410,7 +1447,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       <aside
         className={`
           fixed lg:sticky top-0 left-0 h-screen z-50 lg:z-30
-          w-64 xl:w-72 bg-[#0C0E15] border-r border-zinc-800/90
+          w-[82vw] max-w-xs sm:w-64 xl:w-72 bg-[#0C0E15] border-r border-zinc-800/90
           flex flex-col justify-between shrink-0 select-none
           transition-transform duration-200 ease-in-out
           ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
@@ -1715,7 +1752,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       {/* =========================================================================
           RIGHT MAIN WORKSPACE (LAPTOP/DESKTOP OPTIMIZED LAYOUT)
          ========================================================================= */}
-      <main className="flex-1 min-w-0 bg-[#07090E] flex flex-col h-screen overflow-y-auto">
+      <main className="flex-1 min-w-0 bg-[#07090E] flex flex-col min-h-[calc(100vh-3.5rem)] lg:h-screen lg:overflow-y-auto pb-16 lg:pb-8">
         {/* TOP STATUS BREADCRUMB BAR (DESKTOP) */}
         <header className="hidden lg:flex h-16 bg-[#0C0E14]/90 backdrop-blur-md border-b border-zinc-800/80 px-6 xl:px-8 items-center justify-between sticky top-0 z-20 shrink-0">
           <div className="flex items-center gap-3">
@@ -1761,9 +1798,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         </header>
 
         {/* WORKSPACE CONTENT AREA */}
-        <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1600px] w-full mx-auto">
+        <div className="p-3 sm:p-5 lg:p-8 space-y-5 sm:space-y-6 max-w-[1600px] w-full mx-auto">
           {/* TOP 5 KPI STAT CARDS (REAL LIVE DATABASE DATA) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-4">
             {/* Card 1: Total Real Users */}
             <div className="bg-[#12141A] rounded-xl border border-zinc-800/80 p-4 border-b-2 border-b-amber-500 shadow-sm">
               <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
@@ -2407,7 +2444,46 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
             {/* Deposits Table (REAL DATA ONLY, ZERO DUMMY ROWS) */}
             <div className="bg-[#12141A] border border-zinc-800/80 rounded-xl overflow-hidden shadow-lg">
-              <div className="overflow-x-auto">
+              {/* Mobile Cards View (md:hidden) */}
+              <div className="md:hidden divide-y divide-zinc-800/70">
+                {deposits.length === 0 ? (
+                  <div className="py-8 text-center text-zinc-500 text-xs px-4">
+                    No blockchain deposits recorded yet.
+                  </div>
+                ) : (
+                  deposits.map((d: any) => (
+                    <div key={d.id} className="p-3.5 space-y-2 bg-[#0E1118]">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="font-bold text-white text-sm">
+                            {d.username ? `@${d.username}` : (d.fullName || `TG: ${d.telegramId}`)}
+                          </span>
+                          <div className="text-[10px] text-zinc-400 font-mono">ID: {d.telegramId}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-black text-emerald-400 text-sm">
+                            +${(d.amountUsd || 0).toFixed(2)} USD
+                          </div>
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[9px] font-extrabold uppercase">
+                            {d.network}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between text-xs pt-1 border-t border-zinc-800/50">
+                        <span className="text-cyan-400 font-bold">
+                          +{((d.powerGained || d.amountUsd * 10000)).toLocaleString()} GH/s
+                        </span>
+                        <span className="text-emerald-400 text-[10px] font-black uppercase">
+                          ● {d.status || 'CONFIRMED'}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop Table (hidden md:block) */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#161822] text-zinc-400 uppercase text-[10px] font-extrabold tracking-wider border-b border-zinc-800/80">
                     <tr>
@@ -2564,9 +2640,88 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
               </div>
             </div>
 
-            {/* Withdrawals Table */}
+            {/* Withdrawals Table & Mobile Card View */}
             <div className="bg-[#0B0E14] border border-zinc-800/80 rounded-2xl overflow-hidden shadow-2xl">
-              <div className="overflow-x-auto">
+              {/* Mobile Card List View for Phones (md:hidden) */}
+              <div className="md:hidden divide-y divide-zinc-800/70">
+                {payouts.length === 0 ? (
+                  <div className="py-8 text-center text-zinc-500 text-xs px-4">
+                    No withdrawal requests found.
+                  </div>
+                ) : (
+                  payouts.map((p: any) => {
+                    const displayAmount = Number(p.amountUsd || 0.1).toFixed(2);
+                    const assetSymbol = p.network === 'USDT_BSC' || p.network === 'BSC'
+                      ? 'USDT (BSC)'
+                      : p.network === 'USDT_TRON' || p.network === 'TRON'
+                      ? 'USDT (TRC20)'
+                      : p.network === 'TON' || p.network === 'GRAM'
+                      ? 'GRAM'
+                      : (p.network || 'USDT');
+                    const isPending = p.status === 'PENDING' || p.status === 'PROCESSING';
+
+                    return (
+                      <div key={p.id} className="p-3.5 space-y-2.5 bg-[#0C0F17]">
+                        <div className="flex items-center justify-between">
+                          <div
+                            onClick={() => handleInspectPayoutUser(p)}
+                            className="cursor-pointer"
+                          >
+                            <span className="font-bold text-white text-sm">
+                              {p.username ? `@${p.username}` : (p.fullName || `TG: ${p.telegramId}`)}
+                            </span>
+                            <div className="text-[10px] text-zinc-400 font-mono">ID: {p.telegramId}</div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-base font-black font-mono text-emerald-400">
+                              ${displayAmount}
+                            </div>
+                            <span className="text-[10px] font-mono text-zinc-400">{assetSymbol}</span>
+                          </div>
+                        </div>
+
+                        <div className="text-[11px] font-mono text-zinc-300 bg-black/40 p-2 rounded-lg break-all border border-zinc-800">
+                          {p.address || 'No destination address provided'}
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1">
+                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                            p.status === 'COMPLETED' || p.status === 'APPROVED' || p.status === 'PAID'
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                              : p.status === 'REJECTED'
+                              ? 'bg-red-500/20 text-red-300 border border-red-500/40'
+                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse'
+                          }`}>
+                            {p.status === 'PENDING' ? 'PROCESSING' : p.status}
+                          </span>
+
+                          {isPending && (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPayoutModalState({ payout: p, action: 'APPROVE' })}
+                                className="px-3.5 py-1.5 rounded-lg bg-[#00D26A] hover:bg-[#00BF60] text-black font-black text-xs uppercase shadow-sm cursor-pointer active:scale-95 transition-all"
+                              >
+                                MARK PAID
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPayoutModalState({ payout: p, action: 'REJECT' })}
+                                className="px-3 py-1.5 rounded-lg bg-[#301014] hover:bg-[#45151B] text-[#F87171] border border-[#EF4444]/40 font-black text-xs uppercase cursor-pointer active:scale-95 transition-all"
+                              >
+                                REJECT
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Desktop Table View (hidden md:block) */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#10141D] text-zinc-400 uppercase text-[11px] font-black tracking-wider border-b border-zinc-800/80">
                     <tr>
@@ -2803,7 +2958,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
             {/* =========================================================================
                 BROADCAST TRANSMISSION METRICS & DELIVERY STATUS
                ========================================================================= */}
-            <div className="bg-[#12141A] border border-zinc-800/80 rounded-xl p-5 space-y-4 shadow-xl">
+            <div className="bg-[#12141A] border border-zinc-800/80 rounded-xl p-3.5 sm:p-5 space-y-4 shadow-xl">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 pb-3">
                 <div className="flex items-center gap-2">
                   <Activity className="w-4 h-4 text-amber-400" />
@@ -2942,7 +3097,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Message Composer */}
-              <div className="lg:col-span-7 bg-[#12141A] border border-zinc-800/80 rounded-xl p-5 space-y-4">
+              <div className="lg:col-span-7 bg-[#12141A] border border-zinc-800/80 rounded-xl p-3.5 sm:p-5 space-y-4">
                 <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
                   <span>📝</span>
                   <h4 className="font-bold text-white text-sm">Message Composer</h4>

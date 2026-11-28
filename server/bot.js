@@ -975,7 +975,13 @@ export async function broadcastTelegramMessage(payload) {
   let deactivatedCount = 0;
   const errors = [];
 
-  const formattedMessage = formatTelegramHtml(messageText);
+  let cleanMessageText = messageText.trim();
+  // Ensure every broadcast message starts with the high-speed 60fps animated Rocket 🚀
+  if (!cleanMessageText.startsWith('🚀') && !cleanMessageText.startsWith('<tg-emoji emoji-id="5445284980978621387">')) {
+    cleanMessageText = `🚀 ${cleanMessageText}`;
+  }
+
+  const formattedMessage = formatTelegramHtml(cleanMessageText);
 
   const isTest = targetAudience === 'TEST_SINGLE';
   let signal = null;

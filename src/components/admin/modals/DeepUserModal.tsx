@@ -51,7 +51,7 @@ export const DeepUserModal: React.FC<DeepUserModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl bg-[#0F1117] border border-[#1E2330] rounded p-6 font-mono text-xs shadow-2xl space-y-4">
+      <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-[#0F1117] border border-[#1E2330] rounded-xl p-4 sm:p-6 font-mono text-xs shadow-2xl space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#1E2330] pb-3">
           <div className="flex items-center gap-3">

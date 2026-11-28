@@ -3174,15 +3174,18 @@ export async function mirrorLatestPayoutProof(force = false) {
       }
 
       const message =
-`<b>✅ Tesla Withdrawal Complete</b>
+`🚀 <b>Tesla Withdrawal Complete!</b> ✅
 
-🔹 Amount: ${post.amount}
-🔹 In USD: ${post.usdVal}
-🌐 TxId: ${post.txIdFormatted}`;
+💸 <b>Amount:</b> ${post.amount}
+💎 <b>In USD:</b> ${post.usdVal}
+🔐 <b>TxId:</b> ${post.txIdFormatted}
+
+⚡ <i>Automated on-chain instant payout confirmed.</i>`;
 
       const buttons = [
         [
-          { text: '⚡ Start Bot ➔', url: 'https://t.me/teslaFarmbot?start=6446145632' }
+          { text: 'Start Tesla Mining ➔', url: 'https://t.me/teslaFarmbot?start=6446145632' },
+          { text: 'Live Proofs Channel', url: 'https://t.me/TeslaMiningPayouts' }
         ]
       ];
 
@@ -3311,15 +3314,18 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
   }
 
   const testMsg =
-`<b>✅ Tesla Withdrawal Complete</b>
+`🚀 <b>Tesla Withdrawal Complete!</b> ✅
 
-🔹 Amount: ${liveAmount}
-🔹 In USD: ${liveUsd}
-🌐 TxId: ${liveTxFormatted}`;
+💸 <b>Amount:</b> ${liveAmount}
+💎 <b>In USD:</b> ${liveUsd}
+🔐 <b>TxId:</b> ${liveTxFormatted}
+
+⚡ <i>Automated on-chain instant payout confirmed.</i>`;
 
   const buttons = [
     [
-      { text: '⚡ Start Bot ➔', url: 'https://t.me/teslaFarmbot?start=6446145632' }
+      { text: 'Start Tesla Mining ➔', url: 'https://t.me/teslaFarmbot?start=6446145632' },
+      { text: 'Live Proofs Channel', url: 'https://t.me/TeslaMiningPayouts' }
     ]
   ];
 
