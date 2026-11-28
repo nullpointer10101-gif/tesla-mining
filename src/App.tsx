@@ -40,28 +40,17 @@ export const App: React.FC = () => {
     },
   });
 
-  // Track consecutive backend failures — if ≥2 failures, treat as backend-down maintenance
-  const failCountRef = useRef(0);
-  const [backendDown, setBackendDown] = useState(false);
-
+  // Track system status silently — NEVER block users from app/deposits on brief cold boots
   const checkSystemStatus = useCallback(async () => {
     try {
       const data = await api.getSystemStatus();
       if (data) {
         setSystemStatus(data);
-        failCountRef.current = 0;
-        // Backend came back up — clear down state
-        setBackendDown(false);
       }
     } catch (e) {
-      failCountRef.current += 1;
-      if (failCountRef.current === 1) {
-        // Retry once quickly (2.5s) so a down/limit-exceeded backend shows maintenance right away
-        setTimeout(() => checkSystemStatus(), 2500);
-      } else if (failCountRef.current >= 2) {
-        setBackendDown(true);
-      }
-      console.warn('System status check error:', e);
+      console.warn('System status check (silently retrying in background):', e);
+      // Auto-retry in background after 5s without blocking user
+      setTimeout(() => checkSystemStatus(), 5000);
     }
   }, []);
 
@@ -83,8 +72,11 @@ export const App: React.FC = () => {
   }, []);
 
   const handleTabChange = (tab: TabType) => {
-    playFeedback('tab');
+    // Always change tab first to ensure 100% responsiveness on mobile
     setTab(tab);
+    try {
+      playFeedback('tab');
+    } catch (_) {}
   };
 
   // Clean production state with persistent local cache to prevent 0 balance / 100 power flash on boot
@@ -260,12 +252,10 @@ export const App: React.FC = () => {
     window.location.hash === '#admin'
   );
 
-  const showMaintenance = !isAdminDirectRoute && !isAdminOpen && (
-    backendDown || systemStatus.maintenance?.active
-  );
+  // Shows ONLY when admin has explicitly turned ON maintenance mode in Admin Panel
+  const showMaintenance = !isAdminDirectRoute && !isAdminOpen && Boolean(systemStatus.maintenance?.active);
 
   if (showMaintenance) {
-    const isDown = backendDown && !systemStatus.maintenance?.active;
     return (
       <div className="min-h-[100dvh] w-full bg-[#060207] flex items-center justify-center p-0 sm:p-2 md:p-4 relative overflow-hidden">
         {/* Background glow */}
@@ -281,7 +271,7 @@ export const App: React.FC = () => {
           {/* Badge */}
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 font-mono text-[11px] font-bold uppercase tracking-widest">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-            {isDown ? 'Server Unreachable' : 'Scheduled Maintenance'}
+            Scheduled Maintenance
           </span>
 
           {/* Headline */}
@@ -291,9 +281,7 @@ export const App: React.FC = () => {
             </h1>
             <p className="text-sm text-slate-400 leading-relaxed">
               {systemStatus.maintenance?.message ||
-                (isDown
-                  ? 'Our servers are temporarily unreachable. This may be a brief restart. Please check back in a few minutes.'
-                  : 'Tesla Mining is currently undergoing maintenance. All balances and hashrates are safely preserved.')}
+                'Tesla Mining is currently undergoing scheduled maintenance. All balances and hashrates are safely preserved.'}
             </p>
           </div>
 

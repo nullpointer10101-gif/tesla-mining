@@ -14,6 +14,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   onChangeTab,
 }) => {
   const { t } = useLanguage();
+  const lastTouchRef = React.useRef(0);
+
+  const handleTabTrigger = (tabId: TabType) => {
+    onChangeTab(tabId);
+  };
 
   const tabs = [
     {
@@ -75,18 +80,29 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             <button
               key={tab.id}
               type="button"
-              onClick={() => onChangeTab(tab.id)}
-              className={`relative flex-1 min-w-0 flex flex-col items-center justify-center py-1 xs:py-1.5 px-0.5 xs:px-1 min-h-[46px] xs:min-h-[50px] rounded-xl transition-colors duration-150 cursor-pointer active:scale-95 ${
+              onClick={() => {
+                if (Date.now() - lastTouchRef.current < 400) return;
+                handleTabTrigger(tab.id);
+              }}
+              onTouchEnd={() => {
+                lastTouchRef.current = Date.now();
+                handleTabTrigger(tab.id);
+              }}
+              className={`relative flex-1 min-w-0 flex flex-col items-center justify-center py-1.5 xs:py-2 px-0.5 xs:px-1 min-h-[50px] xs:min-h-[54px] rounded-xl transition-all duration-150 cursor-pointer active:scale-95 ${
                 isActive
                   ? 'bg-[#250815] border border-red-500/40 shadow-[0_0_12px_rgba(239,68,68,0.25)]'
                   : 'border border-transparent hover:bg-white/[0.03]'
               }`}
-              style={{ WebkitTapHighlightColor: 'transparent' }}
+              style={{
+                WebkitTapHighlightColor: 'transparent',
+                touchAction: 'manipulation',
+                userSelect: 'none',
+              }}
             >
-              <div className="relative z-10 flex flex-col items-center gap-0.5 max-w-full">
+              <div className="relative z-10 flex flex-col items-center gap-0.5 max-w-full pointer-events-none">
                 {tab.icon(isActive)}
                 <span
-                  className={`text-[9px] xs:text-[10px] truncate max-w-full font-cyber tracking-normal xs:tracking-wider uppercase transition-colors ${
+                  className={`text-[9px] xs:text-[10px] truncate max-w-full font-cyber tracking-normal xs:tracking-wider uppercase transition-colors pointer-events-none ${
                     isActive
                       ? 'text-white font-extrabold'
                       : 'text-slate-400 font-bold'
