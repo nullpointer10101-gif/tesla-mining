@@ -668,12 +668,17 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           }}
         >
           {/* Subtle Tesla Mining Hall Backdrop */}
-          <img
-            src="/assets/tesla_broadcast_banner.jpg"
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover opacity-15 pointer-events-none"
-          />
+          <picture className="absolute inset-0 w-full h-full pointer-events-none">
+            <source srcSet="/assets/tesla_broadcast_banner.webp" type="image/webp" />
+            <img
+              src="/assets/tesla_broadcast_banner.jpg"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover opacity-15"
+            />
+          </picture>
 
           {/* Continuous GPU-composited light sheen sweep */}
           <div
@@ -701,14 +706,19 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           {/* Main Headline with Real Elon Musk Portrait */}
           <div className="relative z-10 flex items-center gap-3">
             <div
-              className="w-14 h-14 xs:w-16 xs:h-16 rounded-2xl p-[2px] bg-gradient-to-br from-amber-300 via-emerald-400 to-cyan-400 shadow-lg shrink-0 relative"
+              className="w-14 h-14 xs:w-16 xs:h-16 rounded-2xl p-[2px] bg-gradient-to-br from-amber-300 via-emerald-400 to-cyan-400 shadow-lg shrink-0 relative overflow-visible"
               style={{ animation: 'vipFloat 2.8s ease-in-out infinite' }}
             >
-              <img
-                src="/assets/elon_vip.jpg"
-                alt="Elon Musk VIP Grant"
-                className="w-full h-full object-cover rounded-[14px]"
-              />
+              <picture className="w-full h-full block">
+                <source srcSet="/assets/elon_vip.webp" type="image/webp" />
+                <img
+                  src="/assets/elon_vip.jpg"
+                  alt="Elon Musk VIP Grant"
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-full object-cover rounded-[14px]"
+                />
+              </picture>
               <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md bg-emerald-500 text-slate-950 text-[7px] font-black uppercase tracking-tight shadow">
                 VIP
               </span>
