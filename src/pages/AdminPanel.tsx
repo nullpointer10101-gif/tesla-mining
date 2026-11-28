@@ -3123,21 +3123,71 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[10px] font-bold text-zinc-400 uppercase">
-                      MESSAGE CONTENT (PRE-APPROVED OFFICIAL TEMPLATE)
+                      MESSAGE CONTENT (CUSTOMIZABLE BROADCAST)
                     </label>
                     <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono">
-                      🔒 TEMPLATE LOCKED
+                      ✨ FULLY EDITABLE
                     </span>
                   </div>
+
+                  {/* Fast Emoji Insertion Bar */}
+                  <div className="flex items-center gap-1.5 flex-wrap mb-2 p-1.5 bg-[#14161C] border border-zinc-800 rounded-lg">
+                    <span className="text-[10px] text-zinc-500 uppercase font-bold mr-1">Insert Emoji:</span>
+                    {['🚀', '⚡', '🔥', '💎', '💰', '💸', '🎁', '👑', '✅', '📢', '🤖', '🛡️'].map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => setHypeContent((prev) => prev + emoji)}
+                        className="w-7 h-7 rounded hover:bg-zinc-800 active:scale-95 flex items-center justify-center text-sm cursor-pointer transition-transform"
+                        title={`Insert ${emoji}`}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+
                   <textarea
                     rows={8}
-                    readOnly
                     value={hypeContent}
-                    className="w-full bg-[#14161C] border border-zinc-800 rounded-lg p-3 text-zinc-300 text-xs font-mono leading-relaxed focus:outline-none cursor-not-allowed select-text opacity-90"
+                    onChange={(e) => setHypeContent(e.target.value)}
+                    placeholder="Enter broadcast message text with emojis..."
+                    className="w-full bg-[#14161C] border border-zinc-800 focus:border-amber-400 rounded-lg p-3 text-zinc-100 text-xs font-mono leading-relaxed focus:outline-none select-text"
                   />
-                  <p className="text-[10px] text-zinc-500 mt-1">
-                    🛡️ Security Policy: Custom free-text broadcasts are permanently disabled to prevent unauthorized phishing or spam. Select an authorized template above.
-                  </p>
+
+                  {/* Telegram Chat List Preview Snippet */}
+                  <div className="mt-3 bg-[#0d1017] border border-zinc-800/90 rounded-lg p-2.5">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[10px] font-bold text-zinc-400 uppercase flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        Telegram Chat List Preview (~30 chars)
+                      </span>
+                      <span className="text-[9px] text-zinc-500 font-mono">Real Mobile Chat Snippet</span>
+                    </div>
+                    <div className="bg-[#18222d] border border-[#232e3c] rounded-xl p-2.5 flex items-center gap-2.5 shadow-md">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-red-600 to-amber-500 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow">
+                        ⚡
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-white text-xs truncate">Tesla Mining ⚡</span>
+                          <span className="text-[10px] text-zinc-400 font-mono ml-2 shrink-0">12:00 PM</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-zinc-300 truncate mt-0.5">
+                          {hypePhotoUrl && (
+                            <span className="w-4 h-4 rounded bg-zinc-700/80 overflow-hidden shrink-0 inline-flex items-center justify-center text-[10px]">
+                              📸
+                            </span>
+                          )}
+                          <span className="truncate font-sans font-semibold text-amber-200">
+                            {hypeContent.split('\n')[0].replace(/<[^>]+>/g, '').slice(0, 42) || '🚀⚡💎 Preview message...'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-[9px] text-zinc-500 mt-1.5">
+                      💡 Tip: Keep 2–3 eye-catching emojis (e.g. <code>🚀🔥💰</code>) at the start of Line 1 so users see them instantly before opening.
+                    </p>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

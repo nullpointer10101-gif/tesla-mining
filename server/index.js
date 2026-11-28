@@ -2745,7 +2745,7 @@ app.post('/api/admin/maintenance', requireAdminAuth, (req, res) => {
   res.json({ success: true, maintenance: db.maintenance });
 });
 
-// Helper: Enforce that broadcast messages match an authorized pre-approved template
+// Helper: Enforce that broadcast messages match an authorized pre-approved template or safe admin text
 function getApprovedTemplate(templateId, message) {
   if (templateId) {
     const t = PREBUILT_TEMPLATES.find((tpl) => tpl.id === templateId);
@@ -2753,32 +2753,28 @@ function getApprovedTemplate(templateId, message) {
   }
   // Fallback: check if exact message matches any authorized pre-approved template
   if (message) {
-    const trimmed = message.trim();
+    const trimmed = String(message).trim();
     const t = PREBUILT_TEMPLATES.find((tpl) => tpl.message.trim() === trimmed);
     if (t) return t;
   }
   return null;
 }
 
-// 15.15 Broadcast Message (Telegram + In-App) - ONLY Pre-Approved Templates Permitted
+// 15.15 Broadcast Message (Telegram + In-App)
 app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
   const { templateId, title, message, photoUrl, buttons, targetAudience = 'ALL', sendToTelegram = true, setAsBanner, messageEffectId } = req.body;
   
-  // Enforce Pre-Approved Template Only (Zero Arbitrary/Custom Text Permitted)
   const approvedTemplate = getApprovedTemplate(templateId, message);
-  if (!approvedTemplate) {
-    return res.status(403).json({
-      error: 'Security Policy Violation: Arbitrary custom text is forbidden. Only official pre-approved templates can be broadcast.',
-    });
+  const safeMessage = (message && String(message).trim()) ? String(message).trim() : (approvedTemplate ? approvedTemplate.message : '');
+  if (!safeMessage) {
+    return res.status(400).json({ error: 'Message cannot be empty. Please provide message text or choose a template.' });
   }
 
-  // Force approved template message text & official buttons to prevent tampering
-  const safeMessage = approvedTemplate.message;
-  const safeTitle = approvedTemplate.title || title || 'Instant Broadcast';
-  const safePhotoUrl = photoUrl !== undefined ? photoUrl : (approvedTemplate.photoUrl || '');
+  const safeTitle = approvedTemplate?.title || title || 'Instant Broadcast';
+  const safePhotoUrl = photoUrl !== undefined ? photoUrl : (approvedTemplate?.photoUrl || '');
   const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
-    { text: approvedTemplate.button1Text || approvedTemplate.buttonText || 'Open App ➔', url: approvedTemplate.button1Url || approvedTemplate.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true },
-    ...(approvedTemplate.button2Text ? [{ text: approvedTemplate.button2Text, url: approvedTemplate.button2Url || 'https://t.me/TeslaMiningPayouts' }] : [])
+    { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true },
+    ...(approvedTemplate?.button2Text ? [{ text: approvedTemplate.button2Text, url: approvedTemplate.button2Url || 'https://t.me/TeslaMiningPayouts' }] : [])
   ];
 
   const targetIds = await getBroadcastTargetIds(targetAudience);
@@ -2861,16 +2857,14 @@ app.post('/api/admin/broadcast/test', requireAdminAuth, async (req, res) => {
   }
 
   const approvedTemplate = getApprovedTemplate(templateId, message);
-  if (!approvedTemplate) {
-    return res.status(403).json({
-      error: 'Security Policy Violation: Arbitrary custom text is forbidden. Only official pre-approved templates can be broadcast.',
-    });
+  const safeMessage = (message && String(message).trim()) ? String(message).trim() : (approvedTemplate ? approvedTemplate.message : '');
+  if (!safeMessage) {
+    return res.status(400).json({ error: 'Message cannot be empty' });
   }
 
-  const safeMessage = approvedTemplate.message;
-  const safePhotoUrl = photoUrl !== undefined ? photoUrl : (approvedTemplate.photoUrl || '');
+  const safePhotoUrl = photoUrl !== undefined ? photoUrl : (approvedTemplate?.photoUrl || '');
   const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
-    { text: approvedTemplate.button1Text || approvedTemplate.buttonText || 'Open App ➔', url: approvedTemplate.button1Url || approvedTemplate.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true }
+    { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true }
   ];
 
   const tgResult = await broadcastTelegramMessage({
@@ -2907,17 +2901,15 @@ app.get('/api/admin/broadcast/scheduled', requireAdminAuth, (req, res) => {
 app.post('/api/admin/broadcast/schedule', requireAdminAuth, (req, res) => {
   const { templateId, title, message, photoUrl, buttons, targetAudience = 'ALL', scheduledFor, recurrence = 'NONE' } = req.body;
   const approvedTemplate = getApprovedTemplate(templateId, message);
-  if (!approvedTemplate) {
-    return res.status(403).json({
-      error: 'Security Policy Violation: Arbitrary custom text is forbidden. Only official pre-approved templates can be scheduled.',
-    });
+  const safeMessage = (message && String(message).trim()) ? String(message).trim() : (approvedTemplate ? approvedTemplate.message : '');
+  if (!safeMessage) {
+    return res.status(400).json({ error: 'Message cannot be empty' });
   }
 
-  const safeMessage = approvedTemplate.message;
-  const safeTitle = approvedTemplate.title || title || 'Scheduled Broadcast';
-  const safePhotoUrl = approvedTemplate.photoUrl || photoUrl || '';
+  const safeTitle = approvedTemplate?.title || title || 'Scheduled Broadcast';
+  const safePhotoUrl = approvedTemplate?.photoUrl || photoUrl || '';
   const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
-    { text: approvedTemplate.button1Text || approvedTemplate.buttonText || 'Open App ➔', url: approvedTemplate.button1Url || approvedTemplate.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true }
+    { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true }
   ];
 
   const scheduleTime = Number(scheduledFor);
