@@ -3174,13 +3174,14 @@ export async function mirrorLatestPayoutProof(force = false) {
       }
 
       const message =
-`🚀 <b>Tesla Withdrawal Complete!</b> ✅
+`🚀 <b>Tesla Instant Withdrawal Complete!</b> ✅
 
-💸 <b>Amount:</b> ${post.amount}
-💎 <b>In USD:</b> ${post.usdVal}
+💸 <b>Amount Sent:</b> <code>${post.amount}</code>
+💎 <b>In USD:</b> <code>${post.usdVal}</code>
+🪙 <b>Network:</b> <code>BSC (BEP-20)</code>
 🔐 <b>TxId:</b> ${post.txIdFormatted}
 
-⚡ <i>Automated on-chain instant payout confirmed.</i>`;
+⛏️ <i>Real-time mining profits sent directly on-chain!</i>`;
 
       const buttons = [
         [
@@ -3314,13 +3315,14 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
   }
 
   const testMsg =
-`🚀 <b>Tesla Withdrawal Complete!</b> ✅
+`🚀 <b>Tesla Instant Withdrawal Complete!</b> ✅
 
-💸 <b>Amount:</b> ${liveAmount}
-💎 <b>In USD:</b> ${liveUsd}
+💸 <b>Amount Sent:</b> <code>${liveAmount}</code>
+💎 <b>In USD:</b> <code>${liveUsd}</code>
+🪙 <b>Network:</b> <code>BSC (BEP-20)</code>
 🔐 <b>TxId:</b> ${liveTxFormatted}
 
-⚡ <i>Automated on-chain instant payout confirmed.</i>`;
+⛏️ <i>Real-time mining profits sent directly on-chain!</i>`;
 
   const buttons = [
     [
