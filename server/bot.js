@@ -217,24 +217,41 @@ export function formatButtonWithCustomEmoji(button) {
   return res;
 }
 
-export async function sendChannelPost(targetChannel, text, buttons = []) {
+export async function sendChannelPost(targetChannel, text, buttons = [], mediaUrl = null) {
   try {
     const formattedText = formatTelegramHtml(text);
+    const reply_markup = (buttons && buttons.length > 0)
+      ? {
+          inline_keyboard: buttons.map(row =>
+            Array.isArray(row)
+              ? row.map(b => formatButtonWithCustomEmoji(b))
+              : [formatButtonWithCustomEmoji(row)]
+          ),
+        }
+      : undefined;
+
+    if (mediaUrl) {
+      const isAnimation = mediaUrl.endsWith('.mp4') || mediaUrl.endsWith('.gif');
+      const method = isAnimation ? 'sendAnimation' : 'sendPhoto';
+      const key = isAnimation ? 'animation' : 'photo';
+      const mediaPayload = {
+        chat_id: targetChannel,
+        [key]: mediaUrl,
+        caption: formattedText,
+        parse_mode: 'HTML',
+        reply_markup,
+      };
+      const mediaRes = await tgRequest(method, mediaPayload);
+      if (mediaRes && mediaRes.ok) return mediaRes;
+    }
+
     const payload = {
       chat_id: targetChannel,
       text: formattedText,
       parse_mode: 'HTML',
       disable_web_page_preview: true,
+      reply_markup,
     };
-    if (buttons && buttons.length > 0) {
-      payload.reply_markup = {
-        inline_keyboard: buttons.map(row =>
-          Array.isArray(row)
-            ? row.map(b => formatButtonWithCustomEmoji(b))
-            : [formatButtonWithCustomEmoji(row)]
-        ),
-      };
-    }
     return await tgRequest('sendMessage', payload);
   } catch (err) {
     console.error('[Telegram Bot] sendChannelPost error:', err.message);

@@ -3200,7 +3200,7 @@ export async function mirrorLatestPayoutProof(force = false) {
       // Mark in Supabase BEFORE sending to block other containers
       await markMirrorPostSent(post.formattedId);
 
-      const sendRes = await sendChannelPost(targetChannel, message, buttons);
+      const sendRes = await sendChannelPost(targetChannel, message, buttons, 'https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg');
       if (sendRes && sendRes.ok) {
         lastMirrored = post;
         if (!config.mirroredPostIds.includes(post.formattedId)) {
@@ -3329,7 +3329,7 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
     ]
   ];
 
-  const sendRes = await sendChannelPost(targetChannel, testMsg, buttons);
+  const sendRes = await sendChannelPost(targetChannel, testMsg, buttons, 'https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg');
   if (sendRes && sendRes.ok) {
     if (!db.settings) db.settings = {};
     if (!db.settings.autoMirror) db.settings.autoMirror = {};
