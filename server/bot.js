@@ -130,6 +130,93 @@ export function formatTelegramHtml(text) {
   return res;
 }
 
+export const BUTTON_EMOJI_MAP = {
+  '⚡️': '5431449001532594346',
+  '⚡': '5431449001532594346',
+  '🎁': '5199749070830197566',
+  '💸': '5472030678633684592',
+  '💰': '5375296873982604963',
+  '💎': '5471952986970267163',
+  '🚀': '5445284980978621387',
+  '🔥': '5420315771991497307',
+  '💬': '5465300082628763143',
+  '👥': '5372926953978341366',
+  '🤝': '5357080225463149588',
+  '🔔': '5242628160297641831',
+  'ℹ️': '5242628160297641831',
+  'ℹ': '5242628160297641831',
+  '🛡️': '5427009714745517609',
+  '🛡': '5427009714745517609',
+  '✅': '5427009714745517609',
+  '🏆': '5409008750893734809',
+  '👑': '5467406098367521267',
+  '🌟': '5458799228719472718',
+  '✨': '5472164874886846699',
+  '🤖': '5372981976804366741',
+  '🎯': '5350460637182993292',
+  '📈': '5373001317042101552',
+  '📊': '5373001317042101552',
+  '🔐': '5472308992514464048',
+  '💡': '5472146462362048818',
+  '📣': '5469903029144657419',
+  '🎉': '5436040291507247633',
+  '💯': '5188208446461188962',
+};
+
+export function formatButtonWithCustomEmoji(button) {
+  if (!button || !button.text) return button;
+  const res = { ...button };
+  let text = String(res.text).trim();
+  let emojiId = res.icon_custom_emoji_id;
+
+  // 1. Check if text starts with known emoji and strip it
+  for (const [emoji, id] of Object.entries(BUTTON_EMOJI_MAP)) {
+    if (text.startsWith(emoji)) {
+      if (!emojiId) emojiId = id;
+      text = text.slice(emoji.length).trim();
+      break;
+    }
+  }
+
+  // 2. Strip matching trailing emoji
+  for (const emoji of Object.keys(BUTTON_EMOJI_MAP)) {
+    if (text.endsWith(emoji)) {
+      text = text.slice(0, -emoji.length).trim();
+      break;
+    }
+  }
+
+  // 3. Fallback keyword detection if no icon_custom_emoji_id was found
+  if (!emojiId) {
+    const lower = text.toLowerCase();
+    if (lower.includes('deposit') || lower.includes('bonus') || lower.includes('claim')) {
+      emojiId = BUTTON_EMOJI_MAP['🎁'];
+    } else if (lower.includes('payout') || lower.includes('withdraw') || lower.includes('earn')) {
+      emojiId = BUTTON_EMOJI_MAP['💸'];
+    } else if (lower.includes('mining') || lower.includes('launch') || lower.includes('open app') || lower.includes('start')) {
+      emojiId = BUTTON_EMOJI_MAP['⚡'];
+    } else if (lower.includes('support') || lower.includes('contact') || lower.includes('help')) {
+      emojiId = BUTTON_EMOJI_MAP['💬'];
+    } else if (lower.includes('invite') || lower.includes('refer') || lower.includes('friend')) {
+      emojiId = BUTTON_EMOJI_MAP['👥'];
+    } else if (lower.includes('proof')) {
+      emojiId = BUTTON_EMOJI_MAP['✅'];
+    } else if (lower.includes('channel') || lower.includes('info') || lower.includes('news')) {
+      emojiId = BUTTON_EMOJI_MAP['🔔'];
+    } else if (lower.includes('boost') || lower.includes('upgrade') || lower.includes('speed')) {
+      emojiId = BUTTON_EMOJI_MAP['🚀'];
+    } else if (lower.includes('hashrate') || lower.includes('stat')) {
+      emojiId = BUTTON_EMOJI_MAP['📈'];
+    }
+  }
+
+  res.text = text || 'Open';
+  if (emojiId) {
+    res.icon_custom_emoji_id = emojiId;
+  }
+  return res;
+}
+
 export async function sendChannelPost(targetChannel, text, buttons = []) {
   try {
     const formattedText = formatTelegramHtml(text);
@@ -141,7 +228,11 @@ export async function sendChannelPost(targetChannel, text, buttons = []) {
     };
     if (buttons && buttons.length > 0) {
       payload.reply_markup = {
-        inline_keyboard: buttons,
+        inline_keyboard: buttons.map(row =>
+          Array.isArray(row)
+            ? row.map(b => formatButtonWithCustomEmoji(b))
+            : [formatButtonWithCustomEmoji(row)]
+        ),
       };
     }
     return await tgRequest('sendMessage', payload);
@@ -183,10 +274,18 @@ export async function sendReferralJoinNotification(referrerTelegramId, joinerNam
     reply_markup: {
       inline_keyboard: [
         [
-          { text: '⚡ Open Tesla Mining', web_app: { url: `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${referrerTelegramId}` } }
+          {
+            text: 'Open Tesla Mining',
+            web_app: { url: `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${referrerTelegramId}` },
+            icon_custom_emoji_id: ANIMATED_CUSTOM_EMOJIS['⚡']
+          }
         ],
         [
-          { text: `👥 Invite More (+${AILAB_MATH.REFERRAL_JOIN_POWER} TH/s)`, url: shareUrl }
+          {
+            text: `Invite More (+${AILAB_MATH.REFERRAL_JOIN_POWER} TH/s)`,
+            url: shareUrl,
+            icon_custom_emoji_id: ANIMATED_CUSTOM_EMOJIS['👥']
+          }
         ]
       ]
     }
@@ -296,7 +395,11 @@ Your first tokens are waiting! 👇`;
     reply_markup: {
       inline_keyboard: [
         [
-          { text: '⚡ OPEN APP ⚡', web_app: { url: userAppUrl } }
+          formatButtonWithCustomEmoji({
+            text: 'Open Tesla Mining App',
+            web_app: { url: userAppUrl },
+            icon_custom_emoji_id: BUTTON_EMOJI_MAP['⚡']
+          })
         ]
       ]
     }
@@ -312,7 +415,11 @@ Your first tokens are waiting! 👇`;
       reply_markup: {
         inline_keyboard: [
           [
-            { text: '⚡ OPEN APP ⚡', web_app: { url: userAppUrl } }
+            formatButtonWithCustomEmoji({
+              text: 'Open Tesla Mining App',
+              web_app: { url: userAppUrl },
+              icon_custom_emoji_id: BUTTON_EMOJI_MAP['⚡']
+            })
           ]
         ]
       }
@@ -327,11 +434,21 @@ Your first tokens are waiting! 👇`;
     reply_markup: {
       keyboard: [
         [
-          { text: '⚡ Launch Tesla Mining', web_app: { url: userAppUrl } }
+          formatButtonWithCustomEmoji({
+            text: 'Launch Tesla Mining',
+            web_app: { url: userAppUrl },
+            icon_custom_emoji_id: BUTTON_EMOJI_MAP['⚡']
+          })
         ],
         [
-          { text: '💸 Users payouts' },
-          { text: 'ℹ️ Info channel' }
+          formatButtonWithCustomEmoji({
+            text: 'Users payouts',
+            icon_custom_emoji_id: BUTTON_EMOJI_MAP['💸']
+          }),
+          formatButtonWithCustomEmoji({
+            text: 'Info channel',
+            icon_custom_emoji_id: BUTTON_EMOJI_MAP['🔔']
+          })
         ]
       ],
       resize_keyboard: true,
@@ -373,7 +490,7 @@ async function handleMessage(msg) {
     return;
   }
 
-  if (text === '💸 Users payouts' || text.startsWith('/payout')) {
+  if (text.includes('Users payouts') || text.startsWith('/payout')) {
     const isPlaceholder = BOT_CONFIG.payoutChannelUrl.includes('tesla_payouts');
     const channelLink = BOT_CONFIG.payoutChannelUrl;
     
@@ -389,10 +506,18 @@ Tap below to check verified transaction receipts:`,
       reply_markup: {
         inline_keyboard: [
           [
-            { text: '💸 View Payouts Channel ➔', url: channelLink }
+            formatButtonWithCustomEmoji({
+              text: 'View Payouts Channel ➔',
+              url: channelLink,
+              icon_custom_emoji_id: BUTTON_EMOJI_MAP['💸']
+            })
           ],
           [
-            { text: '⚡ Launch Tesla Mining', web_app: { url: `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${fromUser?.id || chatId}` } }
+            formatButtonWithCustomEmoji({
+              text: 'Launch Tesla Mining',
+              web_app: { url: `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${fromUser?.id || chatId}` },
+              icon_custom_emoji_id: BUTTON_EMOJI_MAP['⚡']
+            })
           ]
         ]
       }
@@ -400,7 +525,7 @@ Tap below to check verified transaction receipts:`,
     return;
   }
 
-  if (text === 'ℹ️ Info channel' || text.startsWith('/help') || text.startsWith('/info')) {
+  if (text.includes('Info channel') || text.startsWith('/help') || text.startsWith('/info')) {
     await tgRequest('sendMessage', {
       chat_id: chatId,
       text: 
@@ -413,10 +538,18 @@ Join our community below:`,
       reply_markup: {
         inline_keyboard: [
           [
-            { text: 'ℹ️ Join Info Channel ➔', url: BOT_CONFIG.infoChannelUrl }
+            formatButtonWithCustomEmoji({
+              text: 'Join Info Channel ➔',
+              url: BOT_CONFIG.infoChannelUrl,
+              icon_custom_emoji_id: BUTTON_EMOJI_MAP['🔔']
+            })
           ],
           [
-            { text: '⚡ Launch Tesla Mining', web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${fromUser?.id || chatId}` } }
+            formatButtonWithCustomEmoji({
+              text: 'Launch Tesla Mining',
+              web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${fromUser?.id || chatId}` },
+              icon_custom_emoji_id: BUTTON_EMOJI_MAP['⚡']
+            })
           ]
         ]
       }
@@ -445,7 +578,11 @@ Tap below to open the mining app:`,
       reply_markup: {
         inline_keyboard: [
           [
-            { text: '⚡ OPEN APP ⚡', web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${fromUser?.id || chatId}` } }
+            formatButtonWithCustomEmoji({
+              text: 'Open Tesla Mining App',
+              web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${fromUser?.id || chatId}` },
+              icon_custom_emoji_id: BUTTON_EMOJI_MAP['⚡']
+            })
           ]
         ]
       }
@@ -789,6 +926,7 @@ export async function broadcastTelegramMessage(payload) {
       .map(b => {
         let text = b.text.trim();
         let url = b.url?.trim() || BOT_CONFIG.webAppUrl;
+        let btnObj;
         
         // Telegram rules:
         // 1. web_app (mini app) opens inside Telegram bot directly. It CANNOT use t.me links.
@@ -797,17 +935,23 @@ export async function broadcastTelegramMessage(payload) {
           const queryMatch = url.match(/\?(.*)/);
           const query = queryMatch ? `?${queryMatch[1]}` : '';
           url = `${BOT_CONFIG.webAppUrl}${query}`;
-          return { text, web_app: { url } };
+          btnObj = { text, web_app: { url } };
+        } else {
+          // Channels and invite links (e.g. @TeslaMiningPayouts or t.me/TeslaMiningPayouts)
+          const isTelegramUrl = url.includes('t.me/') || url.includes('telegram.me/');
+          const shouldBeWebApp = !isTelegramUrl && (b.isWebApp || url.startsWith('https://') || url.includes('?tgId='));
+
+          if (shouldBeWebApp) {
+            btnObj = { text, web_app: { url } };
+          } else {
+            btnObj = { text, url };
+          }
         }
 
-        // Channels and invite links (e.g. @TeslaMiningPayouts or t.me/TeslaMiningPayouts)
-        const isTelegramUrl = url.includes('t.me/') || url.includes('telegram.me/');
-        const shouldBeWebApp = !isTelegramUrl && (b.isWebApp || url.startsWith('https://') || url.includes('?tgId='));
-
-        if (shouldBeWebApp) {
-          return { text, web_app: { url } };
+        if (b.icon_custom_emoji_id) {
+          btnObj.icon_custom_emoji_id = b.icon_custom_emoji_id;
         }
-        return { text, url };
+        return formatButtonWithCustomEmoji(btnObj);
       });
 
     if (validButtons.length > 0) {
@@ -994,10 +1138,18 @@ export async function sendDepositNotification(chatId, amountUsd, powerGained, tx
       reply_markup: {
         inline_keyboard: [
           [
-            { text: '⚡ Launch Tesla Mining App', web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${chatId}` } }
+            formatButtonWithCustomEmoji({
+              text: 'Launch Tesla Mining App',
+              web_app: { url: `${BOT_CONFIG.webAppUrl}?tgId=${chatId}` },
+              icon_custom_emoji_id: BUTTON_EMOJI_MAP['⚡']
+            })
           ],
           [
-            { text: '💸 Official Payouts Proofs', url: BOT_CONFIG.payoutChannelUrl }
+            formatButtonWithCustomEmoji({
+              text: 'Official Payouts Proofs',
+              url: BOT_CONFIG.payoutChannelUrl,
+              icon_custom_emoji_id: BUTTON_EMOJI_MAP['💸']
+            })
           ]
         ]
       }
@@ -1093,10 +1245,18 @@ export function getSessionAlertKeyboard(telegramId) {
   return {
     inline_keyboard: [
       [
-        { text: '⚡ Claim & Restart Miner (6h) ➔', web_app: { url: claimUrl } }
+        formatButtonWithCustomEmoji({
+          text: 'Claim & Restart Miner (6h) ➔',
+          web_app: { url: claimUrl },
+          icon_custom_emoji_id: BUTTON_EMOJI_MAP['⚡']
+        })
       ],
       [
-        { text: '📊 View My Hashrate', web_app: { url: statsUrl } }
+        formatButtonWithCustomEmoji({
+          text: 'View My Hashrate',
+          web_app: { url: statsUrl },
+          icon_custom_emoji_id: BUTTON_EMOJI_MAP['📈']
+        })
       ]
     ]
   };
