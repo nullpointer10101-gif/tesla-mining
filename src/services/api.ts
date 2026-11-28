@@ -375,6 +375,7 @@ export const adminApi = {
     targetAudience?: string;
     sendToTelegram?: boolean;
     setAsBanner?: boolean;
+    messageEffectId?: string;
   }) => {
     const res = await axios.post(`${API_BASE}/admin/broadcast`, data, getAdminHeaders());
     return res.data;
@@ -386,6 +387,7 @@ export const adminApi = {
     photoUrl?: string;
     buttons?: Array<{ text: string; url: string; isWebApp?: boolean }>;
     testChatId: string;
+    messageEffectId?: string;
   }) => {
     const res = await axios.post(`${API_BASE}/admin/broadcast/test`, data, getAdminHeaders());
     return res.data;

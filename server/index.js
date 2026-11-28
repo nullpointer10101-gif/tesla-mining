@@ -2654,7 +2654,7 @@ function getApprovedTemplate(templateId, message) {
 
 // 15.15 Broadcast Message (Telegram + In-App) - ONLY Pre-Approved Templates Permitted
 app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
-  const { templateId, title, message, photoUrl, buttons, targetAudience = 'ALL', sendToTelegram = true, setAsBanner } = req.body;
+  const { templateId, title, message, photoUrl, buttons, targetAudience = 'ALL', sendToTelegram = true, setAsBanner, messageEffectId } = req.body;
   
   // Enforce Pre-Approved Template Only (Zero Arbitrary/Custom Text Permitted)
   const approvedTemplate = getApprovedTemplate(templateId, message);
@@ -2721,6 +2721,7 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
           buttons: safeButtons,
           targetAudience,
           targetIds,
+          messageEffectId,
           onProgress: (sent, failed, total) => {
             historyEntry.sentCount = sent;
             historyEntry.failedCount = failed;
@@ -2746,7 +2747,7 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
 
 // 15.15.1 Send Test Broadcast to Specific Admin Telegram ID
 app.post('/api/admin/broadcast/test', requireAdminAuth, async (req, res) => {
-  const { templateId, message, photoUrl, buttons, testChatId } = req.body;
+  const { templateId, message, photoUrl, buttons, testChatId, messageEffectId } = req.body;
   if (!testChatId) {
     return res.status(400).json({ error: 'Please provide your Telegram ID for the test send' });
   }
@@ -2770,6 +2771,7 @@ app.post('/api/admin/broadcast/test', requireAdminAuth, async (req, res) => {
     buttons: safeButtons,
     targetAudience: 'TEST_SINGLE',
     testChatId: String(testChatId).trim(),
+    messageEffectId,
   });
 
   if (tgResult.sent > 0) {

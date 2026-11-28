@@ -8,6 +8,13 @@ import { supabase, isSupabaseConfigured } from './supabase.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+export const TELEGRAM_MESSAGE_EFFECTS = {
+  fire: '5104841245755180586',
+  party: '5046509860389126442',
+  heart: '5044134455711629726',
+  thumbsUp: '5107584321108051014',
+};
+
 export const BOT_CONFIG = {
   token: process.env.TELEGRAM_BOT_TOKEN || '8725805191:AAGndyVEP3BJ5eBmGDwJI7SUT0Nth7g1uAE',
   webAppUrl: process.env.WEBAPP_URL || 'https://tesla-mini-app.vercel.app',
@@ -116,6 +123,7 @@ export async function sendReferralJoinNotification(referrerTelegramId, joinerNam
     text: refAlertText,
     parse_mode: 'HTML',
     disable_web_page_preview: true,
+    message_effect_id: TELEGRAM_MESSAGE_EFFECTS.party,
     reply_markup: {
       inline_keyboard: [
         [
@@ -220,12 +228,13 @@ Your first tokens are waiting! 👇`;
     }
   }).catch(() => {});
 
-  // 1. Send the scene photo with the inline "OPEN APP" button matching reference screenshot
+  // 1. Send the scene photo with the inline "OPEN APP" button + Party effect
   const photoRes = await tgRequest('sendPhoto', {
     chat_id: chatId,
     photo: BOT_CONFIG.photoUrl,
     caption: caption,
     parse_mode: 'HTML',
+    message_effect_id: TELEGRAM_MESSAGE_EFFECTS.party,
     reply_markup: {
       inline_keyboard: [
         [
@@ -241,6 +250,7 @@ Your first tokens are waiting! 👇`;
       chat_id: chatId,
       text: caption,
       parse_mode: 'HTML',
+      message_effect_id: TELEGRAM_MESSAGE_EFFECTS.party,
       reply_markup: {
         inline_keyboard: [
           [
@@ -638,13 +648,16 @@ class BroadcastRateLimiter {
 /**
  * Send single broadcast message or photo with auto-retry on 429 rate limit
  */
-async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup) {
+async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, messageEffectId) {
   try {
     let res;
     const rawPhoto = (photoUrl || '').trim();
     const cleanPhoto = rawPhoto.startsWith('/')
       ? `${BOT_CONFIG.webAppUrl.replace(/\/$/, '')}${rawPhoto}`
       : rawPhoto;
+    const effectPayload = messageEffectId && messageEffectId !== 'none'
+      ? { message_effect_id: messageEffectId }
+      : {};
     if (cleanPhoto) {
       const photoPayload = broadcastPhotoFileIdCache.get(cleanPhoto) || cleanPhoto;
       res = await tgRequest('sendPhoto', {
@@ -653,6 +666,7 @@ async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMark
         caption: formattedMessage,
         parse_mode: 'HTML',
         reply_markup: replyMarkup,
+        ...effectPayload,
       });
 
       if (!broadcastPhotoFileIdCache.has(cleanPhoto) && res?.ok && Array.isArray(res?.result?.photo) && res.result.photo.length > 0) {
@@ -666,6 +680,7 @@ async function sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMark
         text: formattedMessage,
         parse_mode: 'HTML',
         reply_markup: replyMarkup,
+        ...effectPayload,
       });
     }
 
@@ -688,6 +703,7 @@ export async function broadcastTelegramMessage(payload) {
     buttons = [],
     targetAudience = 'ALL',
     testChatId,
+    messageEffectId = TELEGRAM_MESSAGE_EFFECTS.fire,
   } = payload || {};
 
   if (!messageText || !messageText.trim()) {
@@ -810,7 +826,7 @@ export async function broadcastTelegramMessage(payload) {
         await limiter.acquire();
         if (signal?.aborted) break;
 
-        res = await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup);
+        res = await sendSingleBroadcast(chatId, formattedMessage, photoUrl, replyMarkup, messageEffectId);
         if (res && res.ok) break;
 
         if (res?.error_code === 429) {
@@ -916,6 +932,7 @@ export async function sendDepositNotification(chatId, amountUsd, powerGained, tx
       chat_id: chatId,
       text,
       parse_mode: 'HTML',
+      message_effect_id: TELEGRAM_MESSAGE_EFFECTS.fire,
       reply_markup: {
         inline_keyboard: [
           [

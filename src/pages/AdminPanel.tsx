@@ -455,6 +455,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const [hypeButton2Text, setHypeButton2Text] = useState((PREBUILT_TEMPLATES[0] as any).button2Text || '');
   const [hypeButton2Url, setHypeButton2Url] = useState((PREBUILT_TEMPLATES[0] as any).button2Url || '');
   const [hypeAudience, setHypeAudience] = useState('ALL');
+  const [hypeEffectId, setHypeEffectId] = useState('5104841245755180586');
   const [isSendingHype, setIsSendingHype] = useState(false);
   const [testTelegramId, setTestTelegramId] = useState('');
   const [isSendingTest, setIsSendingTest] = useState(false);
@@ -936,6 +937,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         photoUrl: hypePhotoUrl || undefined,
         buttons,
         testChatId: testTelegramId.trim(),
+        messageEffectId: hypeEffectId,
       });
       toast.success(res?.message || `Test broadcast sent to ${testTelegramId}!`, { id: tId });
     } catch (err: any) {
@@ -968,6 +970,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         buttons,
         targetAudience: hypeAudience,
         sendToTelegram: true,
+        messageEffectId: hypeEffectId,
       });
 
       const entry = res?.historyEntry || {};
@@ -3050,6 +3053,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     <option value="UNBLOCKED">Reachable Miners Only (Exclude Blocked)</option>
                     <option value="ACTIVE_MINERS">Active Miners Only ({activeMinersCount} nodes)</option>
                     <option value="DEPOSITORS">Depositors Only</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-zinc-400 uppercase block mb-1">
+                    ANIMATED MESSAGE EFFECT (FULL-SCREEN ANIMATION)
+                  </label>
+                  <select
+                    value={hypeEffectId}
+                    onChange={(e) => setHypeEffectId(e.target.value)}
+                    className="w-full bg-[#181B22] border border-amber-500/40 rounded-lg px-3 py-2 text-white text-xs cursor-pointer focus:outline-none focus:border-amber-400"
+                  >
+                    <option value="5104841245755180586">🔥 Fire Burst (High-Impact Promo — Default)</option>
+                    <option value="5046509860389126442">🎉 Party Confetti (Bonus / Rewards)</option>
+                    <option value="5044134455711629726">❤️ Red Heart Burst (VIP / Community)</option>
+                    <option value="5107584321108051014">👍 Thumbs Up Burst</option>
+                    <option value="none">🚫 No Animation Effect</option>
                   </select>
                 </div>
                 <div>
