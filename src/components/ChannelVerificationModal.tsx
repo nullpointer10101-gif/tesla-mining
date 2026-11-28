@@ -42,6 +42,7 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
       if (res && res.success) {
         localStorage.setItem(`tesla_channel_bonus_claimed_${uid}`, 'true');
         localStorage.setItem('tesla_channel_bonus_claimed', 'true');
+        localStorage.setItem('tesla_channel_bonus_claimed_guest', 'true');
         toast.success('🎉 +500 Power Added to Your Mining Farm!', { id: toastId, duration: 4000 });
         onClaimSuccess();
       } else {
@@ -52,6 +53,7 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
       if (err?.response?.data?.alreadyClaimed) {
         localStorage.setItem(`tesla_channel_bonus_claimed_${uid}`, 'true');
         localStorage.setItem('tesla_channel_bonus_claimed', 'true');
+        localStorage.setItem('tesla_channel_bonus_claimed_guest', 'true');
         toast.success('Bonus already registered! Welcome aboard.', { id: toastId });
         onClaimSuccess();
       } else {

@@ -108,14 +108,18 @@ export const App: React.FC = () => {
   const [totalDepositedUsd, setTotalDepositedUsd] = useState<number>(() => cachedUser?.totalDepositedUsd ?? 0);
   const [totalReinvestedUsd, setTotalReinvestedUsd] = useState<number>(() => cachedUser?.totalReinvestedUsd ?? 0);
 
-  // 1-Time Channel Verification Modal State
+  // 1-Time Channel Verification Modal State (Permanently guarded against flash on deploy/reboot)
   const [showVerification, setShowVerification] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const uid = getActiveTelegramId();
-      const alreadyClaimed = localStorage.getItem(`tesla_channel_bonus_claimed_${uid}`);
-      return !alreadyClaimed;
+      const alreadyClaimed = localStorage.getItem(`tesla_channel_bonus_claimed_${uid}`) || localStorage.getItem('tesla_channel_bonus_claimed');
+      const cached = getCachedState();
+      // If already claimed in storage or cached user has power > 100 or deposits, never show verification modal
+      if (alreadyClaimed === 'true' || (cached && (cached.power > 100 || cached.totalDepositedUsd > 0 || cached.claimedChannelBonus))) {
+        return false;
+      }
     }
-    return true;
+    return false; // Default to FALSE to eliminate modal flashing before live user data loads
   });
 
   // Fetch live state from backend for the active Telegram user
@@ -138,9 +142,16 @@ export const App: React.FC = () => {
         setTotalDepositedUsd(data.totalDepositedUsd ?? 0);
         setTotalReinvestedUsd(data.totalReinvestedUsd ?? 0);
         const uid = data.telegramId || getActiveTelegramId();
-        const hasClaimed = Boolean(data.claimedChannelBonus) || localStorage.getItem(`tesla_channel_bonus_claimed_${uid}`) === 'true';
+        const hasClaimed = Boolean(
+          data.claimedChannelBonus || 
+          (data.power && data.power > 100) || 
+          (data.totalDepositedUsd && data.totalDepositedUsd > 0) ||
+          localStorage.getItem(`tesla_channel_bonus_claimed_${uid}`) === 'true' ||
+          localStorage.getItem('tesla_channel_bonus_claimed') === 'true'
+        );
         if (hasClaimed) {
           localStorage.setItem(`tesla_channel_bonus_claimed_${uid}`, 'true');
+          localStorage.setItem('tesla_channel_bonus_claimed', 'true');
           setShowVerification(false);
         } else {
           setShowVerification(true);
@@ -161,6 +172,7 @@ export const App: React.FC = () => {
             agentExpiresAt: data.agentExpiresAt || 0,
             totalDepositedUsd: data.totalDepositedUsd ?? 0,
             totalReinvestedUsd: data.totalReinvestedUsd ?? 0,
+            claimedChannelBonus: hasClaimed,
           }));
         } catch (_) {}
       }

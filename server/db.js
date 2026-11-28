@@ -209,8 +209,8 @@ if (fs.existsSync(DB_PATH)) {
     console.error('Error loading DB, initializing default:', e.message);
   }
 } else {
-  const diskDb = { ...db, users: {}, referrals: [] };
-      fs.writeFileSync(DB_PATH, JSON.stringify(diskDb, null, 2));
+  const diskDb = { ...db };
+  fs.writeFileSync(DB_PATH, JSON.stringify(diskDb, null, 2));
 }
 
 // Hydrate from Supabase if configured
@@ -738,8 +738,8 @@ export async function reconcileDepositsAndPayouts() {
   }
 
   try {
-    const diskDb = { ...db, users: {}, referrals: [] };
-      fs.writeFileSync(DB_PATH, JSON.stringify(diskDb, null, 2));
+    const diskDb = { ...db };
+    fs.writeFileSync(DB_PATH, JSON.stringify(diskDb, null, 2));
   } catch (e) {}
   console.log(`[Supabase Sync] Reconciled. Live deposits ledger: ${db.deposits.length}, Payouts: ${db.payouts.length}`);
 }
@@ -756,7 +756,7 @@ export function saveDb(targetUser = null) {
   if (saveTimeout) clearTimeout(saveTimeout);
   saveTimeout = setTimeout(async () => {
     try {
-      const diskDb = { ...db, users: {}, referrals: [] };
+      const diskDb = { ...db };
       await fs.promises.writeFile(DB_PATH, JSON.stringify(diskDb));
 
       // Async write-through to Supabase if configured
@@ -959,8 +959,15 @@ export async function ensureUser(telegramId) {
             totalReinvestedUsd,
             referralCode: u.referral_code || existing.referralCode || id,
             referredBy: u.referred_by || existing.referredBy || null,
-            claimedTasks: existing.claimedTasks || [],
-            claimedChannelBonus: power > 100 || totalDepositedUsd > 0 || existing.claimedChannelBonus,
+            claimedTasks: Array.from(new Set([
+              ...(existing.claimedTasks || []),
+              ...((db.tasks || []).filter(t => Array.isArray(t.deliveredUsers) && t.deliveredUsers.includes(id)).map(t => t.id))
+            ])),
+            claimedChannelBonus: Boolean(
+              existing.claimedChannelBonus || 
+              power > 100 || 
+              totalDepositedUsd > 0
+            ),
             dailyAdsWatched: existing.dailyAdsWatched || {
               date: new Date().toISOString().slice(0, 10),
               count: 0,

@@ -298,8 +298,11 @@ app.post('/api/user/claim-channels', async (req, res) => {
   const { telegramId } = req.body;
   if (!telegramId) return res.status(400).json({ success: false, error: 'telegramId is required' });
 
-  const user = await ensureUser(telegramId);
-  if (user.claimedChannelBonus) {
+  const tid = String(telegramId).trim();
+  const user = await ensureUser(tid);
+  if (user.claimedChannelBonus || (user.power && user.power > 100) || (user.totalDepositedUsd && user.totalDepositedUsd > 0)) {
+    user.claimedChannelBonus = true;
+    saveDb(user);
     return res.status(400).json({
       success: false,
       alreadyClaimed: true,
@@ -307,11 +310,51 @@ app.post('/api/user/claim-channels', async (req, res) => {
     });
   }
 
+  // Cross-check immutable Supabase transaction ledger to prevent duplicate claims across server deploys
+  const bonusClaimTxId = `tx_channel_bonus_${tid}`;
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: existingTx } = await supabase.from('transactions')
+        .select('id')
+        .eq('telegram_id', tid)
+        .eq('id', bonusClaimTxId)
+        .maybeSingle();
+      if (existingTx) {
+        user.claimedChannelBonus = true;
+        saveDb(user);
+        return res.status(400).json({
+          success: false,
+          alreadyClaimed: true,
+          error: 'You have already claimed your 500 Power bonus!',
+        });
+      }
+    } catch (_) {}
+  }
+
   // Harvest pending tokens before modifying power hashrate
   harvestUserTokens(user);
   user.power = (user.power || 100) + 500;
   user.claimedChannelBonus = true;
   user.channelBonusClaimedAt = Date.now();
+
+  // Permanently record transaction in Supabase
+  if (isSupabaseConfigured()) {
+    try {
+      await supabase.from('transactions').upsert([{
+        id: bonusClaimTxId,
+        telegram_id: tid,
+        type: 'CHANNEL_BONUS_CLAIM',
+        power_gained: 500,
+        amount_usd: 0,
+        tokens_sold: 0,
+        usd_gained: 0,
+        bonus_power: 500,
+        created_at: Date.now()
+      }], { onConflict: 'id' });
+    } catch (e) {
+      console.warn('[Channel Bonus] Supabase tx sync:', e.message);
+    }
+  }
 
   // Process referral reward NOW that user completed channel verification (dismissing bots)
   if (user.referredBy && !user.referralRewarded) {
@@ -811,23 +854,49 @@ app.post('/api/tasks/claim', async (req, res) => {
 
   const user = await ensureUser(telegramId);
   if (!user.claimedTasks) user.claimedTasks = [];
-  if (!user.claimedTasks.includes(tid)) {
-    user.claimedTasks.push(tid);
-    if (officialReward > 0) {
-      user.power = (user.power || 100) + officialReward;
-    }
-    // Track unique user delivery for promoter / campaign task
-    if (!task.deliveredUsers) task.deliveredUsers = [];
-    const uid = String(telegramId);
-    if (!task.deliveredUsers.includes(uid)) {
-      task.deliveredUsers.push(uid);
-      task.clicks = task.deliveredUsers.length;
-      syncTaskToSupabase(task);
-    }
-    saveDb(user);
-    syncUserImmediatelyToSupabase(user);
-    addAuditLog('TASK_CLAIM', `User ${telegramId} claimed task ${tid} (+${officialReward} Power awarded)`, String(telegramId));
+  if (user.claimedTasks.includes(tid)) {
+    return res.json({
+      success: true,
+      alreadyClaimed: true,
+      claimedTasks: user.claimedTasks,
+      power: user.power,
+    });
   }
+
+  user.claimedTasks.push(tid);
+  if (officialReward > 0) {
+    user.power = (user.power || 100) + officialReward;
+  }
+  // Track unique user delivery for promoter / campaign task
+  if (!task.deliveredUsers) task.deliveredUsers = [];
+  const uid = String(telegramId);
+  if (!task.deliveredUsers.includes(uid)) {
+    task.deliveredUsers.push(uid);
+    task.clicks = task.deliveredUsers.length;
+    syncTaskToSupabase(task);
+  }
+  saveDb(user);
+  syncUserImmediatelyToSupabase(user);
+
+  // Permanently record task claim transaction in Supabase
+  const taskTxId = `tx_task_${tid}_${uid}`;
+  if (isSupabaseConfigured()) {
+    try {
+      await supabase.from('transactions').upsert([{
+        id: taskTxId,
+        telegram_id: uid,
+        type: `TASK_CLAIM:${tid}`,
+        power_gained: officialReward,
+        amount_usd: 0,
+        tokens_sold: 0,
+        usd_gained: 0,
+        bonus_power: officialReward,
+        created_at: Date.now()
+      }], { onConflict: 'id' });
+    } catch (_) {}
+  }
+
+  addAuditLog('TASK_CLAIM', `User ${telegramId} claimed task ${tid} (+${officialReward} Power awarded)`, String(telegramId));
   res.json({
     success: true,
     claimedTasks: user.claimedTasks,
