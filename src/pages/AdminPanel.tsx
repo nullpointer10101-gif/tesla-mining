@@ -934,7 +934,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       const res: any = await adminApi.sendTestBroadcast({
         templateId: hypeTemplate,
         message: hypeContent,
-        photoUrl: hypePhotoUrl || undefined,
+        photoUrl: (hypePhotoUrl || '').trim(),
         buttons,
         testChatId: testTelegramId.trim(),
         messageEffectId: hypeEffectId,
@@ -966,7 +966,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         templateId: hypeTemplate,
         title: 'Telegram Announcement',
         message: hypeContent,
-        photoUrl: hypePhotoUrl || undefined,
+        photoUrl: (hypePhotoUrl || '').trim(),
         buttons,
         targetAudience: hypeAudience,
         sendToTelegram: true,
@@ -3388,7 +3388,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                         await adminApi.sendTestBroadcast({
                           templateId: hypeTemplate,
                           message: hypeContent,
-                          photoUrl: hypePhotoUrl || undefined,
+                          photoUrl: (hypePhotoUrl || '').trim(),
                           buttons,
                           testChatId: targetId,
                         });

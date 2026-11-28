@@ -2760,6 +2760,18 @@ function getApprovedTemplate(templateId, message) {
   return null;
 }
 
+// Helper: Reliably resolve broadcast photo URL (strictly respects 'No Photo' / empty string)
+function resolveBroadcastPhotoUrl(photoUrl, templatePhotoUrl) {
+  if (photoUrl !== undefined && photoUrl !== null) {
+    const trimmed = String(photoUrl).trim();
+    if (trimmed === '' || trimmed.toLowerCase() === 'none' || trimmed.toLowerCase() === 'null') {
+      return ''; // User explicitly selected No Photo — NEVER attach an image!
+    }
+    return trimmed;
+  }
+  return templatePhotoUrl ? String(templatePhotoUrl).trim() : '';
+}
+
 // 15.15 Broadcast Message (Telegram + In-App)
 app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
   const { templateId, title, message, photoUrl, buttons, targetAudience = 'ALL', sendToTelegram = true, setAsBanner, messageEffectId } = req.body;
@@ -2771,7 +2783,7 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
   }
 
   const safeTitle = approvedTemplate?.title || title || 'Instant Broadcast';
-  const safePhotoUrl = photoUrl !== undefined ? photoUrl : (approvedTemplate?.photoUrl || '');
+  const safePhotoUrl = resolveBroadcastPhotoUrl(photoUrl, approvedTemplate?.photoUrl);
   const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
     { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true },
     ...(approvedTemplate?.button2Text ? [{ text: approvedTemplate.button2Text, url: approvedTemplate.button2Url || 'https://t.me/TeslaMiningPayouts' }] : [])
@@ -2862,7 +2874,7 @@ app.post('/api/admin/broadcast/test', requireAdminAuth, async (req, res) => {
     return res.status(400).json({ error: 'Message cannot be empty' });
   }
 
-  const safePhotoUrl = photoUrl !== undefined ? photoUrl : (approvedTemplate?.photoUrl || '');
+  const safePhotoUrl = resolveBroadcastPhotoUrl(photoUrl, approvedTemplate?.photoUrl);
   const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
     { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true }
   ];
@@ -2907,7 +2919,7 @@ app.post('/api/admin/broadcast/schedule', requireAdminAuth, (req, res) => {
   }
 
   const safeTitle = approvedTemplate?.title || title || 'Scheduled Broadcast';
-  const safePhotoUrl = approvedTemplate?.photoUrl || photoUrl || '';
+  const safePhotoUrl = resolveBroadcastPhotoUrl(photoUrl, approvedTemplate?.photoUrl);
   const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
     { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true }
   ];
