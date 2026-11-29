@@ -19,39 +19,64 @@
     <title>TESLA MINING FARM — Mine • Earn • Grow</title>
     <!-- Telegram WebApp SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js?56"></script>
-    <!-- Adsgram Monetization SDK (Platform 53868) -->
-    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
     <!-- Adexium Monetization SDK -->
     <script type="text/javascript" src="https://cdn.tgads.space/assets/js/adexium-widget.min.js"></script>
     <script type="text/javascript">
-      document.addEventListener('DOMContentLoaded', () => {
+      (function() {
+        // 1. Clear any stale Adexium throttle or mock debug data from previous sessions
         try {
-          if (typeof AdexiumWidget !== 'undefined') {
-            const isTg = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user && window.Telegram.WebApp.initDataUnsafe.user.id);
-            if (window.Telegram && window.Telegram.WebApp && !window.Telegram.WebView) {
-              window.Telegram.WebView = {
-                initParams: { tgWebAppPlatform: window.Telegram.WebApp.platform || 'android' }
-              };
+          var toRemove = [];
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k && (k.indexOf('tg-ads-co') === 0 || k.indexOf('tgads') === 0)) {
+              toRemove.push(k);
             }
-            try {
-              localStorage.removeItem('tg-ads-co-interstitial-lastAdViewed');
-              localStorage.removeItem('tg-ads-co-video-lastAdViewed');
-              localStorage.removeItem('tg-ads-co-push-like-lastAdViewed');
-            } catch (e) {}
-            const adexiumWidget = new AdexiumWidget({
-              wid: '4c49bf4b-afe1-4218-9981-fe9c73ecdc68',
-              adFormat: 'interstitial',
-              adImpressionIntervalInSeconds: 0,
-              firstAdImpressionIntervalInSeconds: 0,
-              debug: !isTg
-            });
-            window.adexiumWidget = adexiumWidget;
-            console.log('[Adexium] Adexium Widget initialized with 0s interval cap');
           }
-        } catch (e) {
-          console.warn('[Adexium] Auto-init deferred:', e);
+          toRemove.forEach(function(k) { localStorage.removeItem(k); });
+        } catch (e) {}
+
+        // 2. Ensure Telegram WebView platform context is available for Adexium SDK
+        function ensureTgContext() {
+          if (window.Telegram && window.Telegram.WebApp) {
+            var platform = window.Telegram.WebApp.platform || 'android';
+            if (!window.Telegram.WebView) {
+              window.Telegram.WebView = { initParams: { tgWebAppPlatform: platform } };
+            } else if (!window.Telegram.WebView.initParams) {
+              window.Telegram.WebView.initParams = { tgWebAppPlatform: platform };
+            }
+            if (window.Telegram.WebApp.initData) {
+              try {
+                sessionStorage.setItem('__telegram__initParams', JSON.stringify({
+                  tgWebAppData: window.Telegram.WebApp.initData,
+                  tgWebAppPlatform: platform,
+                  tgWebAppVersion: window.Telegram.WebApp.version || '8.0'
+                }));
+              } catch (e) {}
+            }
+          }
         }
-      });
+        ensureTgContext();
+
+        // 3. Initialize Adexium Widget in LIVE production mode (debug: false)
+        document.addEventListener('DOMContentLoaded', function() {
+          try {
+            ensureTgContext();
+            if (typeof AdexiumWidget !== 'undefined') {
+              var adexiumWidget = new AdexiumWidget({
+                wid: '4c49bf4b-afe1-4218-9981-fe9c73ecdc68',
+                adFormat: 'interstitial',
+                adImpressionIntervalInSeconds: 0,
+                firstAdImpressionIntervalInSeconds: 0,
+                debug: false
+              });
+              window.adexiumWidget = adexiumWidget;
+              console.log('[Adexium] Live production Adexium Widget initialized');
+            }
+          } catch (e) {
+            console.warn('[Adexium] Init deferred:', e);
+          }
+        });
+      })();
     </script>
     <!-- Google Fonts: Lilita One (chunky numbers & headings) + Nunito (labels) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

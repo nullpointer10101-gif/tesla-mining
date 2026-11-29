@@ -20,10 +20,12 @@ let isSchedulerStarted = false;
 function clearAdexiumCaps() {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.removeItem('tg-ads-co-interstitial-lastAdViewed');
-    localStorage.removeItem('tg-ads-co-video-lastAdViewed');
-    localStorage.removeItem('tg-ads-co-push-like-lastAdViewed');
-    localStorage.removeItem('tgads:sentinel:lastCheckAt');
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith('tg-ads-co') || k.startsWith('tgads'))) {
+        localStorage.removeItem(k);
+      }
+    }
   } catch (_) {}
 }
 
@@ -35,13 +37,24 @@ export function getAdexiumWidget() {
 
   let widget = (window as any).adexiumWidget;
   if (!widget && typeof (window as any).AdexiumWidget !== 'undefined') {
-    const isTg = !!((window as any).Telegram?.WebApp?.initDataUnsafe?.user?.id);
-    if ((window as any).Telegram?.WebApp && !(window as any).Telegram?.WebView) {
-      (window as any).Telegram.WebView = {
-        initParams: {
-          tgWebAppPlatform: (window as any).Telegram.WebApp.platform || 'android',
-        },
-      };
+    if ((window as any).Telegram?.WebApp) {
+      const platform = (window as any).Telegram.WebApp.platform || 'android';
+      if (!(window as any).Telegram?.WebView) {
+        (window as any).Telegram.WebView = {
+          initParams: { tgWebAppPlatform: platform },
+        };
+      } else if (!(window as any).Telegram.WebView.initParams) {
+        (window as any).Telegram.WebView.initParams = { tgWebAppPlatform: platform };
+      }
+      if ((window as any).Telegram.WebApp.initData) {
+        try {
+          sessionStorage.setItem('__telegram__initParams', JSON.stringify({
+            tgWebAppData: (window as any).Telegram.WebApp.initData,
+            tgWebAppPlatform: platform,
+            tgWebAppVersion: (window as any).Telegram.WebApp.version || '8.0'
+          }));
+        } catch (_) {}
+      }
     }
     clearAdexiumCaps();
     widget = new (window as any).AdexiumWidget({
@@ -49,7 +62,7 @@ export function getAdexiumWidget() {
       adFormat: 'interstitial',
       adImpressionIntervalInSeconds: 0,
       firstAdImpressionIntervalInSeconds: 0,
-      debug: !isTg,
+      debug: false,
     });
     (window as any).adexiumWidget = widget;
   }
@@ -96,7 +109,6 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
     return false;
   }
 
-  clearAdexiumCaps();
   try {
     if (widget.afV2?.clearShowState) {
       widget.afV2.clearShowState(widget.user?.wid);
@@ -107,10 +119,10 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
     let ads: any = null;
     let chosenFormat = 'interstitial';
 
-    // Attempt 1: Standard Interstitial
+    // Attempt 1: Standard Interstitial (give DSPs 8s to respond)
     try {
       const p1 = widget.requestAd('interstitial', false);
-      const t1 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 3000));
+      const t1 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 8000));
       const res1 = await Promise.race([p1, t1]);
       if (Array.isArray(res1) && res1.length > 0) {
         ads = res1;
@@ -118,27 +130,17 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
       }
     } catch (_) {}
 
-    // Attempt 2: Rewarded Interstitial
+    // Attempt 2: If no interstitial, clear showState and try Video
     if (!ads || ads.length === 0) {
       try {
-        const p2 = widget.requestAd('interstitial', true);
-        const t2 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 3000));
+        if (widget.afV2?.clearShowState) {
+          widget.afV2.clearShowState(widget.user?.wid);
+        }
+        const p2 = widget.requestAd('video', false);
+        const t2 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 8000));
         const res2 = await Promise.race([p2, t2]);
         if (Array.isArray(res2) && res2.length > 0) {
           ads = res2;
-          chosenFormat = 'interstitial';
-        }
-      } catch (_) {}
-    }
-
-    // Attempt 3: Video
-    if (!ads || ads.length === 0) {
-      try {
-        const p3 = widget.requestAd('video', false);
-        const t3 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 3000));
-        const res3 = await Promise.race([p3, t3]);
-        if (Array.isArray(res3) && res3.length > 0) {
-          ads = res3;
           chosenFormat = 'video';
         }
       } catch (_) {}
@@ -153,6 +155,7 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
         isAdCurrentlyShowing = false;
         (window as any).__adexiumActiveAd = false;
         lastAdShownAt = Date.now();
+        try { widget.afV2?.clearShowState(widget.user?.wid); } catch (_) {}
         if (typeof unsubClosed === 'function') unsubClosed();
         if (typeof unsubComplete === 'function') unsubComplete();
       };
@@ -166,6 +169,7 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
   } catch (err) {
     isAdCurrentlyShowing = false;
     (window as any).__adexiumActiveAd = false;
+    try { widget.afV2?.clearShowState(widget.user?.wid); } catch (_) {}
   }
 
   return false;
