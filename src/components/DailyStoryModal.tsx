@@ -156,7 +156,7 @@ export const DailyStoryModal: React.FC<DailyStoryModalProps> = ({
     triggerHaptic('medium');
     playFeedback('tap');
 
-    const fullCaption = `${currentTemplate.caption}\n\n👉 Join: ${referralLink}`;
+    const fullCaption = `${currentTemplate.caption}\n👉 ${referralLink}`;
     const shareMedia = currentTemplate.fallbackImageUrl || currentTemplate.imageUrl;
 
     const didShareNative = TelegramService.shareToStory(shareMedia, {
@@ -431,10 +431,10 @@ export const DailyStoryModal: React.FC<DailyStoryModalProps> = ({
             </div>
 
             {/* Clickable Bot Notice */}
-            <div className="mt-2 p-2 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-[10px] text-cyan-200 flex items-start gap-2 leading-relaxed">
-              <span className="text-xs shrink-0">🔗</span>
+            <div className="mt-2 p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-[10.5px] text-cyan-200 flex items-start gap-2 leading-relaxed">
+              <span className="text-sm shrink-0">💡</span>
               <div>
-                <strong className="text-white">Clickable Bot Link Included:</strong> When you share, Telegram automatically attaches the clickable <strong className="text-cyan-300">@{ 'teslaFarmbot' }</strong> link and on-screen sticker so anyone who taps your story opens the bot instantly!
+                <strong className="text-white">How viewers open the bot:</strong> In Telegram, tapping the photo pauses/skips. Viewers open your bot by tapping the blue <strong className="text-amber-300 underline">@teslaFarmbot</strong> link in the caption at the bottom, or the on-screen link sticker!
               </div>
             </div>
           </div>

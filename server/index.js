@@ -983,7 +983,7 @@ const DAILY_STORY_TEMPLATES = [
     tagColor: 'from-amber-500 to-orange-500',
     imageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_flash_deal.webp',
     fallbackImageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_flash_deal.jpg',
-    caption: '⚡ Tesla Mining: Deposit $15 & get +$5.00 USDT Instant Cash Bonus! 💰\n\n👇 TAP TO OPEN BOT:\n👉 @teslaFarmbot 👈',
+    caption: '🎁 Deposit $15 get +$5.00 USDT Bonus! 💰\n👉 Tap @teslaFarmbot to open bot',
     stickerText: '⚡ Open Bot (Claim $5) ➔',
   },
   {
@@ -993,7 +993,7 @@ const DAILY_STORY_TEMPLATES = [
     tagColor: 'from-cyan-500 to-blue-500',
     imageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_superminer.webp',
     fallbackImageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_superminer.jpg',
-    caption: '🚀 Mined +100,000 GH/s on Tesla AI Cloud Hashrate! Cash out anytime from $0.10 USD 💎\n\n👇 TAP TO OPEN BOT:\n👉 @teslaFarmbot 👈',
+    caption: '🚀 10% Daily Crypto on Tesla AI Rig! ⚡\n👉 Tap @teslaFarmbot to open bot',
     stickerText: '🚀 Open Bot (Start Free) ⚡',
   },
   {
@@ -1003,7 +1003,7 @@ const DAILY_STORY_TEMPLATES = [
     tagColor: 'from-emerald-500 to-teal-500',
     imageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_payout_vault.webp',
     fallbackImageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_payout_vault.jpg',
-    caption: '💸 Instant crypto payouts direct to wallet from $0.10! See live proofs @TeslaMiningPayouts 🛡️\n\n👇 TAP TO OPEN BOT:\n👉 @teslaFarmbot 👈',
+    caption: '💸 Instant Crypto Payouts from $0.10! 🛡️\n👉 Tap @teslaFarmbot to open bot',
     stickerText: '💸 Open Bot (Withdraw) ➔',
   },
 ];
