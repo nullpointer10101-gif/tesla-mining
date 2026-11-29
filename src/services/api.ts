@@ -154,6 +154,24 @@ export const api = {
     return res.data;
   },
 
+  // Daily Telegram Story Bounty Campaign ($0.03 USDT / 24h)
+  getStoryTemplates: async () => {
+    const res = await axios.get(`${API_BASE}/story/templates`);
+    return res.data;
+  },
+  getStoryStatus: async (telegramId: string = getActiveTelegramId()) => {
+    const res = await axios.get(`${API_BASE}/story/status/${telegramId}`);
+    return res.data;
+  },
+  startStoryTimer: async (templateId: string, telegramId: string = getActiveTelegramId()) => {
+    const res = await axios.post(`${API_BASE}/story/start`, { telegramId, templateId });
+    return res.data;
+  },
+  claimStoryReward: async (telegramId: string = getActiveTelegramId()) => {
+    const res = await axios.post(`${API_BASE}/story/claim`, { telegramId });
+    return res.data;
+  },
+
   // Promote Task (min 500 members for 0.7 GRAM ratio, automated TON payment)
   promoteTask: async (data: { telegramId?: string; title?: string; link: string; members?: number; txHash?: string; memo?: string }) => {
     const telegramId = data.telegramId || getActiveTelegramId();
@@ -318,6 +336,11 @@ export const adminApi = {
 
   updateSettings: async (settings: any) => {
     const res = await axios.post(`${API_BASE}/admin/settings`, settings, getAdminHeaders());
+    return res.data;
+  },
+
+  updateStorySettings: async (settings: { enabled?: boolean; rewardUsd?: number; durationHours?: number }) => {
+    const res = await axios.post(`${API_BASE}/admin/story-settings`, settings, getAdminHeaders());
     return res.data;
   },
 

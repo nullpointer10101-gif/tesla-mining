@@ -1045,6 +1045,7 @@ export function getUser(telegramId) {
     const user = db.users[id];
     user.lastSeenAt = now;
     if (!user.claimedTasks) user.claimedTasks = [];
+    getDailyStoryStats(user);
     if (!user.dailyAdsWatched || typeof user.dailyAdsWatched !== 'object') {
       user.dailyAdsWatched = {
         date: new Date().toISOString().slice(0, 10),
@@ -1084,6 +1085,25 @@ export function getDailyAdStats(user) {
     };
   }
   return user.dailyAdsWatched;
+}
+
+export function getDailyStoryStats(user) {
+  if (!user.dailyStory || typeof user.dailyStory !== 'object') {
+    user.dailyStory = {
+      status: 'IDLE', // 'IDLE' | 'PENDING' | 'CLAIMABLE'
+      startedAt: 0,
+      claimableAt: 0,
+      lastClaimedAt: 0,
+      totalClaimedCount: 0,
+      totalEarnedUsd: 0,
+      selectedTemplateId: null,
+    };
+  }
+  const now = Date.now();
+  if (user.dailyStory.status === 'PENDING' && Number(user.dailyStory.claimableAt) <= now) {
+    user.dailyStory.status = 'CLAIMABLE';
+  }
+  return user.dailyStory;
 }
 
 export function calculateLiveTokens(user) {

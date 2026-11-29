@@ -99,6 +99,19 @@ export class TelegramService {
       window.open(url, '_blank');
     }
   }
+
+  static shareToStory(mediaUrl: string, params?: { text?: string; widget_link?: { url: string; name?: string } }) {
+    const tg = this.getTg();
+    if (tg?.shareToStory) {
+      try {
+        tg.shareToStory(mediaUrl, params);
+        return true;
+      } catch (e) {
+        console.warn('Telegram.WebApp.shareToStory error:', e);
+      }
+    }
+    return false;
+  }
 }
 
 export const initTelegramWebApp = () => TelegramService.init();

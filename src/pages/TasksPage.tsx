@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Send, Users, Check, Zap, ArrowRight, ArrowLeft, Megaphone, Tv, Play, Clock, Award, RefreshCw, Copy, Plus, AlertTriangle, Sparkles, ShieldCheck, ExternalLink, X, Share2, Wallet, TrendingUp } from 'lucide-react';
+import { Send, Users, Check, Zap, ArrowRight, ArrowLeft, Megaphone, Tv, Play, Clock, Award, RefreshCw, Copy, Plus, AlertTriangle, Sparkles, ShieldCheck, ExternalLink, X, Share2, Wallet, TrendingUp, Gift } from 'lucide-react';
 import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -7,6 +7,7 @@ import { triggerHaptic } from '../utils/telegram';
 import { TelegramService, getActiveTelegramId } from '../services/telegram';
 import { playFeedback } from '../services/sound';
 import { api } from '../services/api';
+import { DailyStoryModal } from '../components/DailyStoryModal';
 
 // Promote Master Wallet – TON/GRAM only, locked
 const PROMOTE_WALLET = 'UQA64uUd0dZ1J1ywxethYliOPj0WEMPAE15N5zq73IamtcW6';
@@ -128,6 +129,40 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     const interval = setInterval(updateResetCountdown, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  // Daily Telegram Story Bounty state ($0.03 USDT / 24h)
+  const [isStoryModalOpen, setIsStoryModalOpen] = useState<boolean>(false);
+  const [dailyStory, setDailyStory] = useState<any>(null);
+  const [storyTimeLeft, setStoryTimeLeft] = useState<number>(0);
+
+  const loadStoryStatus = async () => {
+    try {
+      const uid = getActiveTelegramId();
+      const res = await api.getStoryStatus(uid);
+      if (res && res.success) {
+        setDailyStory(res.story);
+        setStoryTimeLeft(res.story.timeRemainingSeconds || 0);
+      }
+    } catch (_) {}
+  };
+
+  useEffect(() => {
+    loadStoryStatus();
+  }, []);
+
+  useEffect(() => {
+    if (storyTimeLeft <= 0) return;
+    const interval = setInterval(() => {
+      setStoryTimeLeft((prev) => {
+        if (prev <= 1) {
+          loadStoryStatus();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [storyTimeLeft]);
 
   const [tasksState, setTasksState] = useState<{ [key: string]: { completed: boolean; claimed: boolean } }>(() => {
     if (typeof window !== 'undefined') {
@@ -805,6 +840,100 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                 </div>
               </button>
             )}
+
+            {/* Daily Telegram Story Bounty Card */}
+            <div className="w-full relative overflow-hidden bg-gradient-to-b from-[#0a1628] via-[#0d1424] to-[#070b14] border border-cyan-500/40 hover:border-cyan-400 rounded-3xl p-4 shadow-2xl shadow-cyan-950/30 transition-all">
+              <div className="absolute top-0 right-0 w-44 h-44 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+
+              <div className="flex items-center justify-between mb-3 relative z-10">
+                <div className="flex items-center gap-3">
+                  <div className="relative">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 via-blue-500 to-amber-400 p-0.5 shadow-lg shadow-cyan-500/30 shrink-0">
+                      <div className="w-full h-full bg-[#0a101f] rounded-[14px] flex items-center justify-center text-xl">
+                        📱
+                      </div>
+                    </div>
+                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#0a101f] animate-pulse" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-white font-extrabold text-base tracking-wide leading-tight">
+                        Daily Story Bounty
+                      </h3>
+                      <span className="bg-emerald-500/20 text-emerald-300 text-[10px] font-black px-2 py-0.5 rounded-full border border-emerald-500/40">
+                        +$0.03 USDT
+                      </span>
+                    </div>
+                    <p className="text-slate-400 text-xs mt-0.5 flex items-center gap-1 font-medium">
+                      <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      Post 1 story daily • 24h timer • Direct cash claim
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Status Box & Action */}
+              <div className="bg-[#050b16]/90 rounded-2xl p-3 border border-cyan-500/20 mb-3 relative z-10 flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    Status
+                  </div>
+                  <div className="font-extrabold text-xs text-white flex items-center gap-1.5 mt-0.5">
+                    {dailyStory?.status === 'CLAIMABLE' || (dailyStory?.status === 'PENDING' && storyTimeLeft <= 0) ? (
+                      <span className="text-emerald-400 flex items-center gap-1 animate-pulse">
+                        <Check className="w-3.5 h-3.5" /> Ready to Claim $0.03!
+                      </span>
+                    ) : dailyStory?.status === 'PENDING' && storyTimeLeft > 0 ? (
+                      <span className="text-amber-400 flex items-center gap-1 font-mono">
+                        <Clock className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '4s' }} />
+                        {Math.floor(storyTimeLeft / 3600)}h {Math.floor((storyTimeLeft % 3600) / 60)}m left
+                      </span>
+                    ) : (
+                      <span className="text-cyan-300 flex items-center gap-1">
+                        <Sparkles className="w-3.5 h-3.5" /> Ready to Post Today
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <span className="text-[10px] text-slate-400 block font-mono">Reward</span>
+                  <span className="text-xs font-black text-emerald-400">+$0.03 Cash</span>
+                </div>
+              </div>
+
+              {/* Action Button */}
+              <button
+                onClick={() => {
+                  triggerHaptic('medium');
+                  setIsStoryModalOpen(true);
+                }}
+                className={`w-full py-3.5 px-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xl ${
+                  dailyStory?.status === 'CLAIMABLE' || (dailyStory?.status === 'PENDING' && storyTimeLeft <= 0)
+                    ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 text-slate-950 shadow-emerald-500/40 hover:brightness-110 active:scale-[0.98]'
+                    : dailyStory?.status === 'PENDING' && storyTimeLeft > 0
+                    ? 'bg-[#141b2b] hover:bg-[#1a2338] border border-amber-500/40 text-amber-300'
+                    : 'bg-gradient-to-r from-cyan-500 via-blue-500 to-cyan-500 text-slate-950 shadow-cyan-500/30 hover:brightness-110 active:scale-[0.98]'
+                }`}
+              >
+                {dailyStory?.status === 'CLAIMABLE' || (dailyStory?.status === 'PENDING' && storyTimeLeft <= 0) ? (
+                  <>
+                    <Gift className="w-4 h-4 fill-slate-950" />
+                    <span>Claim $0.03 USDT Reward 💸</span>
+                  </>
+                ) : dailyStory?.status === 'PENDING' && storyTimeLeft > 0 ? (
+                  <>
+                    <Clock className="w-4 h-4 animate-spin" />
+                    <span>View 24h Story Timer ({Math.floor(storyTimeLeft / 3600)}h left)</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-4 h-4 fill-slate-950" />
+                    <span>Post Story & Earn $0.03 USDT 🚀</span>
+                  </>
+                )}
+              </button>
+            </div>
 
             <div className="w-full relative overflow-hidden bg-gradient-to-b from-[#10172e] via-[#0b1021] to-[#060a17] border border-yellow-500/40 rounded-3xl p-4 shadow-2xl">
 
@@ -1509,6 +1638,17 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           </div>
         )}
       </div>
+
+      {/* Daily Telegram Story Bounty Modal */}
+      <DailyStoryModal
+        isOpen={isStoryModalOpen}
+        onClose={() => setIsStoryModalOpen(false)}
+        telegramId={getActiveTelegramId()}
+        onRewardClaimed={() => {
+          loadStoryStatus();
+          if (onSuccess) onSuccess();
+        }}
+      />
     </div>
   );
 };

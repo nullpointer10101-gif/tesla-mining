@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { adminApi } from '../services/api';
+import { adminApi, api } from '../services/api';
 import toast, { Toaster } from 'react-hot-toast';
 import {
+  Share2,
   Zap,
   Lock,
   Radio,
@@ -446,6 +447,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const [maintenanceMessage, setMaintenanceMessage] = useState('');
   const [isSavingMaintenance, setIsSavingMaintenance] = useState(false);
 
+  // Daily Telegram Story Campaign state
+  const [storyCampaignEnabled, setStoryCampaignEnabled] = useState(true);
+  const [storyRewardUsd, setStoryRewardUsd] = useState(0.03);
+  const [isSavingStorySettings, setIsSavingStorySettings] = useState(false);
+
   // Telegram Broadcast Form State
   const [hypeTemplate, setHypeTemplate] = useState(PREBUILT_TEMPLATES[0].id);
   const [hypeContent, setHypeContent] = useState(PREBUILT_TEMPLATES[0].message);
@@ -605,6 +611,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     try {
       const data = await adminApi.getSettings();
       setSettings(data.settings || {});
+      const storyRes = await api.getStoryTemplates();
+      if (storyRes?.settings) {
+        setStoryCampaignEnabled(storyRes.settings.enabled !== false);
+        setStoryRewardUsd(storyRes.settings.rewardUsd || 0.03);
+      }
     } catch (e) {
       console.error('Failed to load settings:', e);
     }
@@ -724,6 +735,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       toast.error(e?.response?.data?.error || 'Failed to save maintenance settings');
     } finally {
       setIsSavingMaintenance(false);
+    }
+  };
+
+  const handleSaveStorySettings = async (enabled: boolean, reward: number) => {
+    setIsSavingStorySettings(true);
+    try {
+      const res = await adminApi.updateStorySettings({ enabled, rewardUsd: reward });
+      if (res && res.success) {
+        setStoryCampaignEnabled(res.settings.enabled !== false);
+        setStoryRewardUsd(res.settings.rewardUsd);
+        toast.success(`Daily Story Bounty updated: ${res.settings.enabled ? 'ACTIVE ($' + res.settings.rewardUsd.toFixed(2) + ')' : 'PAUSED'}`);
+      }
+    } catch (e: any) {
+      toast.error('Failed to update story settings');
+    } finally {
+      setIsSavingStorySettings(false);
     }
   };
 
@@ -1059,6 +1086,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
       setHypeButton2Url(tmpl.button2Url || '');
       toast.success(`Loaded "${tmpl.title}"`);
     }
+  };
+
+  const handleApplyEmojiHook = (hook: string) => {
+    setHypeContent((prev) => {
+      const trimmed = prev.trim();
+      const leadingMatch = trimmed.match(/^([\p{Extended_Pictographic}\u200d\ufe0f\s]+)/u);
+      if (leadingMatch && leadingMatch[1].trim()) {
+        return trimmed.replace(/^[\p{Extended_Pictographic}\u200d\ufe0f\s]+/u, `${hook} `);
+      }
+      return `${hook} ${trimmed}`;
+    });
+    toast.success(`Applied hook: ${hook}`);
   };
 
   const handleBanToggle = async (user: AdminUser) => {
@@ -3130,10 +3169,40 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     </span>
                   </div>
 
-                  {/* Fast Emoji Insertion Bar */}
+                  {/* 1-Click High-CTR Emoji Hook Inserter */}
+                  <div className="mb-2 p-2 bg-[#14161C] border border-amber-500/20 rounded-lg space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] text-amber-300 font-bold uppercase tracking-wider flex items-center gap-1.5">
+                        <span>🔥</span> 1-Click Chat List Emoji Hooks (High-CTR):
+                      </span>
+                      <span className="text-[9px] text-zinc-400 font-mono">Guarantees 3 visible emojis in chat preview</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {[
+                        { label: '🎁🔥🚀 Bonus Promo', hook: '🎁🔥🚀' },
+                        { label: '🎉💸💎 Instant Cashout', hook: '🎉💸💎' },
+                        { label: '⚡💰👑 2X Hashrate', hook: '⚡💰👑' },
+                        { label: '🚨💎🚀 Urgent Alert', hook: '🚨💎🚀' },
+                        { label: '👑💎⚡ VIP Reward', hook: '👑💎⚡' },
+                        { label: '💬👨‍💻⚡ Support', hook: '💬👨‍💻⚡' },
+                      ].map((item) => (
+                        <button
+                          key={item.hook}
+                          type="button"
+                          onClick={() => handleApplyEmojiHook(item.hook)}
+                          className="px-2.5 py-1 rounded bg-amber-500/10 hover:bg-amber-500/25 border border-amber-500/30 text-amber-200 text-[11px] font-mono font-bold transition-all cursor-pointer active:scale-95"
+                          title={`Set opening hook to ${item.hook}`}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Individual Quick Emoji Bar */}
                   <div className="flex items-center gap-1.5 flex-wrap mb-2 p-1.5 bg-[#14161C] border border-zinc-800 rounded-lg">
-                    <span className="text-[10px] text-zinc-500 uppercase font-bold mr-1">Insert Emoji:</span>
-                    {['🚀', '⚡', '🔥', '💎', '💰', '💸', '🎁', '👑', '✅', '📢', '🤖', '🛡️'].map((emoji) => (
+                    <span className="text-[10px] text-zinc-500 uppercase font-bold mr-1">Add Emoji:</span>
+                    {['🚀', '⚡', '🔥', '💎', '💰', '💸', '🎁', '👑', '✅', '📢', '🤖', '🛡️', '🎉', '📈', '✨'].map((emoji) => (
                       <button
                         key={emoji}
                         type="button"
@@ -3154,40 +3223,67 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                     className="w-full bg-[#14161C] border border-zinc-800 focus:border-amber-400 rounded-lg p-3 text-zinc-100 text-xs font-mono leading-relaxed focus:outline-none select-text"
                   />
 
-                  {/* Telegram Chat List Preview Snippet */}
-                  <div className="mt-3 bg-[#0d1017] border border-zinc-800/90 rounded-lg p-2.5">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-bold text-zinc-400 uppercase flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                        Telegram Chat List Preview (~30 chars)
-                      </span>
-                      <span className="text-[9px] text-zinc-500 font-mono">Real Mobile Chat Snippet</span>
-                    </div>
-                    <div className="bg-[#18222d] border border-[#232e3c] rounded-xl p-2.5 flex items-center gap-2.5 shadow-md">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-red-600 to-amber-500 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow">
-                        ⚡
-                      </div>
-                      <div className="flex-1 min-w-0">
+                  {/* Pixel-Perfect Telegram Android Chat List Preview Snippet */}
+                  {(() => {
+                    const firstLine = (hypeContent || '').split('\n')[0].replace(/<[^>]+>/g, '').trim();
+                    const leadingMatch = firstLine.match(/^([\p{Extended_Pictographic}\u200d\ufe0f\s]+)/u);
+                    const leadingCount = leadingMatch ? (leadingMatch[1].match(/\p{Extended_Pictographic}/gu) || []).length : 0;
+                    const isOptimal = leadingCount >= 2;
+
+                    return (
+                      <div className="mt-3 bg-[#0d1017] border border-zinc-800/90 rounded-lg p-3 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-white text-xs truncate">Tesla Mining ⚡</span>
-                          <span className="text-[10px] text-zinc-400 font-mono ml-2 shrink-0">12:00 PM</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 text-xs text-zinc-300 truncate mt-0.5">
-                          {hypePhotoUrl && (
-                            <span className="w-4 h-4 rounded bg-zinc-700/80 overflow-hidden shrink-0 inline-flex items-center justify-center text-[10px]">
-                              📸
-                            </span>
-                          )}
-                          <span className="truncate font-sans font-semibold text-amber-200">
-                            {hypeContent.split('\n')[0].replace(/<[^>]+>/g, '').slice(0, 42) || '🚀⚡💎 Preview message...'}
+                          <span className="text-[10px] font-bold text-zinc-300 uppercase flex items-center gap-1.5">
+                            <span className={`w-2 h-2 rounded-full ${isOptimal ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400 animate-ping'}`} />
+                            Mobile Telegram Chat List Preview
+                          </span>
+                          <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${
+                            isOptimal
+                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                              : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                          }`}>
+                            {isOptimal ? `✅ ${leadingCount} Emojis in Chat Snippet` : `⚠️ ${leadingCount} Emoji (Tap Hook Above)`}
                           </span>
                         </div>
+
+                        {/* Telegram Android Chat List Item (Matches User's App Exactly) */}
+                        <div className="bg-[#17212b] border border-[#232e3c] rounded-xl p-3 flex items-center gap-3 shadow-lg">
+                          <div className="relative w-11 h-11 rounded-full bg-gradient-to-tr from-rose-700 via-red-600 to-amber-500 flex items-center justify-center text-white font-extrabold text-xs shrink-0 shadow-md border border-white/10">
+                            TESLA
+                            <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-[#17212b] rounded-full" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-bold text-white text-xs truncate">Tesla Mining</span>
+                                <span className="text-[10px] text-zinc-500">🔕</span>
+                              </div>
+                              <span className="text-[10px] text-zinc-400 font-sans ml-2 shrink-0">1:21 PM</span>
+                            </div>
+                            <div className="flex items-center justify-between mt-1 gap-2">
+                              <div className="flex items-center gap-1.5 text-xs text-zinc-300 truncate min-w-0">
+                                {hypePhotoUrl && (
+                                  <span className="w-4 h-4 rounded bg-[#2b3a4a] overflow-hidden shrink-0 inline-flex items-center justify-center text-[10px]">
+                                    📸
+                                  </span>
+                                )}
+                                <span className="truncate font-sans font-medium text-zinc-100">
+                                  {firstLine || '🎁🔥🚀 Deposit $15 ➔ Get +$5.00 USDT Free!...'}
+                                </span>
+                              </div>
+                              <div className="w-5 h-5 rounded-full bg-[#2AABEE] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                                1
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <p className="text-[9.5px] text-zinc-400 leading-normal">
+                          📱 <strong className="text-zinc-200">How users see your broadcast:</strong> When a user looks at their Telegram chats, only the first 35–45 characters show up. Having 3 colorful emojis at the start makes it stand out against other channels and makes miners tap immediately!
+                        </p>
                       </div>
-                    </div>
-                    <p className="text-[9px] text-zinc-500 mt-1.5">
-                      💡 Tip: Keep 2–3 eye-catching emojis (e.g. <code>🚀🔥💰</code>) at the start of Line 1 so users see them instantly before opening.
-                    </p>
-                  </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -4340,6 +4436,82 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   >
                     Save Message
                   </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Daily Telegram Story Bounty Campaign Control Card */}
+            <div className={`bg-[#12141A] border rounded-xl p-6 space-y-4 shadow-xl ${storyCampaignEnabled ? 'border-cyan-500/50' : 'border-zinc-800/80'}`}>
+              <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${storyCampaignEnabled ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-400' : 'bg-zinc-800 border-zinc-700 text-zinc-400'}`}>
+                    <Share2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-white text-base flex items-center gap-2">
+                      📱 Daily Telegram Story Bounty
+                      <span className="text-[10px] bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded-full border border-cyan-500/40 font-mono">
+                        ${storyRewardUsd.toFixed(2)} USDT / 24h
+                      </span>
+                    </h3>
+                    <p className={`text-xs font-bold mt-0.5 ${storyCampaignEnabled ? 'text-emerald-400' : 'text-zinc-500'}`}>
+                      {storyCampaignEnabled
+                        ? '🟢 ACTIVE — All users can share 9:16 templates to their Telegram Stories and earn $0.03 daily'
+                        : '⏸️ PAUSED — Story bounty is currently disabled'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={isSavingStorySettings}
+                  onClick={() => handleSaveStorySettings(!storyCampaignEnabled, storyRewardUsd)}
+                  className={`px-4 py-2 rounded-lg font-extrabold text-xs cursor-pointer transition-all disabled:opacity-50 ${
+                    storyCampaignEnabled
+                      ? 'bg-rose-500 hover:bg-rose-400 text-white shadow-rose-950/40'
+                      : 'bg-emerald-500 hover:bg-emerald-400 text-black shadow-emerald-950/40'
+                  }`}
+                >
+                  {isSavingStorySettings
+                    ? 'Saving...'
+                    : storyCampaignEnabled
+                    ? 'Pause Campaign'
+                    : 'Activate Campaign'}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div>
+                  <label className="text-zinc-400 font-bold block mb-1">
+                    REWARD PER 24H CLAIM (USDT)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      max="1.00"
+                      value={storyRewardUsd}
+                      onChange={(e) => setStoryRewardUsd(Math.max(0.01, parseFloat(e.target.value) || 0.03))}
+                      className="w-full bg-[#181B22] border border-zinc-700 rounded-lg p-2.5 text-white text-xs font-mono focus:outline-none focus:border-cyan-500"
+                    />
+                    <button
+                      type="button"
+                      disabled={isSavingStorySettings}
+                      onClick={() => handleSaveStorySettings(storyCampaignEnabled, storyRewardUsd)}
+                      className="px-3.5 py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shrink-0 cursor-pointer disabled:opacity-50"
+                    >
+                      Save
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-zinc-400 font-bold block mb-1">
+                    ACTIVE 9:16 VERTICAL TEMPLATES
+                  </label>
+                  <div className="p-2.5 rounded-lg bg-[#181B22] border border-zinc-800 text-[11px] text-zinc-300 font-medium">
+                    ⚡ 3 templates loaded: <span className="text-amber-400 font-bold">Flash Deal ($15 ➔ +$5)</span>, <span className="text-cyan-400 font-bold">AI Superminer (10% Daily)</span>, <span className="text-emerald-400 font-bold">Instant Payouts ($0.10)</span>.
+                  </div>
                 </div>
               </div>
             </div>

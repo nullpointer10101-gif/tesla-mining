@@ -32,6 +32,7 @@ import {
   recordBroadcastHistory,
   executeGlobalAirdrop,
   getDailyAdStats,
+  getDailyStoryStats,
   syncDepositToSupabase,
   syncPayoutToSupabase,
   reconcileDepositsAndPayouts,
@@ -263,6 +264,7 @@ app.get('/api/user/:telegramId', async (req, res) => {
       lastWatchedAt: adStats.lastWatchedAt || 0,
       cooldownRemaining: Math.max(0, Math.ceil((7000 - (Date.now() - (adStats.lastWatchedAt || 0))) / 1000)),
     },
+    dailyStory: getDailyStoryStats(user),
   });
 });
 
@@ -967,6 +969,241 @@ app.post('/api/tasks/watch-ad', async (req, res) => {
     lastWatchedAt: now,
     cooldownRemaining: 7,
     message: `+${REWARD_POWER} Power awarded! (${adStats.count}/${MAX_DAILY} today)`,
+  });
+});
+
+// ==========================================
+// 12.4 Daily Telegram Story Bounty Campaign
+// ==========================================
+const DAILY_STORY_TEMPLATES = [
+  {
+    id: 'story_flash_deal',
+    title: '🎁 Deposit $15 ➔ Get +$5 Free',
+    tag: '⚡ FLASH DEAL',
+    tagColor: 'from-amber-500 to-orange-500',
+    imageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_flash_deal.webp',
+    fallbackImageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_flash_deal.jpg',
+    caption: '⚡ Tesla Mining Farm: Deposit $15 & get +$5.00 USDT Instant Withdrawable Bonus! Tap link to start 🚀',
+    stickerText: 'Claim Free $5 Bonus ➔',
+  },
+  {
+    id: 'story_superminer',
+    title: '🤖 Tesla AI Superminer',
+    tag: '🔥 10% DAILY',
+    tagColor: 'from-cyan-500 to-blue-500',
+    imageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_superminer.webp',
+    fallbackImageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_superminer.jpg',
+    caption: '🚀 Mined +100,000 GH/s on Tesla AI Cloud Hashrate! Cash out anytime from $0.10 USD 👇',
+    stickerText: 'Start Mining Free ⚡',
+  },
+  {
+    id: 'story_payout_vault',
+    title: '💸 Instant On-Chain Payouts',
+    tag: '✅ VERIFIED PROOF',
+    tagColor: 'from-emerald-500 to-teal-500',
+    imageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_payout_vault.webp',
+    fallbackImageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_payout_vault.jpg',
+    caption: '💸 Instant crypto payouts direct to wallet from $0.10! See live proofs @TeslaMiningPayouts 🛡️',
+    stickerText: 'Withdraw My Balance 💸',
+  },
+];
+
+// Get templates & active campaign settings
+app.get('/api/story/templates', (req, res) => {
+  const storySettings = db.settings?.dailyStory || {
+    enabled: true,
+    rewardUsd: 0.03,
+    durationHours: 24,
+  };
+  res.json({
+    success: true,
+    settings: storySettings,
+    templates: DAILY_STORY_TEMPLATES,
+  });
+});
+
+// Get user's live story status and countdown timer
+app.get('/api/story/status/:telegramId', async (req, res) => {
+  const { telegramId } = req.params;
+  if (!telegramId) return res.status(400).json({ success: false, error: 'telegramId is required' });
+
+  const user = await ensureUser(telegramId);
+  const story = getDailyStoryStats(user);
+  const now = Date.now();
+  const timeRemainingMs = story.status === 'PENDING' ? Math.max(0, Number(story.claimableAt || 0) - now) : 0;
+
+  res.json({
+    success: true,
+    story: {
+      ...story,
+      timeRemainingMs,
+      timeRemainingSeconds: Math.ceil(timeRemainingMs / 1000),
+    },
+    rewardUsd: db.settings?.dailyStory?.rewardUsd || 0.03,
+    enabled: db.settings?.dailyStory?.enabled !== false,
+  });
+});
+
+// Start the 24-hour verification timer when user posts story
+app.post('/api/story/start', async (req, res) => {
+  const { telegramId, templateId } = req.body;
+  if (!telegramId) return res.status(400).json({ success: false, error: 'telegramId is required' });
+
+  if (isUserBanned(telegramId)) {
+    return res.status(403).json({ success: false, error: 'User is banned' });
+  }
+
+  const user = await ensureUser(telegramId);
+  const story = getDailyStoryStats(user);
+  const now = Date.now();
+
+  // If already pending and timer is still running
+  if (story.status === 'PENDING' && Number(story.claimableAt) > now) {
+    const remainingMs = Number(story.claimableAt) - now;
+    return res.status(400).json({
+      success: false,
+      error: '24-hour verification timer is already running!',
+      story: {
+        ...story,
+        timeRemainingMs: remainingMs,
+        timeRemainingSeconds: Math.ceil(remainingMs / 1000),
+      },
+    });
+  }
+
+  // If already claimable, tell them to claim first
+  if (story.status === 'CLAIMABLE') {
+    return res.status(400).json({
+      success: false,
+      error: 'You have an unclaimed reward! Tap Claim $0.03 USDT first.',
+      story,
+    });
+  }
+
+  const DURATION_MS = (db.settings?.dailyStory?.durationHours || 24) * 60 * 60 * 1000;
+  story.status = 'PENDING';
+  story.startedAt = now;
+  story.claimableAt = now + DURATION_MS;
+  story.selectedTemplateId = templateId || 'story_flash_deal';
+
+  saveDb(user);
+  await syncUserImmediatelyToSupabase(user);
+
+  addAuditLog(
+    'STORY_TIMER_STARTED',
+    `User ${telegramId} posted Telegram Story (${templateId || 'story_flash_deal'}) and initiated 24h verification timer`,
+    String(telegramId)
+  );
+
+  res.json({
+    success: true,
+    message: '24-hour verification timer started! Return tomorrow to claim your $0.03 USDT.',
+    story: {
+      ...story,
+      timeRemainingMs: DURATION_MS,
+      timeRemainingSeconds: Math.ceil(DURATION_MS / 1000),
+    },
+  });
+});
+
+// Claim the $0.03 USDT reward once the 24 hours have elapsed
+app.post('/api/story/claim', async (req, res) => {
+  const { telegramId } = req.body;
+  if (!telegramId) return res.status(400).json({ success: false, error: 'telegramId is required' });
+
+  if (isUserBanned(telegramId)) {
+    return res.status(403).json({ success: false, error: 'User is banned' });
+  }
+
+  const user = await ensureUser(telegramId);
+  const story = getDailyStoryStats(user);
+  const now = Date.now();
+
+  // Verify eligibility: status must be CLAIMABLE or claimableAt must have passed
+  if (story.status !== 'CLAIMABLE' && (!story.claimableAt || story.claimableAt > now)) {
+    const remainingMs = Math.max(0, (story.claimableAt || 0) - now);
+    const hours = Math.floor(remainingMs / (1000 * 60 * 60));
+    const minutes = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
+    return res.status(400).json({
+      success: false,
+      error: `Story verification in progress. Claim unlocks in ${hours}h ${minutes}m.`,
+      story,
+    });
+  }
+
+  const rewardUsd = Number(db.settings?.dailyStory?.rewardUsd || 0.03);
+
+  // Credit directly to available USD balance (withdrawable)
+  user.usdBalance = Math.max(0, Number((Number(user.usdBalance || 0) + rewardUsd).toFixed(4)));
+
+  // Update story state
+  story.status = 'IDLE';
+  story.startedAt = 0;
+  story.claimableAt = 0;
+  story.lastClaimedAt = now;
+  story.totalClaimedCount = (story.totalClaimedCount || 0) + 1;
+  story.totalEarnedUsd = Number(((story.totalEarnedUsd || 0) + rewardUsd).toFixed(4));
+
+  // Immutable transaction log in Supabase
+  const txId = `tx_story_${telegramId}_${now}`;
+  if (isSupabaseConfigured()) {
+    try {
+      await supabase.from('transactions').upsert([{
+        id: txId,
+        telegram_id: String(telegramId),
+        type: 'DAILY_STORY_CLAIM',
+        amount_usd: rewardUsd,
+        usd_gained: rewardUsd,
+        power_gained: 0,
+        tokens_sold: 0,
+        bonus_power: 0,
+        created_at: now
+      }], { onConflict: 'id' });
+    } catch (e) {
+      console.warn('[Daily Story] Supabase tx sync:', e.message);
+    }
+  }
+
+  saveDb(user);
+  await syncUserImmediatelyToSupabase(user);
+
+  addAuditLog(
+    'STORY_REWARD_CLAIMED',
+    `User ${telegramId} completed 24h story verification and claimed $${rewardUsd.toFixed(2)} USDT (Total claimed: ${story.totalClaimedCount})`,
+    String(telegramId)
+  );
+
+  res.json({
+    success: true,
+    rewardUsd,
+    newBalance: user.usdBalance,
+    message: `🎉 Success! +$${rewardUsd.toFixed(2)} USDT credited to your balance!`,
+    story,
+  });
+});
+
+// Admin endpoint: update story campaign settings
+app.post('/api/admin/story-settings', requireAdminAuth, (req, res) => {
+  const { enabled, rewardUsd, durationHours } = req.body;
+  if (!db.settings) db.settings = {};
+  if (!db.settings.dailyStory) {
+    db.settings.dailyStory = {
+      enabled: true,
+      rewardUsd: 0.03,
+      durationHours: 24,
+    };
+  }
+
+  if (typeof enabled === 'boolean') db.settings.dailyStory.enabled = enabled;
+  if (typeof rewardUsd === 'number' && rewardUsd > 0) db.settings.dailyStory.rewardUsd = rewardUsd;
+  if (typeof durationHours === 'number' && durationHours > 0) db.settings.dailyStory.durationHours = durationHours;
+
+  saveDb();
+  addAuditLog('STORY_SETTINGS_UPDATE', `Updated daily story settings: enabled=${db.settings.dailyStory.enabled}, reward=$${db.settings.dailyStory.rewardUsd}`, 'SuperAdmin');
+
+  res.json({
+    success: true,
+    settings: db.settings.dailyStory,
   });
 });
 

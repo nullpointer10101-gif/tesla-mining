@@ -133,9 +133,19 @@ export function formatTelegramHtml(text) {
   res = res.replace(/(^|[^\\])\*([^*\n\r]+)\*/g, '$1<b>$2</b>');
   // Auto-convert markdown code `text` to <code>text</code>
   res = res.replace(/(^|[^\\])`([^`\n\r]+)`/g, '$1<code>$2</code>');
-  // Upgrade supported emojis to animated Telegram custom emojis (<tg-emoji>)
-  res = injectAnimatedEmojis(res);
-  return res;
+
+  // Preserve leading emoji hook as native Unicode so Telegram mobile chat list snippet renders ALL emojis in full color
+  const leadingMatch = res.match(/^([\p{Extended_Pictographic}\u200d\ufe0f\s]+)/u);
+  let leadingHook = '';
+  let bodyToInject = res;
+  if (leadingMatch && leadingMatch[1].trim()) {
+    leadingHook = leadingMatch[1];
+    bodyToInject = res.slice(leadingHook.length);
+  }
+
+  // Upgrade remaining emojis in body to animated Telegram custom emojis (<tg-emoji>)
+  const injectedBody = injectAnimatedEmojis(bodyToInject);
+  return leadingHook + injectedBody;
 }
 
 export const BUTTON_EMOJI_MAP = {
@@ -1006,14 +1016,29 @@ export async function broadcastTelegramMessage(payload) {
   const errors = [];
 
   let cleanMessageText = messageText.trim();
-  // Ensure every broadcast message starts with a high-CTR multi-emoji cluster (at least 3 animated emojis within first 6 chars)
-  // so Telegram mobile chat list snippet displays vibrant animated emojis moving before truncation
-  const hasMultiEmojiHook = /^(🚀⚡💎|🚀💸✅|🚀🔥⚡|🚀👑⚡|🚀📈💰|🚀🎁💎|🚀💬⚡|🚀🤖⚡|🚀💸🔐|🚀🤖💰|🚀⚡🎉)/.test(cleanMessageText);
-  if (!hasMultiEmojiHook) {
-    if (cleanMessageText.startsWith('🚀')) {
-      cleanMessageText = cleanMessageText.replace(/^🚀\s*/, '🚀⚡💎 ');
+  // Ensure every broadcast message starts with a high-CTR multi-emoji cluster (at least 2-3 vibrant emojis)
+  // so Telegram mobile chat list snippet displays vibrant full-color emojis before truncation
+  const leadingMatch = cleanMessageText.match(/^([\p{Extended_Pictographic}\u200d\ufe0f\s]+)/u);
+  const leadingEmojis = leadingMatch ? (leadingMatch[1].match(/\p{Extended_Pictographic}/gu) || []) : [];
+
+  if (leadingEmojis.length < 2) {
+    const lower = cleanMessageText.toLowerCase();
+    let hook = '🎁🔥🚀';
+    if (lower.includes('payout') || lower.includes('withdraw') || lower.includes('cashout') || lower.includes('proof')) {
+      hook = '🎉💸💎';
+    } else if (lower.includes('surge') || lower.includes('hashrate') || lower.includes('power') || lower.includes('double') || lower.includes('2x')) {
+      hook = '⚡💰👑';
+    } else if (lower.includes('alert') || lower.includes('urgent') || lower.includes('ending') || lower.includes('stop')) {
+      hook = '🚨💎🚀';
+    } else if (lower.includes('support') || lower.includes('help')) {
+      hook = '💬👨‍💻⚡';
+    }
+
+    if (leadingEmojis.length === 1) {
+      // Replace the lone emoji so it displays a full high-converting 3-emoji cluster in mobile chat lists
+      cleanMessageText = cleanMessageText.replace(/^[\p{Extended_Pictographic}\u200d\ufe0f\s]+/u, `${hook} `);
     } else {
-      cleanMessageText = `🚀⚡💎 ${cleanMessageText}`;
+      cleanMessageText = `${hook} ${cleanMessageText}`;
     }
   }
 
