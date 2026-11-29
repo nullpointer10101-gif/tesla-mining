@@ -139,22 +139,36 @@ export const DailyStoryModal: React.FC<DailyStoryModalProps> = ({
     return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
+  // Copy personal bot start link to clipboard
+  const handleCopyLink = () => {
+    triggerHaptic('light');
+    playFeedback('tap');
+    try {
+      navigator.clipboard.writeText(referralLink);
+      toast.success('Bot referral link copied to clipboard!', { icon: '📋' });
+    } catch (_) {
+      toast.error('Could not copy link');
+    }
+  };
+
   // 1-Click Native Telegram Story Share
   const handleShareStory = () => {
     triggerHaptic('medium');
     playFeedback('tap');
 
-    const fullCaption = `${currentTemplate.caption}\n\n👉 Join free: ${referralLink}`;
-    const didShareNative = TelegramService.shareToStory(currentTemplate.imageUrl, {
+    const fullCaption = `${currentTemplate.caption}\n\n👉 Join: ${referralLink}`;
+    const shareMedia = currentTemplate.fallbackImageUrl || currentTemplate.imageUrl;
+
+    const didShareNative = TelegramService.shareToStory(shareMedia, {
       text: fullCaption,
       widget_link: {
         url: referralLink,
-        name: currentTemplate.stickerText || 'Start Mining ⚡',
+        name: currentTemplate.stickerText || '⚡ Open Bot ➔',
       },
     });
 
     if (didShareNative) {
-      toast.success('Telegram Story Creator opened! Tap Post, then confirm below.', { icon: '🚀' });
+      toast.success('Telegram Story Creator opened with clickable bot link!', { icon: '🚀' });
       setHasSharedStory(true);
     } else {
       // Fallback: Copy link & open fallback Telegram share link
@@ -163,7 +177,7 @@ export const DailyStoryModal: React.FC<DailyStoryModalProps> = ({
       } catch (_) {}
       const fallbackUrl = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent(currentTemplate.caption)}`;
       TelegramService.openTelegramLink(fallbackUrl);
-      toast.success('Story caption & link copied to clipboard!', { icon: '📋' });
+      toast.success('Story caption & bot link copied to clipboard!', { icon: '📋' });
       setHasSharedStory(true);
     }
   };
@@ -401,6 +415,26 @@ export const DailyStoryModal: React.FC<DailyStoryModalProps> = ({
                     {currentTemplate.caption}
                   </p>
                 </div>
+              </div>
+            </div>
+
+            {/* Quick Copy Bot Link Button */}
+            <div className="mt-2.5 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className="flex-1 py-2 px-3 rounded-xl bg-[#141824] hover:bg-[#1a2030] border border-cyan-500/30 text-cyan-300 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-95 shadow-sm"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span className="truncate">Copy Direct Bot Link (t.me/teslaFarmbot?start={telegramId})</span>
+              </button>
+            </div>
+
+            {/* Clickable Bot Notice */}
+            <div className="mt-2 p-2 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-[10px] text-cyan-200 flex items-start gap-2 leading-relaxed">
+              <span className="text-xs shrink-0">🔗</span>
+              <div>
+                <strong className="text-white">Clickable Bot Link Included:</strong> When you share, Telegram automatically attaches the clickable <strong className="text-cyan-300">@{ 'teslaFarmbot' }</strong> link and on-screen sticker so anyone who taps your story opens the bot instantly!
               </div>
             </div>
           </div>
