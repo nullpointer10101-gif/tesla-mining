@@ -966,6 +966,9 @@ export async function broadcastTelegramMessage(payload) {
       .map(b => {
         let text = b.text.trim();
         let url = b.url?.trim() || BOT_CONFIG.webAppUrl;
+        if (url.includes('tesla-mini-app.vercel.app')) {
+          url = url.replace('tesla-mini-app.vercel.app', 'tesla-mining.pages.dev');
+        }
         let btnObj;
         
         // Telegram rules:
@@ -1015,7 +1018,7 @@ export async function broadcastTelegramMessage(payload) {
   let deactivatedCount = 0;
   const errors = [];
 
-  let cleanMessageText = messageText.trim();
+  let cleanMessageText = messageText.trim().replaceAll('tesla-mini-app.vercel.app', 'tesla-mining.pages.dev');
   // Ensure every broadcast message starts with a high-CTR multi-emoji cluster (at least 2-3 vibrant emojis)
   // so Telegram mobile chat list snippet displays vibrant full-color emojis before truncation
   const leadingMatch = cleanMessageText.match(/^([\p{Extended_Pictographic}\u200d\ufe0f\s]+)/u);

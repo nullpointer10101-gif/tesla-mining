@@ -3014,17 +3014,22 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
   const { templateId, title, message, photoUrl, buttons, targetAudience = 'ALL', sendToTelegram = true, setAsBanner, messageEffectId } = req.body;
   
   const approvedTemplate = getApprovedTemplate(templateId, message);
-  const safeMessage = (message && String(message).trim()) ? String(message).trim() : (approvedTemplate ? approvedTemplate.message : '');
+  const rawMsg = (message && String(message).trim()) ? String(message).trim() : (approvedTemplate ? approvedTemplate.message : '');
+  const safeMessage = rawMsg ? rawMsg.replaceAll('tesla-mini-app.vercel.app', 'tesla-mining.pages.dev') : '';
   if (!safeMessage) {
     return res.status(400).json({ error: 'Message cannot be empty. Please provide message text or choose a template.' });
   }
 
   const safeTitle = approvedTemplate?.title || title || 'Instant Broadcast';
   const safePhotoUrl = resolveBroadcastPhotoUrl(photoUrl, approvedTemplate?.photoUrl);
-  const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
+  const rawButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
     { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mining.pages.dev', isWebApp: true },
     ...(approvedTemplate?.button2Text ? [{ text: approvedTemplate.button2Text, url: approvedTemplate.button2Url || 'https://t.me/TeslaMiningPayouts' }] : [])
   ];
+  const safeButtons = rawButtons.map(b => ({
+    ...b,
+    url: b.url ? String(b.url).replaceAll('tesla-mini-app.vercel.app', 'tesla-mining.pages.dev') : 'https://tesla-mining.pages.dev'
+  }));
 
   const targetIds = await getBroadcastTargetIds(targetAudience);
   const totalAudience = targetIds.length;
