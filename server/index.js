@@ -981,8 +981,8 @@ const DAILY_STORY_TEMPLATES = [
     title: '🎁 Deposit $15 ➔ Get +$5 Free',
     tag: '⚡ FLASH DEAL',
     tagColor: 'from-amber-500 to-orange-500',
-    imageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_flash_deal.webp',
-    fallbackImageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_flash_deal.jpg',
+    imageUrl: 'https://tesla-mining.pages.dev/assets/stories/tesla_story_flash_deal.webp',
+    fallbackImageUrl: 'https://tesla-mining.pages.dev/assets/stories/tesla_story_flash_deal.jpg',
     caption: '🎁 Deposit $15 get +$5.00 USDT Bonus! 💰\n👉 Tap @teslaFarmbot to open bot',
     stickerText: '⚡ Open Bot (Claim $5) ➔',
   },
@@ -991,8 +991,8 @@ const DAILY_STORY_TEMPLATES = [
     title: '🤖 Tesla AI Superminer',
     tag: '🔥 10% DAILY',
     tagColor: 'from-cyan-500 to-blue-500',
-    imageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_superminer.webp',
-    fallbackImageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_superminer.jpg',
+    imageUrl: 'https://tesla-mining.pages.dev/assets/stories/tesla_story_superminer.webp',
+    fallbackImageUrl: 'https://tesla-mining.pages.dev/assets/stories/tesla_story_superminer.jpg',
     caption: '🚀 10% Daily Crypto on Tesla AI Rig! ⚡\n👉 Tap @teslaFarmbot to open bot',
     stickerText: '🚀 Open Bot (Start Free) ⚡',
   },
@@ -1001,8 +1001,8 @@ const DAILY_STORY_TEMPLATES = [
     title: '💸 Instant On-Chain Payouts',
     tag: '✅ VERIFIED PROOF',
     tagColor: 'from-emerald-500 to-teal-500',
-    imageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_payout_vault.webp',
-    fallbackImageUrl: 'https://tesla-mini-app.vercel.app/assets/stories/tesla_story_payout_vault.jpg',
+    imageUrl: 'https://tesla-mining.pages.dev/assets/stories/tesla_story_payout_vault.webp',
+    fallbackImageUrl: 'https://tesla-mining.pages.dev/assets/stories/tesla_story_payout_vault.jpg',
     caption: '💸 Instant Crypto Payouts from $0.10! 🛡️\n👉 Tap @teslaFarmbot to open bot',
     stickerText: '💸 Open Bot (Withdraw) ➔',
   },
@@ -3022,7 +3022,7 @@ app.post('/api/admin/broadcast', requireAdminAuth, async (req, res) => {
   const safeTitle = approvedTemplate?.title || title || 'Instant Broadcast';
   const safePhotoUrl = resolveBroadcastPhotoUrl(photoUrl, approvedTemplate?.photoUrl);
   const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
-    { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true },
+    { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mining.pages.dev', isWebApp: true },
     ...(approvedTemplate?.button2Text ? [{ text: approvedTemplate.button2Text, url: approvedTemplate.button2Url || 'https://t.me/TeslaMiningPayouts' }] : [])
   ];
 
@@ -3113,7 +3113,7 @@ app.post('/api/admin/broadcast/test', requireAdminAuth, async (req, res) => {
 
   const safePhotoUrl = resolveBroadcastPhotoUrl(photoUrl, approvedTemplate?.photoUrl);
   const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
-    { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true }
+    { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mining.pages.dev', isWebApp: true }
   ];
 
   const tgResult = await broadcastTelegramMessage({
@@ -3158,7 +3158,7 @@ app.post('/api/admin/broadcast/schedule', requireAdminAuth, (req, res) => {
   const safeTitle = approvedTemplate?.title || title || 'Scheduled Broadcast';
   const safePhotoUrl = resolveBroadcastPhotoUrl(photoUrl, approvedTemplate?.photoUrl);
   const safeButtons = buttons && Array.isArray(buttons) && buttons.length > 0 ? buttons : [
-    { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mini-app.vercel.app', isWebApp: true }
+    { text: approvedTemplate?.button1Text || approvedTemplate?.buttonText || 'Open App ➔', url: approvedTemplate?.button1Url || approvedTemplate?.buttonUrl || 'https://tesla-mining.pages.dev', isWebApp: true }
   ];
 
   const scheduleTime = Number(scheduledFor);
@@ -3550,7 +3550,7 @@ export async function mirrorLatestPayoutProof(force = false) {
       // Mark in Supabase BEFORE sending to block other containers
       await markMirrorPostSent(post.formattedId);
 
-      const sendRes = await sendChannelPost(targetChannel, message, buttons, 'https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg');
+      const sendRes = await sendChannelPost(targetChannel, message, buttons, 'https://tesla-mining.pages.dev/assets/promos/cyber_payout_vault.jpg');
       if (sendRes && sendRes.ok) {
         lastMirrored = post;
         if (!config.mirroredPostIds.includes(post.formattedId)) {
@@ -3680,7 +3680,7 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
     ]
   ];
 
-  const sendRes = await sendChannelPost(targetChannel, testMsg, buttons, 'https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg');
+  const sendRes = await sendChannelPost(targetChannel, testMsg, buttons, 'https://tesla-mining.pages.dev/assets/promos/cyber_payout_vault.jpg');
   if (sendRes && sendRes.ok) {
     if (!db.settings) db.settings = {};
     if (!db.settings.autoMirror) db.settings.autoMirror = {};

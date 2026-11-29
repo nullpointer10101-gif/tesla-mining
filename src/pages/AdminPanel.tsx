@@ -102,14 +102,14 @@ export const PREBUILT_TEMPLATES = [
     "title": "🎁 Deposit $15 ➔ Get +$5 USDT Free",
     "category": "BONUS PROMO",
     "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
-    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/real_elon_modelx.jpg",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/real_elon_modelx.jpg",
     "message": "🚀⚡💎 <b>CLAIM FREE $5.00 USDT!</b> 🎁\n\n💎 <b>Deposit:</b> $15.00 USDT\n🎁 <b>Instant Bonus:</b> +$5.00 USDT (Withdrawable)\n💰 <b>Daily Return:</b> $1.50/day (10% Daily)\n\n🔥 <i>Unlocks instant on-chain withdrawals!</i> 👇",
     "button1Text": "🎁 Claim Free $5 Bonus ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
     "button2Text": "💎 Live Payout Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "🎁 Claim Free $5 Bonus ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
   },
   {
     "id": "withdraw_proof_010",
@@ -118,11 +118,11 @@ export const PREBUILT_TEMPLATES = [
     "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
     "message": "🚀💸✅ <b>INSTANT PAYOUTS LIVE!</b> 💎\n\n💰 <b>Min Cashout:</b> $0.10 USD\n🚀 <b>Speed:</b> Direct On-Chain\n💎 <b>Proofs:</b> @TeslaMiningPayouts\n\nTap below to withdraw your mined balance 👇",
     "button1Text": "💸 Cash Out ($0.10 Min) ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=payout",
+    "button1Url": "https://tesla-mining.pages.dev?mode=payout",
     "button2Text": "💎 Live Proofs Channel",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "💸 Cash Out ($0.10 Min) ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=payout"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=payout"
   },
   {
     "id": "deposit_surge_2x",
@@ -131,11 +131,11 @@ export const PREBUILT_TEMPLATES = [
     "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
     "message": "🚀🔥⚡ <b>LIMITED 2X POWER SURGE!</b> 💎\n\nEvery deposit gets <b>DOUBLE hashrate</b> right now:\n\n⚡ <b>$5</b> ➔ 100,000 GH/s\n⚡ <b>$10</b> ➔ 200,000 GH/s\n⚡ <b>$25</b> ➔ 500,000 GH/s\n\nBoost before the timer ends 👇",
     "button1Text": "🔥 Claim 2X Power Surge ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
     "button2Text": "💎 Live Payout Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "🔥 Claim 2X Power Surge ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
   },
   {
     "id": "official_support_update",
@@ -146,7 +146,7 @@ export const PREBUILT_TEMPLATES = [
     "button1Text": "💬 Contact Support (@TeslaOfficalSupport)",
     "button1Url": "https://t.me/TeslaOfficalSupport",
     "button2Text": "⚡ Open Tesla Mining App",
-    "button2Url": "https://tesla-mini-app.vercel.app",
+    "button2Url": "https://tesla-mining.pages.dev",
     "buttonText": "💬 Contact Support (@TeslaOfficalSupport)",
     "buttonUrl": "https://t.me/TeslaOfficalSupport"
   },
@@ -157,11 +157,11 @@ export const PREBUILT_TEMPLATES = [
     "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
     "message": "🚀📈💰 <b>EARN 10% DAILY INCOME!</b> ⚡\n\n💰 <b>$5</b> ➔ $0.50/day\n💰 <b>$10</b> ➔ $1.00/day\n💰 <b>$25</b> ➔ $2.50/day\n\n💸 Cash out anytime from $0.10 USD 👇",
     "button1Text": "⚡ Deposit & Earn 10% Daily ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
     "button2Text": "💎 Live Payout Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "⚡ Deposit & Earn 10% Daily ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
   },
   {
     "id": "verification_unlock_3usd",
@@ -170,11 +170,11 @@ export const PREBUILT_TEMPLATES = [
     "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
     "message": "🚀💎🔓 <b>UNLOCK ON-CHAIN PAYOUTS!</b> ⚡\n\nMake a quick 1-time deposit to verify your wallet and unlock payouts permanently.\n\n✅ <b>Start from $5.00 USDT</b>\n📈 <b>Earn 10% Daily</b> automatically\n💸 <b>Min Cashout:</b> $0.10 USD 👇",
     "button1Text": "💎 Verify & Unlock ($5) ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
     "button2Text": "🏆 Proofs Channel",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "💎 Verify & Unlock ($5) ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
   },
   {
     "id": "cyber_rig_10usd",
@@ -183,11 +183,11 @@ export const PREBUILT_TEMPLATES = [
     "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
     "message": "🚀🤖⚡ <b>TESLA CYBERRIG 100K ACTIVE!</b> 🔥\n\n🔥 <b>Invest:</b> $10.00 USDT\n⚡ <b>Power:</b> +100,000 GH/s\n💰 <b>Profit:</b> $1.00/day (10% Daily)\n\nActivate your rig and earn every second 👇",
     "button1Text": "🤖 Deploy CyberRig ($10) ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
     "button2Text": "💎 Live Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "🤖 Deploy CyberRig ($10) ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
   },
   {
     "id": "watch_ads_free_ghs",
@@ -196,11 +196,11 @@ export const PREBUILT_TEMPLATES = [
     "tagColor": "text-sky-400 bg-sky-500/10 border-sky-500/30",
     "message": "🚀📺🎁 <b>CLAIM FREE MINING POWER!</b> ⚡\n\n⚡ Watch short ads for <b>+25 GH/s</b> each\n🔥 Up to <b>+500 GH/s</b> free every day\n\nTap below to boost your speed for free 👇",
     "button1Text": "📺 Watch & Earn Free Power ⚡",
-    "button1Url": "https://tesla-mini-app.vercel.app",
+    "button1Url": "https://tesla-mining.pages.dev",
     "button2Text": "💎 Payouts Channel",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "📺 Watch & Earn Free Power ⚡",
-    "buttonUrl": "https://tesla-mini-app.vercel.app"
+    "buttonUrl": "https://tesla-mining.pages.dev"
   },
   {
     "id": "mining_rig_idle_alert",
@@ -209,11 +209,11 @@ export const PREBUILT_TEMPLATES = [
     "tagColor": "text-yellow-400 bg-yellow-500/10 border-yellow-500/30",
     "message": "🚀🔔💰 <b>6H MINING CYCLE FINISHED!</b> ⚡\n\n💰 Your mined tokens are ready to claim.\n🚀 Tap <b>CLAIM &amp; START</b> to keep earning at 100% speed 👇",
     "button1Text": "⚡ Claim & Restart Miner (6h) ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app",
+    "button1Url": "https://tesla-mining.pages.dev",
     "button2Text": "💎 Upgrade Power",
-    "button2Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button2Url": "https://tesla-mining.pages.dev?mode=deposit",
     "buttonText": "⚡ Claim & Restart Miner (6h) ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app"
+    "buttonUrl": "https://tesla-mining.pages.dev"
   },
   {
     "id": "referrals_15pct_crate",
@@ -222,11 +222,11 @@ export const PREBUILT_TEMPLATES = [
     "tagColor": "text-pink-400 bg-pink-500/10 border-pink-500/30",
     "message": "🚀👥🎁 <b>EARN 15% INSTANT CASH!</b> 💰\n\n🎁 <b>1 Invite</b> = 1 Mystery Crate (Up to 5,000⚡)\n💰 <b>15% Commission</b> on every friend's deposit\n\nShare your link and earn together 👇",
     "button1Text": "👥 Open App & Invite Friends 🚀",
-    "button1Url": "https://tesla-mini-app.vercel.app",
+    "button1Url": "https://tesla-mining.pages.dev",
     "button2Text": "💎 Live Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "👥 Open App & Invite Friends 🚀",
-    "buttonUrl": "https://tesla-mini-app.vercel.app"
+    "buttonUrl": "https://tesla-mining.pages.dev"
   },
   {
     "id": "reinvest_boost_5pct",
@@ -235,11 +235,11 @@ export const PREBUILT_TEMPLATES = [
     "tagColor": "text-teal-400 bg-teal-500/10 border-teal-500/30",
     "message": "🚀💎📈 <b>REINVEST FOR +5% EXTRA GH/S!</b> ⚡\n\nReinvest your balance to grow your daily income faster:\n\n🎁 <b>+5% Extra GH/s</b> on every reinvest\n⚡ <b>0% Fees</b> — instant power upgrade 👇",
     "button1Text": "💎 Reinvest Balance (+5% Bonus) ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app",
+    "button1Url": "https://tesla-mining.pages.dev",
     "button2Text": "🏆 Proofs Channel",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "💎 Reinvest Balance (+5% Bonus) ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app"
+    "buttonUrl": "https://tesla-mining.pages.dev"
   },
   {
     "id": "optimus_whale_25usd",
@@ -248,95 +248,95 @@ export const PREBUILT_TEMPLATES = [
     "tagColor": "text-purple-400 bg-purple-500/10 border-purple-500/30",
     "message": "🚀👑⚡ <b>OPTIMUS VIP CLUSTER OPEN!</b> 💎\n\n⚡ <b>Power:</b> +300,000 GH/s (+20% Bonus)\n💰 <b>Daily Yield:</b> $2.50+/day\n💎 <b>VIP Perks:</b> Priority instant payouts\n\nDeploy your VIP miner now 👇",
     "button1Text": "👑 Deploy VIP Rig ($25) ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
     "button2Text": "💎 VIP Payouts",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "👑 Deploy VIP Rig ($25) ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
   },
   {
     "id": "real_elon_stage_promo",
     "title": "⚡ Elon Musk: Tesla AI Mining Live",
     "category": "REAL PHOTO",
     "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
-    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/real_elon_modelx.jpg",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/real_elon_modelx.jpg",
     "message": "🚀⚡💎 <b>TESLA AI MINING NETWORK LIVE!</b> 🔥\n\nBacked by next-gen Tesla cloud compute — earn <b>10% daily</b> on your active rig.\n\n💰 Start from <b>$5 USDT</b> • Instant on-chain payouts 👇",
     "button1Text": "⚡ Start Mining Now ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
     "button2Text": "💎 Live Payout Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "⚡ Start Mining Now ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
   },
   {
     "id": "real_tesla_factory_promo",
     "title": "🤖 Tesla Gigafactory: Cloud Hashrate",
     "category": "REAL PHOTO",
     "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
-    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/real_tesla_gigafactory.jpg",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/real_tesla_gigafactory.jpg",
     "message": "🚀🤖⚡ <b>GIGAFACTORY CLOUD POWER!</b> 🏭\n\nScale your daily crypto income with industrial-grade mining capacity.\n\n🔥 <b>$10</b> ➔ $1.00/day • <b>$25</b> ➔ $2.50/day\n💸 Cash out anytime from $0.10 USD 👇",
     "button1Text": "⚡ Upgrade Hashrate ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
     "button2Text": "💎 Proofs Channel",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "⚡ Upgrade Hashrate ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
   },
   {
     "id": "elon_vip_program",
     "title": "👑 Elon Musk VIP: $10 ➔ Daily AI Yield",
     "category": "IMAGE PROMO",
     "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
-    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/elon_tesla_vip.jpg",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/elon_tesla_vip.jpg",
     "message": "🚀👑⚡ <b>ELON VIP ACCESS UNLOCKED!</b> 💎\n\nJoin Elon's next-gen AI mining network and earn daily crypto passively.\n\n💰 <b>Start from $10 USDT</b>\n📈 <b>10% Daily Profit</b> • Instant Withdrawals 👇",
     "button1Text": "👑 Activate VIP Access ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
     "button2Text": "💎 Live Payout Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "👑 Activate VIP Access ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
   },
   {
     "id": "tesla_datacenter_yield",
     "title": "⚡ Tesla AI Datacenter: 10% Daily Returns",
     "category": "IMAGE PROMO",
     "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
-    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/tesla_datacenter_ai.jpg",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/tesla_datacenter_ai.jpg",
     "message": "🚀⚡💎 <b>TESLA AI SUPERCLUSTER IS LIVE!</b> 🤖\n\nReal cloud GPU power mining 24/7 for you.\n\n🔥 <b>$5</b> ➔ $0.50/day • <b>$25</b> ➔ $2.50/day\n💸 Cash out anytime from $0.10 USD 👇",
     "button1Text": "⚡ Rent Cloud Power ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
     "button2Text": "💎 Proofs Channel",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "⚡ Rent Cloud Power ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
   },
   {
     "id": "cyber_vault_payouts",
     "title": "💸 CyberVault: Instant On-Chain Payouts",
     "category": "IMAGE PROMO",
     "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
-    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/cyber_payout_vault.jpg",
     "message": "🚀💸🔐 <b>CYBERVAULT PAYOUTS OPEN 24/7!</b> 💎\n\nInstant USDT, TON, BNB & TRX withdrawals straight to your wallet.\n\n✅ <b>Min Cashout:</b> $0.10 USD\n🚀 <b>Speed:</b> Direct On-Chain 👇",
     "button1Text": "💸 Withdraw Now ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=payout",
+    "button1Url": "https://tesla-mining.pages.dev?mode=payout",
     "button2Text": "💎 Live Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "💸 Withdraw Now ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=payout"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=payout"
   },
   {
     "id": "optimus_auto_miner",
     "title": "🤖 Optimus AI Rig: Automated 24/7 Profit",
     "category": "IMAGE PROMO",
     "tagColor": "text-sky-400 bg-sky-500/10 border-sky-500/30",
-    "photoUrl": "https://tesla-mini-app.vercel.app/assets/promos/optimus_mining_rig.jpg",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/optimus_mining_rig.jpg",
     "message": "🚀🤖💰 <b>OPTIMUS 24/7 AUTO-MINER READY!</b> ⚡\n\nSet up your rig once and collect automated crypto rewards every hour.\n\n⚡ <b>+100,000 GH/s</b> for just $10 USDT\n💰 <b>Earns $1.00/day</b> automatically 👇",
     "button1Text": "🤖 Start Optimus Miner ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=deposit",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
     "button2Text": "⚡ Open App",
-    "button2Url": "https://tesla-mini-app.vercel.app",
+    "button2Url": "https://tesla-mining.pages.dev",
     "buttonText": "🤖 Start Optimus Miner ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=deposit"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
   },
   {
     "id": "tesla_payout_proof_live",
@@ -345,11 +345,11 @@ export const PREBUILT_TEMPLATES = [
     "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
     "message": "🚀💸✅ <b>PAYOUTS ARE DROPPING LIVE!</b> 💎\n\nMiners are cashing out on-chain right now.\n💎 See verified receipts: @TeslaMiningPayouts\n\nCheck your balance &amp; cash out from $0.10 👇",
     "button1Text": "💸 Withdraw My Balance ➔",
-    "button1Url": "https://tesla-mini-app.vercel.app?mode=payout",
+    "button1Url": "https://tesla-mining.pages.dev?mode=payout",
     "button2Text": "💎 See Live Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "💸 Withdraw My Balance ➔",
-    "buttonUrl": "https://tesla-mini-app.vercel.app?mode=payout"
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=payout"
   }
 ];
 
@@ -3378,14 +3378,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
                     {[
-                      { label: '📸 Elon Musk (Real)', url: 'https://tesla-mini-app.vercel.app/assets/promos/real_elon_musk.jpg' },
-                      { label: '📸 Elon On Stage (Real)', url: 'https://tesla-mini-app.vercel.app/assets/promos/real_elon_modelx.jpg' },
-                      { label: '📸 Cybertruck (Real)', url: 'https://tesla-mini-app.vercel.app/assets/promos/real_cybertruck.jpg' },
-                      { label: '📸 Gigafactory (Real)', url: 'https://tesla-mini-app.vercel.app/assets/promos/real_tesla_gigafactory.jpg' },
-                      { label: '⚡ Elon Tesla VIP (AI)', url: 'https://tesla-mini-app.vercel.app/assets/promos/elon_tesla_vip.jpg' },
-                      { label: '🖥️ Tesla Datacenter', url: 'https://tesla-mini-app.vercel.app/assets/promos/tesla_datacenter_ai.jpg' },
-                      { label: '💸 Cyber Payout Vault', url: 'https://tesla-mini-app.vercel.app/assets/promos/cyber_payout_vault.jpg' },
-                      { label: '🤖 Optimus AI Rig', url: 'https://tesla-mini-app.vercel.app/assets/promos/optimus_mining_rig.jpg' },
+                      { label: '📸 Elon Musk (Real)', url: 'https://tesla-mining.pages.dev/assets/promos/real_elon_musk.jpg' },
+                      { label: '📸 Elon On Stage (Real)', url: 'https://tesla-mining.pages.dev/assets/promos/real_elon_modelx.jpg' },
+                      { label: '📸 Cybertruck (Real)', url: 'https://tesla-mining.pages.dev/assets/promos/real_cybertruck.jpg' },
+                      { label: '📸 Gigafactory (Real)', url: 'https://tesla-mining.pages.dev/assets/promos/real_tesla_gigafactory.jpg' },
+                      { label: '⚡ Elon Tesla VIP (AI)', url: 'https://tesla-mining.pages.dev/assets/promos/elon_tesla_vip.jpg' },
+                      { label: '🖥️ Tesla Datacenter', url: 'https://tesla-mining.pages.dev/assets/promos/tesla_datacenter_ai.jpg' },
+                      { label: '💸 Cyber Payout Vault', url: 'https://tesla-mining.pages.dev/assets/promos/cyber_payout_vault.jpg' },
+                      { label: '🤖 Optimus AI Rig', url: 'https://tesla-mining.pages.dev/assets/promos/optimus_mining_rig.jpg' },
                       { label: '⚡ Official File ID', url: 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E' },
                       { label: '🚫 No Photo', url: '' },
                     ].map((preset) => {

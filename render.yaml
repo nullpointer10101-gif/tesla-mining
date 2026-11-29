@@ -25,9 +25,9 @@ services:
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: WEBAPP_URL
-        value: https://tesla-mini-app.vercel.app
+        value: https://tesla-mining.pages.dev
       - key: BOT_PHOTO_URL
-        value: https://tesla-mini-app.vercel.app/tesla_core_scene.jpg
+        value: https://tesla-mining.pages.dev/tesla_core_scene.jpg
       - key: PAYOUT_CHANNEL_URL
         value: https://t.me/TeslaMiningPayouts
       - key: INFO_CHANNEL_URL
