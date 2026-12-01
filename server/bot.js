@@ -429,7 +429,7 @@ async function sendWelcome(chatId, fromUser, refCode) {
 
 Your first tokens are waiting! 👇`;
 
-  const userAppUrl = `${BOT_CONFIG.webAppUrl}?v=2.2&tgId=${fromId}${refCode ? `&startapp=${encodeURIComponent(refCode)}` : ''}`;
+  const userAppUrl = `${BOT_CONFIG.webAppUrl}?v=3.0&tgId=${fromId}${refCode ? `&startapp=${encodeURIComponent(refCode)}` : ''}`;
 
   // Configure user-specific chat menu button matching HashBee
   tgRequest('setChatMenuButton', {
