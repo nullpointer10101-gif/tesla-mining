@@ -99,6 +99,20 @@ export const LOCKED_MASTER_WALLETS = [
 
 export const PREBUILT_TEMPLATES = [
   {
+    "id": "referral_rush_5gram",
+    "title": "🔥 Referral Rush: Win Up to 5.00 GRAM!",
+    "category": "REFERRAL RUSH",
+    "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/real_elon_modelx.jpg",
+    "message": "🚀🔥💎 <b>REFERRAL RUSH IS LIVE — WIN UP TO 5.00 GRAM!</b> ⚡\n\nInvite genuine friends to Tesla Mining! When your invited friends complete <b>3 Promoter tasks</b>, you unlock instant milestone rewards:\n\n⚡ <b>5 Friends</b> ➔ 0.05 GRAM\n🔥 <b>25 Friends</b> ➔ 0.25 GRAM\n💎 <b>100 Friends</b> ➔ 1.00 GRAM\n👑 <b>500 Friends</b> ➔ 5.00 GRAM\n\n💸 <b>Payouts:</b> USDT (BEP20) or GRAM Wallet\n👇 Tap below to grab your invite link &amp; start earning!",
+    "button1Text": "🔥 Open Referral Rush ➔",
+    "button1Url": "https://tesla-mining.pages.dev/?campaign=referral-rush",
+    "button2Text": "💎 Verified Payout Proofs",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "🔥 Open Referral Rush ➔",
+    "buttonUrl": "https://tesla-mining.pages.dev/?campaign=referral-rush"
+  },
+  {
     "id": "bonus_5usdt_gift",
     "title": "🎁 Deposit $15 ➔ Get +$5 USDT Free",
     "category": "BONUS PROMO",
@@ -392,6 +406,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     if (tabParam === 'referral-campaign' || tabParam === 'referralCampaign') return 'referralCampaign';
     return 'overview';
   });
+  const [campaignSubTab, setCampaignSubTab] = useState<'overview' | 'payouts'>('overview');
 
   // Admin Tasks / Bounties
   const [adminTasks, setAdminTasks] = useState<any[]>([]);
@@ -2660,6 +2675,31 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
            ========================================================================= */}
         {currentTab === 'withdrawals' && (
           <div className="space-y-6">
+            {/* Dedicated Quick-Jump Banner to Referral Campaign Payouts */}
+            <div className="bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-rose-500/15 border border-amber-500/40 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">🔥</span>
+                <div>
+                  <div className="text-sm font-black text-amber-300">
+                    Referral Rush Campaign Payouts
+                  </div>
+                  <div className="text-xs text-zinc-300">
+                    Referral Rush milestone claims (USDT BEP20 / GRAM) are managed in their own dedicated payout queue.
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCampaignSubTab('payouts');
+                  setCurrentTab('referralCampaign');
+                }}
+                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs cursor-pointer shadow-md"
+              >
+                Open Campaign Payouts Queue ➔
+              </button>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-black text-white text-lg sm:text-xl tracking-tight">
@@ -4406,7 +4446,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
         {/* =========================================================================
             TAB 7B: REFERRAL CAMPAIGN (REFERRAL RUSH)
            ========================================================================= */}
-        {currentTab === 'referralCampaign' && <ReferralCampaignView />}
+        {currentTab === 'referralCampaign' && <ReferralCampaignView initialSubTab={campaignSubTab} />}
 
         {/* =========================================================================
             TAB 7: SETTINGS & PERMANENTLY LOCKED MASTER WALLETS

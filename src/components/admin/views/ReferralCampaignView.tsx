@@ -25,8 +25,12 @@ import { adminApi } from '../../../services/api';
 
 type SubTab = 'overview' | 'payouts' | 'referrals' | 'config' | 'fraud';
 
-export const ReferralCampaignView: React.FC = () => {
-  const [subTab, setSubTab] = useState<SubTab>('overview');
+export const ReferralCampaignView: React.FC<{ initialSubTab?: SubTab }> = ({ initialSubTab = 'overview' }) => {
+  const [subTab, setSubTab] = useState<SubTab>(initialSubTab);
+
+  useEffect(() => {
+    if (initialSubTab) setSubTab(initialSubTab);
+  }, [initialSubTab]);
   const [loading, setLoading] = useState(false);
 
   // Overview & Analytics

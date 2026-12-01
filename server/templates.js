@@ -1,5 +1,19 @@
 export const PREBUILT_TEMPLATES = [
   {
+    "id": "referral_rush_5gram",
+    "title": "🔥 Referral Rush: Win Up to 5.00 GRAM!",
+    "category": "REFERRAL RUSH",
+    "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/real_elon_modelx.jpg",
+    "message": "🚀🔥💎 <b>REFERRAL RUSH IS LIVE — WIN UP TO 5.00 GRAM!</b> ⚡\n\nInvite genuine friends to Tesla Mining! When your invited friends complete <b>3 Promoter tasks</b>, you unlock instant milestone rewards:\n\n⚡ <b>5 Friends</b> ➔ 0.05 GRAM\n🔥 <b>25 Friends</b> ➔ 0.25 GRAM\n💎 <b>100 Friends</b> ➔ 1.00 GRAM\n👑 <b>500 Friends</b> ➔ 5.00 GRAM\n\n💸 <b>Payouts:</b> USDT (BEP20) or GRAM Wallet\n👇 Tap below to grab your invite link &amp; start earning!",
+    "button1Text": "🔥 Open Referral Rush ➔",
+    "button1Url": "https://tesla-mining.pages.dev/?campaign=referral-rush",
+    "button2Text": "💎 Verified Payout Proofs",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "🔥 Open Referral Rush ➔",
+    "buttonUrl": "https://tesla-mining.pages.dev/?campaign=referral-rush"
+  },
+  {
     "id": "bonus_5usdt_gift",
     "title": "🎁 Deposit $15 ➔ Get +$5 USDT Free",
     "category": "BONUS PROMO",
