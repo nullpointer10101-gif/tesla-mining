@@ -253,6 +253,7 @@ export function registerCampaignReferral({
   ip = 'unknown',
   userAgent = 'unknown',
   referredUser = null,
+  existedBeforeLink = false,
 }) {
   const rc = ensureCampaignInitialized();
   const cfg = rc.campaign;
@@ -313,10 +314,20 @@ export function registerCampaignReferral({
       return { registered: true, referral: rejRef, reason: 'PREVIOUSLY_REJECTED' };
     }
 
-    // 4. Strictly verify user is genuinely new (created on or after campaign startsAt)
+    // 4. Strictly verify user is genuinely NEW to Tesla Mining (never count existing users!)
     const targetUser = referredUser || getUser(cleanReferred);
-    if (targetUser && targetUser.createdAt && Number(targetUser.createdAt) < Number(cfg.startsAt) - 60000) {
-      // Existing pre-campaign user cannot be counted as a new referral
+    const createdBeforeCampaign = Boolean(targetUser?.createdAt && Number(targetUser.createdAt) < Number(cfg.startsAt) - 60000);
+    const createdEarlierThanLink = Boolean(targetUser?.createdAt && Number(targetUser.createdAt) < now - 2 * 60 * 1000);
+    const alreadyActiveAccount = Boolean(
+      targetUser?.referredBy ||
+      targetUser?.claimedChannelBonus ||
+      (targetUser?.power && Number(targetUser.power) > 100) ||
+      (targetUser?.totalDepositedUsd && Number(targetUser.totalDepositedUsd) > 0) ||
+      (Array.isArray(targetUser?.claimedTasks) && targetUser.claimedTasks.length > 0)
+    );
+
+    if (existedBeforeLink || createdBeforeCampaign || createdEarlierThanLink || alreadyActiveAccount) {
+      // Existing Tesla Mining user cannot be counted as a new referral
       const rejRef = createReferralRecord({
         rc,
         referrerId: cleanReferrer,
@@ -327,12 +338,12 @@ export function registerCampaignReferral({
         userAgent,
         status: 'REJECTED',
         riskScore: 90,
-        flags: ['EXISTING_PRE_CAMPAIGN_USER'],
-        rejectionReason: 'User account existed before the Referral Rush campaign started.',
+        flags: ['EXISTING_TESLA_MINING_USER'],
+        rejectionReason: 'User already had an existing Tesla Mining account before using the referral link.',
         now,
       });
       addCampaignAuditLog(cleanReferred, 'REFERRAL_REJECTED_EXISTING', `Existing user ${cleanReferred} attempted to join via ${cleanReferrer}`);
-      return { registered: true, referral: rejRef, reason: 'EXISTING_USER' };
+      return { registered: false, referral: rejRef, reason: 'EXISTING_USER' };
     }
 
     // 5. Fraud & Risk Scoring (NEVER auto-reject solely on shared IP/device)

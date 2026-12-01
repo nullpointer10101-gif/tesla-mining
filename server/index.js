@@ -170,6 +170,7 @@ export function getQualifiedDirectReferralsCount(telegramId, user) {
 // 2. User info endpoint
 app.get('/api/user/:telegramId', async (req, res) => {
   const { telegramId } = req.params;
+  const existedBeforeRequest = Boolean(db.users[String(telegramId)] && !db.users[String(telegramId)]._isPlaceholder);
   const user = await ensureUser(telegramId);
 
   // Handle campaign tracking if passed in query param
@@ -203,6 +204,7 @@ app.get('/api/user/:telegramId', async (req, res) => {
         ip: clientIp,
         userAgent,
         referredUser: user,
+        existedBeforeLink: existedBeforeRequest,
       });
     } catch (e) {
       console.error('[ReferralRush] WebApp registration error:', e?.message);

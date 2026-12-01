@@ -18,12 +18,13 @@ import {
   RefreshCw,
   Trophy,
   ArrowRight,
-  Info,
+  ExternalLink,
+  Megaphone,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 import { api } from '../services/api';
-import { getActiveTelegramId } from '../services/telegram';
+import { getActiveTelegramId, TelegramService } from '../services/telegram';
 import { triggerHaptic } from '../utils/telegram';
 import { playFeedback } from '../services/sound';
 
@@ -50,6 +51,8 @@ interface MilestoneItem {
   remainingToUnlock: number;
   progressPercent: number;
 }
+
+const PAYOUT_CHANNEL_URL = 'https://t.me/TeslaMiningPayouts';
 
 export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
   isOpen,
@@ -115,6 +118,15 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
   const inviteLink: string = data?.inviteLink || `https://t.me/teslaFarmbot?start=rr_${telegramId}`;
   const motivationMessage: string = data?.motivationMessage || 'Real friends. Real tasks. Real rewards.';
 
+  const openPayoutChannel = () => {
+    triggerHaptic('light');
+    try {
+      TelegramService.openTelegramLink(PAYOUT_CHANNEL_URL);
+    } catch (_) {
+      window.open(PAYOUT_CHANNEL_URL, '_blank');
+    }
+  };
+
   const handleCopyLink = () => {
     triggerHaptic('light');
     navigator.clipboard.writeText(inviteLink);
@@ -179,7 +191,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
         telegramId
       );
       if (res?.success) {
-        confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
+        confetti({ particleCount: 100, spread: 85, origin: { y: 0.6 } });
         triggerHaptic('heavy');
         try {
           playFeedback('success');
@@ -205,7 +217,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
     switch (status) {
       case 'VALID':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-[0_0_10px_rgba(16,185,129,0.25)]">
             <CheckCircle2 className="w-3 h-3" /> Valid
           </span>
         );
@@ -240,25 +252,25 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
     switch (status) {
       case 'PAID':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 shadow-[0_0_12px_rgba(16,185,129,0.3)]">
             <CheckCircle2 className="w-3 h-3" /> Paid
           </span>
         );
       case 'APPROVED':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-black bg-cyan-500/20 text-cyan-300 border border-cyan-400/50">
             <ShieldCheck className="w-3 h-3" /> Approved
           </span>
         );
       case 'REJECTED':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-red-500/20 text-red-300 border border-red-500/40">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-black bg-red-500/20 text-red-300 border border-red-400/50">
             <XCircle className="w-3 h-3" /> Rejected
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/50 animate-pulse">
             <Clock className="w-3 h-3" /> Pending Review
           </span>
         );
@@ -269,163 +281,190 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
   const progressPct = Math.min(100, Math.floor((stats.validReferrals / nextTarget) * 100));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-0 sm:p-4 overflow-hidden">
-      <div className="relative w-full max-w-[480px] h-[100dvh] sm:h-[90dvh] bg-[#07030e] sm:rounded-3xl border-0 sm:border sm:border-amber-500/30 shadow-[0_0_80px_rgba(245,158,11,0.25)] flex flex-col overflow-hidden text-white">
-        {/* Ambient Top Glow */}
-        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-48 bg-gradient-to-b from-amber-500/25 via-pink-500/15 to-transparent blur-3xl pointer-events-none" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-0 sm:p-4 overflow-hidden">
+      <div className="relative w-full max-w-[460px] h-[100dvh] sm:h-[90dvh] bg-[#07020b] sm:rounded-[32px] border-0 sm:border sm:border-rose-500/40 shadow-[0_0_90px_rgba(244,63,94,0.3)] flex flex-col overflow-hidden text-white">
+        {/* Ambient Crimson & Gold Glows */}
+        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-52 bg-gradient-to-b from-rose-600/30 via-amber-500/20 to-transparent blur-3xl pointer-events-none" />
 
-        {/* Header */}
-        <div className="relative z-10 flex items-center justify-between px-4 pt-4 pb-3 border-b border-white/10 bg-[#0b0516]/90 backdrop-blur-md shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-pink-500 flex items-center justify-center shadow-lg shadow-amber-500/30 animate-pulse">
-              <Flame className="w-5 h-5 text-white fill-white/80" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h2 className="text-base font-black tracking-wide uppercase text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-pink-400">
-                  {campaign.name}
-                </h2>
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                  LIVE
-                </span>
+        {/* 1. DOPAMINE HEADER */}
+        <div className="relative z-10 px-4 pt-4 pb-3 border-b border-white/10 bg-[#0d0413]/95 backdrop-blur-md shrink-0 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-300 via-orange-500 to-rose-600 flex items-center justify-center shadow-[0_0_20px_rgba(245,158,11,0.5)] border border-amber-200/40">
+                <Flame className="w-5 h-5 text-white fill-white/80" />
               </div>
-              <p className="text-[10px] text-slate-400 font-semibold">{campaign.tagline}</p>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-lg font-black tracking-wide uppercase text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-rose-400 drop-shadow">
+                    {campaign.name}
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 shadow-[0_0_8px_rgba(16,185,129,0.4)]">
+                    LIVE
+                  </span>
+                </div>
+                <p className="text-[11px] text-amber-200/80 font-bold">{campaign.tagline}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={loadCampaign}
+                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition-colors cursor-pointer"
+                title="Refresh"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-amber-400' : ''}`} />
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-200 transition-colors cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={loadCampaign}
-              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition-colors cursor-pointer"
-              title="Refresh"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-amber-400' : ''}`} />
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-2 rounded-xl bg-white/5 hover:bg-red-500/20 text-slate-300 hover:text-red-300 transition-colors cursor-pointer"
-              aria-label="Close"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+          {/* AUTHENTICATED LATEST PAYOUTS BAR (OPENS PAYOUT CHANNEL) */}
+          <button
+            type="button"
+            onClick={openPayoutChannel}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-950/80 via-[#071f17] to-cyan-950/60 border border-emerald-400/40 hover:border-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.2)] active:scale-[0.99] transition-all cursor-pointer group"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-80" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
+              </span>
+              <span className="text-[11px] font-black text-emerald-300 truncate">
+                Latest Payouts • Verified On-Chain Proofs
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-black bg-emerald-400 group-hover:bg-emerald-300 px-2.5 py-1 rounded-lg shrink-0 shadow">
+              Payout Channel <ExternalLink className="w-3 h-3" />
+            </span>
+          </button>
         </div>
 
         {/* Scrollable Content */}
-        <div className="relative z-10 flex-1 overflow-y-auto px-4 py-4 space-y-4">
-          {/* Hero Stats & Animated Progress Card */}
-          <div className="relative rounded-2xl p-4 bg-gradient-to-br from-[#160b2e] via-[#100720] to-[#0a0414] border border-amber-500/30 shadow-[0_0_30px_rgba(245,158,11,0.12)] overflow-hidden">
+        <div className="relative z-10 flex-1 overflow-y-auto px-4 py-3.5 space-y-3.5">
+          {/* 2. DOPAMINE HERO VAULT & PROGRESS */}
+          <div className="relative rounded-3xl p-4 bg-gradient-to-br from-[#23091f] via-[#140618] to-[#0a0411] border border-amber-400/40 shadow-[0_0_35px_rgba(245,158,11,0.18)] overflow-hidden">
             <div className="flex items-center justify-between gap-2 mb-3">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-300 border border-amber-400/30">
-                <Sparkles className="w-3 h-3" /> {motivationMessage}
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500/25 to-rose-500/25 text-amber-200 border border-amber-400/40 shadow-sm">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" /> {motivationMessage}
               </span>
               {stats.availableToClaimCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-black animate-bounce">
-                  {stats.availableToClaimCount} READY!
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-400 text-black animate-bounce shadow-[0_0_12px_rgba(16,185,129,0.8)]">
+                  {stats.availableToClaimCount} UNLOCKED!
                 </span>
               )}
             </div>
 
-            {/* Two Big Counters */}
-            <div className="grid grid-cols-2 gap-3 mb-4">
-              <div className="bg-black/40 border border-white/10 rounded-xl p-3">
-                <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Valid Referrals
+            {/* Chunky 3D Stat Counters */}
+            <div className="grid grid-cols-2 gap-2.5 mb-3.5">
+              <div className="rounded-2xl p-3 bg-black/50 border border-emerald-500/30 shadow-inner">
+                <div className="text-[10px] uppercase tracking-wider text-emerald-300 font-black flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Valid Friends
                 </div>
                 <div className="text-2xl font-black text-white mt-0.5 flex items-baseline gap-1.5">
                   {stats.validReferrals}
-                  <span className="text-[11px] font-bold text-slate-400">
-                    ({stats.pendingReferrals + stats.joinedReferrals} pending)
+                  <span className="text-[10px] font-bold text-amber-300/80">
+                    +{stats.pendingReferrals + stats.joinedReferrals} pending
                   </span>
                 </div>
               </div>
 
-              <div className="bg-black/40 border border-white/10 rounded-xl p-3">
-                <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1">
-                  <Trophy className="w-3.5 h-3.5 text-amber-400" /> GRAM Earned
+              <div className="rounded-2xl p-3 bg-black/50 border border-amber-500/30 shadow-inner">
+                <div className="text-[10px] uppercase tracking-wider text-amber-300 font-black flex items-center gap-1">
+                  <Trophy className="w-3.5 h-3.5" /> GRAM Earned
                 </div>
-                <div className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-400 mt-0.5 drop-shadow-[0_0_12px_rgba(251,191,36,0.4)]">
+                <div className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-emerald-300 mt-0.5 drop-shadow-[0_0_14px_rgba(251,191,36,0.5)]">
                   {Number(stats.totalRewardsEarnedGram || 0).toFixed(2)}
                 </div>
               </div>
             </div>
 
-            {/* Next Milestone Progress Bar */}
+            {/* Neon Animated Progress Bar */}
             {nextMilestone && (
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 bg-black/35 p-3 rounded-2xl border border-white/10">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-300 font-bold">
-                    Next Milestone: <span className="text-amber-300">{nextMilestone.targetReferrals} Valid Friends</span>
+                  <span className="text-slate-200 font-extrabold">
+                    Next Target: <span className="text-amber-300">{nextMilestone.targetReferrals} Valid</span>
                   </span>
-                  <span className="font-black text-emerald-300">
+                  <span className="font-black text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded-lg border border-emerald-500/30">
                     +{Number(nextMilestone.rewardGram).toFixed(2)} GRAM
                   </span>
                 </div>
-                <div className="w-full h-3 rounded-full bg-black/60 border border-white/10 overflow-hidden p-0.5">
+                <div className="w-full h-3.5 rounded-full bg-[#06030a] border border-white/15 overflow-hidden p-0.5">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-amber-400 via-pink-500 to-cyan-400 transition-all duration-700 shadow-[0_0_12px_rgba(245,158,11,0.8)]"
-                    style={{ width: `${Math.max(progressPct, stats.validReferrals > 0 ? 6 : 0)}%` }}
+                    className="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-700 shadow-[0_0_16px_rgba(251,191,36,0.9)]"
+                    style={{ width: `${Math.max(progressPct, stats.validReferrals > 0 ? 7 : 0)}%` }}
                   />
                 </div>
-                <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
-                  <span>{stats.validReferrals} / {nextMilestone.targetReferrals} verified</span>
-                  <span>{progressPct}%</span>
+                <div className="flex justify-between text-[10px] text-slate-300 font-bold">
+                  <span>{stats.validReferrals} / {nextMilestone.targetReferrals} Verified Referrals</span>
+                  <span className="text-amber-300">{progressPct}%</span>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Mandatory Qualification Requirement Banner */}
-          <div className="rounded-2xl p-3.5 bg-gradient-to-r from-amber-950/50 via-orange-950/40 to-pink-950/40 border border-amber-400/40 flex items-start gap-2.5 shadow-lg">
-            <Info className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+          {/* 3. STRICT QUALIFICATION RULE BANNER */}
+          <div className="rounded-2xl p-3 bg-gradient-to-r from-amber-500/15 via-rose-500/10 to-purple-500/15 border border-amber-400/50 flex items-start gap-2.5 shadow-lg">
+            <div className="w-7 h-7 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center shrink-0 mt-0.5">
+              <Megaphone className="w-4 h-4 text-amber-300" />
+            </div>
             <div>
-              <p className="text-xs font-extrabold text-amber-200 leading-snug">
+              <p className="text-xs font-black text-amber-200 leading-snug">
                 {campaign.requirementBanner}
               </p>
-              <p className="text-[10px] text-slate-300 mt-1 leading-relaxed">
-                1. Share your unique link below • 2. Friend joins Tesla Mining • 3. Friend completes {campaign.minQualifyingTasks} Promoter tasks • 4. Claim GRAM or USDT!
+              <p className="text-[10px] text-slate-300 mt-1 font-semibold">
+                Only genuinely new users who complete {campaign.minQualifyingTasks} Promoter tasks count!
               </p>
             </div>
           </div>
 
-          {/* Invite Link & Share Box */}
-          <div className="rounded-2xl p-3.5 bg-[#0e081d] border border-purple-500/30 space-y-2.5">
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-purple-300">
-              Your Referral Rush Invite Link
+          {/* 4. 3D INVITE LINK & TACTILE SHARE CTA */}
+          <div className="rounded-2xl p-3.5 bg-[#11081b] border border-purple-500/40 space-y-2.5 shadow-xl">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-black uppercase tracking-wider text-purple-300">
+                ⚡ Your Referral Rush Link
+              </span>
+              <span className="text-[10px] font-bold text-emerald-300">Up to 5.00 GRAM</span>
             </div>
-            <div className="flex items-center gap-2 bg-black/50 border border-white/10 rounded-xl px-3 py-2">
+            <div className="flex items-center gap-2 bg-black/60 border border-white/15 rounded-xl px-3 py-2">
               <span className="text-[11px] font-mono text-cyan-300 truncate flex-1 select-all">
                 {inviteLink}
               </span>
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="px-2.5 py-1.5 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 border border-purple-400/40 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-all shrink-0"
+                className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-black flex items-center gap-1 cursor-pointer active:scale-95 transition-all shrink-0 shadow"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                 {copied ? 'Copied' : 'Copy'}
               </button>
             </div>
             <button
               type="button"
               onClick={handleShareLink}
-              className="w-full py-2.5 rounded-xl font-black text-xs uppercase tracking-wider text-white flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 active:scale-95 transition-all cursor-pointer border border-amber-300/40"
-              style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #ec4899 100%)' }}
+              className="w-full py-3 rounded-2xl font-black text-xs uppercase tracking-wider text-white flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(245,158,11,0.35)] active:translate-y-0.5 transition-all cursor-pointer border-b-4 border-rose-700"
+              style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #f43f5e 100%)' }}
             >
-              <Share2 className="w-4 h-4" /> Share Invite Link &amp; Earn GRAM
+              <Share2 className="w-4 h-4" /> Invite Friends &amp; Win GRAM
             </button>
           </div>
 
-          {/* Sub-Tabs */}
-          <div className="grid grid-cols-3 bg-[#0d0719] p-1 rounded-2xl border border-white/10 gap-1">
+          {/* 5. SUB-TABS */}
+          <div className="grid grid-cols-3 bg-[#100719] p-1 rounded-2xl border border-white/10 gap-1">
             <button
               type="button"
               onClick={() => setActiveSubTab('milestones')}
               className={`py-2 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
                 activeSubTab === 'milestones'
-                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-black shadow-md'
+                  ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-black shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -436,7 +475,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
               onClick={() => setActiveSubTab('friends')}
               className={`py-2 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
                 activeSubTab === 'friends'
-                  ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md'
+                  ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -447,7 +486,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
               onClick={() => setActiveSubTab('payouts')}
               className={`py-2 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
                 activeSubTab === 'payouts'
-                  ? 'bg-gradient-to-r from-cyan-500 to-emerald-500 text-black shadow-md'
+                  ? 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -455,7 +494,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
             </button>
           </div>
 
-          {/* SUB-TAB 1: MILESTONE REWARD CARDS */}
+          {/* MILESTONE REWARD CARDS */}
           {activeSubTab === 'milestones' && (
             <div className="space-y-2.5 pb-4">
               {milestones.map((ms) => {
@@ -468,21 +507,21 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
                     key={ms.id}
                     className={`rounded-2xl p-3.5 border transition-all ${
                       isAvailable
-                        ? 'bg-gradient-to-r from-emerald-950/60 via-[#0d1f1a] to-[#0a131f] border-emerald-400/60 shadow-[0_0_20px_rgba(16,185,129,0.2)]'
+                        ? 'bg-gradient-to-r from-emerald-950/80 via-[#09241b] to-[#0a1824] border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.3)]'
                         : isClaimed
-                          ? 'bg-[#0b0e18] border-cyan-500/30'
-                          : 'bg-[#0c0816] border-white/10'
+                          ? 'bg-[#0c111d] border-cyan-500/40'
+                          : 'bg-[#100818] border-white/10 hover:border-amber-500/30'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0 border ${
+                          className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 border ${
                             isAvailable
-                              ? 'bg-emerald-500/20 border-emerald-400/50'
+                              ? 'bg-emerald-500/25 border-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.4)]'
                               : isClaimed
                                 ? 'bg-cyan-500/15 border-cyan-400/40'
-                                : 'bg-white/5 border-white/10 opacity-80'
+                                : 'bg-white/5 border-white/10'
                           }`}
                         >
                           {ms.badge || '🎁'}
@@ -493,12 +532,12 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
                               {ms.targetReferrals} Valid Friends
                             </span>
                             {ms.title && (
-                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-slate-300 font-bold">
+                              <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-200 border border-amber-500/30 font-extrabold">
                                 {ms.title}
                               </span>
                             )}
                           </div>
-                          <div className="text-sm font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-yellow-400 mt-0.5">
+                          <div className="text-base font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300 mt-0.5 drop-shadow">
                             +{Number(ms.rewardGram).toFixed(2)} GRAM
                           </div>
                         </div>
@@ -513,13 +552,13 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
                               setClaimMilestone(ms);
                               setWalletError(null);
                             }}
-                            className="px-4 py-2 rounded-xl text-xs font-black uppercase text-black bg-gradient-to-r from-emerald-400 to-green-400 hover:from-emerald-300 hover:to-green-300 shadow-[0_0_15px_rgba(16,185,129,0.5)] active:scale-95 transition-all cursor-pointer flex items-center gap-1"
+                            className="px-4 py-2.5 rounded-xl text-xs font-black uppercase text-black bg-gradient-to-b from-emerald-300 to-emerald-500 border-b-4 border-emerald-700 shadow-[0_0_20px_rgba(16,185,129,0.6)] active:translate-y-0.5 transition-all cursor-pointer flex items-center gap-1"
                           >
                             CLAIM <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         ) : isLocked ? (
-                          <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-400 bg-white/5 border border-white/10">
-                            <Lock className="w-3 h-3" /> {ms.remainingToUnlock} left
+                          <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-300 bg-white/5 border border-white/10">
+                            <Lock className="w-3 h-3 text-amber-400" /> {ms.remainingToUnlock} left
                           </span>
                         ) : (
                           renderPayoutStatusBadge(ms.status)
@@ -527,12 +566,11 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
                       </div>
                     </div>
 
-                    {/* Progress Bar inside Locked Card */}
                     {isLocked && (
                       <div className="mt-2.5">
-                        <div className="w-full h-1.5 rounded-full bg-black/50 overflow-hidden">
+                        <div className="w-full h-1.5 rounded-full bg-black/60 overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-amber-500 to-pink-500 transition-all duration-500"
+                            className="h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-500"
                             style={{ width: `${ms.progressPercent}%` }}
                           />
                         </div>
@@ -544,22 +582,22 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
             </div>
           )}
 
-          {/* SUB-TAB 2: REFERRAL HISTORY */}
+          {/* REFERRAL HISTORY */}
           {activeSubTab === 'friends' && (
             <div className="space-y-2.5 pb-4">
               {referralHistory.length === 0 ? (
-                <div className="rounded-2xl p-6 bg-[#0d0818] border border-white/10 text-center space-y-2">
-                  <Users className="w-8 h-8 text-purple-400 mx-auto" />
+                <div className="rounded-2xl p-6 bg-[#100818] border border-white/10 text-center space-y-2">
+                  <Users className="w-8 h-8 text-rose-400 mx-auto" />
                   <div className="text-sm font-black text-white">No Friends Invited Yet</div>
                   <p className="text-xs text-slate-400">
-                    Share your Referral Rush link. When friends join and complete {campaign.minQualifyingTasks} Promoter tasks, they become Valid!
+                    Share your Referral Rush link. Only new friends who complete {campaign.minQualifyingTasks} Promoter tasks become Valid!
                   </p>
                 </div>
               ) : (
                 referralHistory.map((ref) => (
                   <div
                     key={ref.id}
-                    className="rounded-2xl p-3 bg-[#0d0818] border border-white/10 flex items-center justify-between gap-3"
+                    className="rounded-2xl p-3 bg-[#100818] border border-white/10 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -592,11 +630,11 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
             </div>
           )}
 
-          {/* SUB-TAB 3: PAYOUT CLAIMS HISTORY */}
+          {/* PAYOUT CLAIMS HISTORY */}
           {activeSubTab === 'payouts' && (
             <div className="space-y-2.5 pb-4">
               {payoutHistory.length === 0 ? (
-                <div className="rounded-2xl p-6 bg-[#0d0818] border border-white/10 text-center space-y-2">
+                <div className="rounded-2xl p-6 bg-[#100818] border border-white/10 text-center space-y-2">
                   <Gift className="w-8 h-8 text-amber-400 mx-auto" />
                   <div className="text-sm font-black text-white">No Claims Submitted Yet</div>
                   <p className="text-xs text-slate-400">
@@ -607,7 +645,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
                 payoutHistory.map((p) => (
                   <div
                     key={p.id}
-                    className="rounded-2xl p-3.5 bg-[#0d0818] border border-white/10 space-y-2"
+                    className="rounded-2xl p-3.5 bg-[#100818] border border-white/10 space-y-2"
                   >
                     <div className="flex items-center justify-between">
                       <div>
@@ -620,7 +658,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
                       </div>
                       {renderPayoutStatusBadge(p.status)}
                     </div>
-                    <div className="text-[10px] text-slate-400 bg-black/40 rounded-xl p-2 font-mono break-all">
+                    <div className="text-[10px] text-slate-400 bg-black/50 rounded-xl p-2 font-mono break-all">
                       <div>Method: <span className="text-cyan-300">{p.payoutMethod === 'USDT_BEP20' ? 'USDT (BEP20 / BSC)' : 'GRAM Wallet'}</span></div>
                       <div className="mt-0.5">Wallet: <span className="text-slate-200">{p.walletAddress}</span></div>
                       <div className="mt-0.5">Submitted: {new Date(p.submittedAt).toLocaleString()}</div>
@@ -639,7 +677,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
           <div className="absolute inset-0 z-30 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
             <form
               onSubmit={handleSubmitClaim}
-              className="w-full max-w-md rounded-3xl bg-[#100920] border border-amber-400/40 p-5 space-y-4 shadow-[0_0_50px_rgba(245,158,11,0.3)]"
+              className="w-full max-w-md rounded-3xl bg-[#13091f] border border-amber-400/50 p-5 space-y-4 shadow-[0_0_50px_rgba(245,158,11,0.3)]"
             >
               <div className="flex items-center justify-between">
                 <div>
@@ -662,7 +700,6 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
                 </button>
               </div>
 
-              {/* Payout Method Selector */}
               <div className="space-y-1.5">
                 <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
                   1. Select Payout Method
@@ -701,7 +738,6 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
                 </div>
               </div>
 
-              {/* Wallet Input */}
               <div className="space-y-1.5">
                 <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
                   2. Enter {payoutMethod === 'USDT_BEP20' ? 'BEP20 (0x...)' : 'GRAM / TON'} Wallet Address
@@ -734,7 +770,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
               <button
                 type="submit"
                 disabled={submittingClaim}
-                className="w-full py-3 rounded-xl font-black text-xs uppercase tracking-wider text-black bg-gradient-to-r from-emerald-400 to-green-400 hover:from-emerald-300 hover:to-green-300 shadow-lg disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-xl font-black text-xs uppercase tracking-wider text-black bg-gradient-to-b from-emerald-300 to-emerald-500 border-b-4 border-emerald-700 shadow-lg disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
               >
                 {submittingClaim ? (
                   <>

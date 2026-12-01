@@ -72,6 +72,21 @@ async function runTests() {
   assert.strictEqual(existingUserRes.reason, 'EXISTING_USER');
   console.log('✅ Test 3 passed: Existing pre-campaign users are rejected from counting');
 
+  // Test 3b: Existing Tesla Mining user (existedBeforeLink = true or active account) cannot be counted as new referral
+  const activeExistingRes = registerCampaignReferral({
+    referrerId,
+    referredId: '990000098',
+    source: 'telegram_bot_start',
+    ip: '1.2.3.6',
+    userAgent: 'TestAgent',
+    referredUser: { telegramId: '990000098', createdAt: now, power: 100 },
+    existedBeforeLink: true,
+  });
+  assert.strictEqual(activeExistingRes.registered, false);
+  assert.strictEqual(activeExistingRes.referral.status, 'REJECTED');
+  assert.strictEqual(activeExistingRes.reason, 'EXISTING_USER');
+  console.log('✅ Test 3b passed: Existing Tesla Mining users are strictly blocked from counting as new referrals');
+
   // Test 4: New user joins -> JOINED -> 1 task (PENDING) -> 2 tasks (PENDING) -> 3 tasks (VALID)
   const friend1 = '990000101';
   const join1 = registerCampaignReferral({

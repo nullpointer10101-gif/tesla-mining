@@ -338,6 +338,7 @@ export async function sendReferralJoinNotification(referrerTelegramId, joinerNam
 // Send welcome photo with inline button matching reference screenshot
 async function sendWelcome(chatId, fromUser, refCode) {
   const fromId = String(fromUser?.id || chatId);
+  const existedBeforeStart = Boolean(db.users[fromId] && !db.users[fromId]._isPlaceholder);
   const username = fromUser?.username || fromUser?.first_name || 'Miner';
   const user = await ensureUser(fromId);
 
@@ -378,6 +379,7 @@ async function sendWelcome(chatId, fromUser, refCode) {
         referredId: String(fromId),
         source: 'telegram_bot_start',
         referredUser: user,
+        existedBeforeLink: existedBeforeStart,
       });
     } catch (e) {
       console.error('[ReferralRush] Bot start registration error:', e?.message);
