@@ -51,6 +51,7 @@ import { AdjustUserModal } from '../components/admin/modals/AdjustUserModal';
 import { ManualDepositModal } from '../components/admin/modals/ManualDepositModal';
 import { PayoutActionModal } from '../components/admin/modals/PayoutActionModal';
 import { AutoMirrorWidget } from '../components/admin/AutoMirrorWidget';
+import { ReferralCampaignView } from '../components/admin/views/ReferralCampaignView';
 
 // STRICT SECURITY: Master receiving wallets locked permanently
 export const LOCKED_MASTER_WALLETS = [
@@ -361,6 +362,7 @@ export type MainTab =
   | 'broadcast'
   | 'tasks'
   | 'campaigns'
+  | 'referralCampaign'
   | 'settings';
 
 interface AdminPanelProps {
@@ -387,6 +389,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
     if (tabParam === 'settings') return 'settings';
     if (tabParam === 'tasks') return 'tasks';
     if (tabParam === 'campaigns' || tabParam === 'links') return 'campaigns';
+    if (tabParam === 'referral-campaign' || tabParam === 'referralCampaign') return 'referralCampaign';
     return 'overview';
   });
 
@@ -1716,6 +1719,33 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
             </span>
           </button>
 
+          {/* Tab 7b: Referral Campaign */}
+          <button
+            onClick={() => {
+              setCurrentTab('referralCampaign');
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              currentTab === 'referralCampaign'
+                ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20 font-black'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/60'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="text-base">🔥</span>
+              <span>Referral Campaign</span>
+            </div>
+            <span
+              className={`text-[9px] font-black px-1.5 py-0.5 rounded uppercase ${
+                currentTab === 'referralCampaign'
+                  ? 'bg-black/20 text-black'
+                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+              }`}
+            >
+              RUSH
+            </span>
+          </button>
+
           {/* Tab 8: Locked Wallets & Settings */}
           <button
             onClick={() => {
@@ -1807,6 +1837,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
               {currentTab === 'broadcast' && '📢 Telegram Broadcast Hub'}
               {currentTab === 'tasks' && '🎯 Tasks & Bounties Manager'}
               {currentTab === 'campaigns' && '🔗 Traffic & Campaign Tracking Links'}
+              {currentTab === 'referralCampaign' && '🔥 Referral Campaign (Referral Rush)'}
               {currentTab === 'settings' && '🔒 Locked Wallets & Platform Math'}
             </span>
           </div>
@@ -4371,6 +4402,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
             )}
           </div>
         )}
+
+        {/* =========================================================================
+            TAB 7B: REFERRAL CAMPAIGN (REFERRAL RUSH)
+           ========================================================================= */}
+        {currentTab === 'referralCampaign' && <ReferralCampaignView />}
 
         {/* =========================================================================
             TAB 7: SETTINGS & PERMANENTLY LOCKED MASTER WALLETS

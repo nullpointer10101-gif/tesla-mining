@@ -196,6 +196,23 @@ export const api = {
     const res = await axios.post(`${API_BASE}/referral-crates/open`, { telegramId, tierId });
     return res.data;
   },
+
+  // Referral Rush Campaign (Independent)
+  getReferralCampaign: async (telegramId: string = getActiveTelegramId()) => {
+    const res = await axios.get(`${API_BASE}/referral-campaign/${telegramId}`);
+    return res.data;
+  },
+
+  claimReferralCampaignMilestone: async (
+    data: { milestoneId: string; payoutMethod: 'USDT_BEP20' | 'GRAM_TON'; walletAddress: string },
+    telegramId: string = getActiveTelegramId()
+  ) => {
+    const res = await axios.post(`${API_BASE}/referral-campaign/claim`, {
+      telegramId,
+      ...data,
+    });
+    return res.data;
+  },
 };
 
 // ============================================================================
@@ -530,6 +547,62 @@ export const adminApi = {
   deleteCampaign: async (id: string) => {
     const res = await axios.delete(`${API_BASE}/admin/campaigns/${encodeURIComponent(id)}`, getAdminHeaders());
     return res.data;
+  },
+
+  // Referral Rush Campaign Admin API
+  getReferralCampaignOverview: async () => {
+    const res = await axios.get(`${API_BASE}/admin/referral-campaign/overview`, getAdminHeaders());
+    return res.data;
+  },
+
+  getReferralCampaignPayouts: async (params?: { status?: string; search?: string; page?: number; limit?: number }) => {
+    const res = await axios.get(`${API_BASE}/admin/referral-campaign/payouts`, { ...getAdminHeaders(), params });
+    return res.data;
+  },
+
+  actionReferralCampaignPayout: async (data: {
+    payoutId: string;
+    action: 'APPROVE' | 'REJECT' | 'MARK_PAID';
+    adminNote?: string;
+    txHash?: string;
+  }) => {
+    const res = await axios.post(`${API_BASE}/admin/referral-campaign/payouts/action`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  getReferralCampaignReferrals: async (params?: { status?: string; search?: string; page?: number; limit?: number }) => {
+    const res = await axios.get(`${API_BASE}/admin/referral-campaign/referrals`, { ...getAdminHeaders(), params });
+    return res.data;
+  },
+
+  overrideReferralCampaignReferral: async (data: { referralId: string; status: 'VALID' | 'REJECTED'; reason?: string }) => {
+    const res = await axios.post(`${API_BASE}/admin/referral-campaign/referrals/override`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  updateReferralCampaignConfig: async (data: any) => {
+    const res = await axios.post(`${API_BASE}/admin/referral-campaign/config`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  manageReferralCampaignMilestone: async (data: { action: 'ADD' | 'UPDATE' | 'DELETE'; milestone: any }) => {
+    const res = await axios.post(`${API_BASE}/admin/referral-campaign/milestones`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  getReferralCampaignFraud: async (params?: { status?: string; page?: number; limit?: number }) => {
+    const res = await axios.get(`${API_BASE}/admin/referral-campaign/fraud`, { ...getAdminHeaders(), params });
+    return res.data;
+  },
+
+  resolveReferralCampaignFraud: async (data: { reviewId: string; status: 'CLEARED' | 'CONFIRMED_FRAUD' }) => {
+    const res = await axios.post(`${API_BASE}/admin/referral-campaign/fraud/resolve`, data, getAdminHeaders());
+    return res.data;
+  },
+
+  exportReferralCampaignCsvUrl: () => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('tesla_admin_token') || '' : '';
+    return `${API_BASE}/admin/referral-campaign/export?adminKey=${token}`;
   },
 };
 

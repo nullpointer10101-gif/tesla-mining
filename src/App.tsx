@@ -11,6 +11,8 @@ import { GlobalGameBackground } from './components/GlobalGameBackground';
 import { LanguageModal } from './components/LanguageModal';
 import { ChannelVerificationModal } from './components/ChannelVerificationModal';
 import { ReferralCratesModal } from './components/ReferralCratesModal';
+import { ReferralRushCampaign } from './components/ReferralRushCampaign';
+import { ReferralRushFloatingButton } from './components/ReferralRushFloatingButton';
 import { Toaster } from 'react-hot-toast';
 import { api } from './services/api';
 import { initTelegramWebApp, triggerHaptic } from './utils/telegram';
@@ -23,7 +25,8 @@ import { initAdexiumAutoScheduler } from './services/adexium';
 
 export const App: React.FC = () => {
   // Zustand UI store for active tab navigation
-  const { currentTab, setTab, isCrateModalOpen, setCrateModalOpen } = useUiStore();
+  const { currentTab, setTab, isCrateModalOpen, setCrateModalOpen, isReferralRushOpen, setReferralRushOpen } = useUiStore();
+  const [rushAvailableCount, setRushAvailableCount] = useState<number>(0);
 
   // Admin Panel Open State - STRICTLY disabled for mini app users.
   // Only accessible via secure standalone login or by authorized admin ID
@@ -449,6 +452,21 @@ export const App: React.FC = () => {
         <BottomNav currentTab={currentTab} onChangeTab={handleTabChange} />
 
       </div>
+
+      {/* Permanently Visible Floating Referral Rush Campaign Button */}
+      {!isReferralRushOpen && (
+        <ReferralRushFloatingButton
+          onClick={() => setReferralRushOpen(true)}
+          availableCount={rushAvailableCount}
+        />
+      )}
+
+      {/* Independent Referral Rush Campaign Interface */}
+      <ReferralRushCampaign
+        isOpen={isReferralRushOpen}
+        onClose={() => setReferralRushOpen(false)}
+        onSummaryUpdate={(count) => setRushAvailableCount(count)}
+      />
     </div>
   );
 };

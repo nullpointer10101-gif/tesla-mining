@@ -55,6 +55,23 @@ import {
   verifyDepositOnDemand,
 } from './depositWatcher.js';
 import { PREBUILT_TEMPLATES } from './templates.js';
+import {
+  ensureCampaignInitialized,
+  registerCampaignReferral,
+  recordQualifyingPromoterTask,
+  getCampaignPublicSummary,
+  submitMilestoneClaim,
+  getAdminCampaignOverview,
+  getAdminCampaignPayouts,
+  processAdminPayoutAction,
+  getAdminCampaignReferrals,
+  overrideAdminReferralStatus,
+  updateAdminCampaignConfig,
+  manageAdminMilestone,
+  getAdminFraudReviews,
+  resolveAdminFraudReview,
+  exportAdminCampaignCsv,
+} from './referralCampaign.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -174,7 +191,24 @@ app.get('/api/user/:telegramId', async (req, res) => {
 
   // Auto-link referral if passed in query param (reward and count deferred until channel verification)
   const refCode = req.query.startapp || req.query.start || req.query.referredBy;
-  if (refCode && String(refCode).trim() && !user.campaignId) {
+  const isReferralRush = refCode && /^(rr_|rush_)/i.test(String(refCode).trim());
+  if (isReferralRush) {
+    try {
+      const clientIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || 'unknown';
+      const userAgent = req.headers['user-agent'] || 'unknown';
+      registerCampaignReferral({
+        referrerId: String(refCode).trim(),
+        referredId: String(telegramId),
+        source: 'webapp_startapp',
+        ip: clientIp,
+        userAgent,
+        referredUser: user,
+      });
+    } catch (e) {
+      console.error('[ReferralRush] WebApp registration error:', e?.message);
+    }
+  }
+  if (refCode && String(refCode).trim() && !user.campaignId && !isReferralRush) {
     const rawRef = String(refCode).trim();
     const cleanRef = rawRef.replace(/^ref_/, '');
     if (cleanRef && cleanRef !== String(telegramId) && !user.referredBy) {
@@ -832,7 +866,8 @@ app.post('/api/tasks/click', (req, res) => {
   res.status(404).json({ error: 'Task not found' });
 });
 
-// 12.2 Claim Task Reward & Permanently Hide (Secured against arbitrary rewardPower injection)
+// 12.2 Claim Task Reward & Permanently Hide (Secured against arbitrary rewardPower injection & duplicate claims)
+const taskClaimLocks = new Set();
 app.post('/api/tasks/claim', async (req, res) => {
   const { telegramId, taskId } = req.body;
   if (!telegramId || !taskId) {
@@ -841,69 +876,110 @@ app.post('/api/tasks/claim', async (req, res) => {
 
   // Reject any internal lock, campaign, or non-task keys
   const tid = String(taskId);
+  const uid = String(telegramId);
   if (tid.startsWith('session_alert_') || tid.startsWith('mirror_post_') || tid.startsWith('camp_') || tid.startsWith('test_') || tid === 'autoMirrorState') {
     return res.status(400).json({ error: 'Invalid task ID' });
   }
 
-  // Verify task exists in official active tasks and is not banned
-  const task = (db.tasks || []).find(t => t.id === tid && t.active !== false && !isBannedTask(t));
-  if (!task || isBannedTask({ id: tid })) {
-    return res.status(404).json({ error: 'Task not found, expired, or banned' });
+  const lockKey = `${uid}_${tid}`;
+  if (taskClaimLocks.has(lockKey)) {
+    return res.status(429).json({ error: 'Claim already in progress' });
   }
+  taskClaimLocks.add(lockKey);
 
-  // Strictly enforce server-verified reward (ignore client rewardPower input)
-  const officialReward = Number(task.rewardPower || task.reward || 0);
+  try {
+    // Verify task exists in official active tasks and is not banned
+    const task = (db.tasks || []).find(t => t.id === tid && t.active !== false && !isBannedTask(t));
+    if (!task || isBannedTask({ id: tid })) {
+      return res.status(404).json({ error: 'Task not found, expired, or banned' });
+    }
 
-  const user = await ensureUser(telegramId);
-  if (!user.claimedTasks) user.claimedTasks = [];
-  if (user.claimedTasks.includes(tid)) {
+    // Strictly enforce server-verified reward (ignore client rewardPower input)
+    const officialReward = Number(task.rewardPower || task.reward || 0);
+
+    const user = await ensureUser(telegramId);
+    if (!user.claimedTasks) user.claimedTasks = [];
+
+    // Double-check Supabase transactions table to prevent duplicate claims after server restarts
+    const taskTxId = `tx_task_${tid}_${uid}`;
+    let alreadyInSupabase = false;
+    if (isSupabaseConfigured()) {
+      try {
+        const { data: existingTx } = await supabase
+          .from('transactions')
+          .select('id')
+          .eq('id', taskTxId)
+          .maybeSingle();
+        if (existingTx) {
+          alreadyInSupabase = true;
+          if (!user.claimedTasks.includes(tid)) user.claimedTasks.push(tid);
+        }
+      } catch (_) {}
+    }
+
+    if (user.claimedTasks.includes(tid) || alreadyInSupabase || (Array.isArray(task.deliveredUsers) && task.deliveredUsers.includes(uid))) {
+      if (!user.claimedTasks.includes(tid)) user.claimedTasks.push(tid);
+      return res.json({
+        success: true,
+        alreadyClaimed: true,
+        claimedTasks: user.claimedTasks,
+        power: user.power,
+      });
+    }
+
+    user.claimedTasks.push(tid);
+    if (officialReward > 0) {
+      user.power = (user.power || 100) + officialReward;
+    }
+    // Track unique user delivery for promoter / campaign task
+    if (!task.deliveredUsers) task.deliveredUsers = [];
+    if (!task.deliveredUsers.includes(uid)) {
+      task.deliveredUsers.push(uid);
+      task.clicks = task.deliveredUsers.length;
+      syncTaskToSupabase(task);
+    }
+    saveDb(user);
+    syncUserImmediatelyToSupabase(user);
+
+    // Permanently record task claim transaction in Supabase
+    if (isSupabaseConfigured()) {
+      try {
+        await supabase.from('transactions').upsert([{
+          id: taskTxId,
+          telegram_id: uid,
+          type: `TASK_CLAIM:${tid}`,
+          power_gained: officialReward,
+          amount_usd: 0,
+          tokens_sold: 0,
+          usd_gained: 0,
+          bonus_power: officialReward,
+          created_at: Date.now()
+        }], { onConflict: 'id' });
+      } catch (_) {}
+    }
+
+    addAuditLog('TASK_CLAIM', `User ${telegramId} claimed task ${tid} (+${officialReward} Power awarded)`, String(telegramId));
+
+    // Referral Rush Campaign: Server-side verification of qualifying Promoter task
+    let campaignQualification = null;
+    try {
+      campaignQualification = recordQualifyingPromoterTask({ telegramId, task });
+    } catch (e) {
+      console.error('[ReferralRush] Task qualification hook error:', e?.message);
+    }
+
     return res.json({
       success: true,
-      alreadyClaimed: true,
       claimedTasks: user.claimedTasks,
       power: user.power,
+      campaignQualification: campaignQualification ? {
+        status: campaignQualification.status,
+        completedTasksCount: campaignQualification.completedTasksCount,
+      } : null,
     });
+  } finally {
+    taskClaimLocks.delete(lockKey);
   }
-
-  user.claimedTasks.push(tid);
-  if (officialReward > 0) {
-    user.power = (user.power || 100) + officialReward;
-  }
-  // Track unique user delivery for promoter / campaign task
-  if (!task.deliveredUsers) task.deliveredUsers = [];
-  const uid = String(telegramId);
-  if (!task.deliveredUsers.includes(uid)) {
-    task.deliveredUsers.push(uid);
-    task.clicks = task.deliveredUsers.length;
-    syncTaskToSupabase(task);
-  }
-  saveDb(user);
-  syncUserImmediatelyToSupabase(user);
-
-  // Permanently record task claim transaction in Supabase
-  const taskTxId = `tx_task_${tid}_${uid}`;
-  if (isSupabaseConfigured()) {
-    try {
-      await supabase.from('transactions').upsert([{
-        id: taskTxId,
-        telegram_id: uid,
-        type: `TASK_CLAIM:${tid}`,
-        power_gained: officialReward,
-        amount_usd: 0,
-        tokens_sold: 0,
-        usd_gained: 0,
-        bonus_power: officialReward,
-        created_at: Date.now()
-      }], { onConflict: 'id' });
-    } catch (_) {}
-  }
-
-  addAuditLog('TASK_CLAIM', `User ${telegramId} claimed task ${tid} (+${officialReward} Power awarded)`, String(telegramId));
-  res.json({
-    success: true,
-    claimedTasks: user.claimedTasks,
-    power: user.power,
-  });
 });
 
 // 12.3 Watch Daily Ad & Earn Power (+25 Power each, 30 Ads = 750 Power total per day)
@@ -3820,6 +3896,173 @@ app.post('/api/admin/test-session-alert', async (req, res) => {
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
   }
+});
+
+// ============================================================================
+// 16. INDEPENDENT REFERRAL RUSH CAMPAIGN API SUITE
+// ============================================================================
+
+// Ensure campaign store is initialized on startup
+ensureCampaignInitialized();
+
+// 16.1 Public Campaign Summary & User Progress
+app.get('/api/referral-campaign/:telegramId', async (req, res) => {
+  try {
+    const { telegramId } = req.params;
+    if (!telegramId) return res.status(400).json({ error: 'telegramId required' });
+    await ensureUser(telegramId);
+    const summary = getCampaignPublicSummary(telegramId);
+    return res.json(summary);
+  } catch (e) {
+    console.error('[ReferralRush] Error getting summary:', e);
+    return res.status(500).json({ error: 'Failed to load Referral Rush campaign' });
+  }
+});
+
+// 16.2 Explicit Referral Join Registration (if invoked directly)
+app.post('/api/referral-campaign/join', async (req, res) => {
+  try {
+    const { referrerId, referredId, source } = req.body;
+    if (!referrerId || !referredId) {
+      return res.status(400).json({ error: 'referrerId and referredId are required' });
+    }
+    const user = await ensureUser(referredId);
+    const clientIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || 'unknown';
+    const userAgent = req.headers['user-agent'] || 'unknown';
+    const result = registerCampaignReferral({
+      referrerId,
+      referredId,
+      source: source || 'api_join',
+      ip: clientIp,
+      userAgent,
+      referredUser: user,
+    });
+    return res.json(result);
+  } catch (e) {
+    console.error('[ReferralRush] Error joining:', e);
+    return res.status(500).json({ error: 'Failed to register campaign referral' });
+  }
+});
+
+// 16.3 Submit Milestone Reward Claim (Creates Pending Review Payout Request)
+app.post('/api/referral-campaign/claim', async (req, res) => {
+  try {
+    const { telegramId, milestoneId, payoutMethod, walletAddress } = req.body;
+    const result = submitMilestoneClaim({
+      telegramId,
+      milestoneId,
+      payoutMethod,
+      walletAddress,
+    });
+    if (!result.success) {
+      return res.status(result.statusCode || 400).json(result);
+    }
+    return res.json(result);
+  } catch (e) {
+    console.error('[ReferralRush] Claim error:', e);
+    return res.status(500).json({ success: false, error: 'Failed to process milestone claim' });
+  }
+});
+
+// 16.4 Admin: Campaign Overview & Advanced Analytics
+app.get('/api/admin/referral-campaign/overview', requireAdminAuth, (req, res) => {
+  return res.json(getAdminCampaignOverview());
+});
+
+// 16.5 Admin: Payout Requests Queue (Paginated + Filtered)
+app.get('/api/admin/referral-campaign/payouts', requireAdminAuth, (req, res) => {
+  const { status = 'ALL', search = '', page = '1', limit = '25' } = req.query;
+  return res.json(getAdminCampaignPayouts({
+    status: String(status),
+    search: String(search),
+    page: parseInt(String(page), 10) || 1,
+    limit: Math.min(100, parseInt(String(limit), 10) || 25),
+  }));
+});
+
+// 16.6 Admin: Payout Request Action (APPROVE | REJECT | MARK_PAID)
+app.post('/api/admin/referral-campaign/payouts/action', requireAdminAuth, (req, res) => {
+  const { payoutId, action, adminNote, txHash } = req.body;
+  const result = processAdminPayoutAction({
+    payoutId,
+    action,
+    adminNote,
+    txHash,
+    adminUser: 'Master Admin',
+  });
+  if (!result.success) {
+    return res.status(result.statusCode || 400).json(result);
+  }
+  return res.json(result);
+});
+
+// 16.7 Admin: Referral Verification List (Paginated + Task Details)
+app.get('/api/admin/referral-campaign/referrals', requireAdminAuth, (req, res) => {
+  const { status = 'ALL', search = '', page = '1', limit = '25' } = req.query;
+  return res.json(getAdminCampaignReferrals({
+    status: String(status),
+    search: String(search),
+    page: parseInt(String(page), 10) || 1,
+    limit: Math.min(100, parseInt(String(limit), 10) || 25),
+  }));
+});
+
+// 16.8 Admin: Manual Referral Status Override (VALID | REJECTED)
+app.post('/api/admin/referral-campaign/referrals/override', requireAdminAuth, (req, res) => {
+  const { referralId, status, reason } = req.body;
+  const result = overrideAdminReferralStatus({
+    referralId,
+    status,
+    reason,
+    adminUser: 'Master Admin',
+  });
+  if (!result.success) {
+    return res.status(result.statusCode || 400).json(result);
+  }
+  return res.json(result);
+});
+
+// 16.9 Admin: Update Campaign Configuration
+app.post('/api/admin/referral-campaign/config', requireAdminAuth, (req, res) => {
+  const result = updateAdminCampaignConfig(req.body || {}, 'Master Admin');
+  return res.json(result);
+});
+
+// 16.10 Admin: Manage Milestones (ADD | UPDATE | DELETE)
+app.post('/api/admin/referral-campaign/milestones', requireAdminAuth, (req, res) => {
+  const { action, milestone } = req.body;
+  const result = manageAdminMilestone({ action, milestone, adminUser: 'Master Admin' });
+  if (!result.success) {
+    return res.status(400).json(result);
+  }
+  return res.json(result);
+});
+
+// 16.11 Admin: Fraud & Security Monitoring
+app.get('/api/admin/referral-campaign/fraud', requireAdminAuth, (req, res) => {
+  const { status = 'ALL', page = '1', limit = '25' } = req.query;
+  return res.json(getAdminFraudReviews({
+    status: String(status),
+    page: parseInt(String(page), 10) || 1,
+    limit: Math.min(100, parseInt(String(limit), 10) || 25),
+  }));
+});
+
+app.post('/api/admin/referral-campaign/fraud/resolve', requireAdminAuth, (req, res) => {
+  const { reviewId, status } = req.body;
+  const result = resolveAdminFraudReview({ reviewId, status, adminUser: 'Master Admin' });
+  if (!result.success) {
+    return res.status(404).json(result);
+  }
+  return res.json(result);
+});
+
+// 16.12 Admin: Export Campaign Data as CSV
+app.get('/api/admin/referral-campaign/export', requireAdminAuth, (req, res) => {
+  const csv = exportAdminCampaignCsv();
+  res.setHeader('Content-Type', 'text/csv');
+  res.setHeader('Content-Disposition', 'attachment; filename="referral_rush_export.csv"');
+  return res.send(csv);
 });
 
 app.listen(PORT, () => {

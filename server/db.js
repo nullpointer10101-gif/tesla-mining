@@ -942,6 +942,21 @@ export async function ensureUser(telegramId) {
           const totalReinvestedUsd = Math.max(Number(u.total_reinvested_usd) || 0, Number(existing.totalReinvestedUsd) || 0);
           const verifiedDepositNow = totalDepositedUsd;
 
+          // Hydrate permanently claimed tasks from Supabase transactions so restarts never reset claims
+          let dbClaimedTaskIds = [];
+          try {
+            const { data: taskTxRows } = await supabase
+              .from('transactions')
+              .select('type')
+              .eq('telegram_id', id)
+              .like('type', 'TASK_CLAIM:%');
+            if (Array.isArray(taskTxRows)) {
+              dbClaimedTaskIds = taskTxRows
+                .map(row => String(row.type || '').replace('TASK_CLAIM:', '').trim())
+                .filter(Boolean);
+            }
+          } catch (_) {}
+
           db.users[id] = {
             ...existing,
             telegramId: id,
@@ -961,6 +976,7 @@ export async function ensureUser(telegramId) {
             referredBy: u.referred_by || existing.referredBy || null,
             claimedTasks: Array.from(new Set([
               ...(existing.claimedTasks || []),
+              ...dbClaimedTaskIds,
               ...((db.tasks || []).filter(t => Array.isArray(t.deliveredUsers) && t.deliveredUsers.includes(id)).map(t => t.id))
             ])),
             claimedChannelBonus: Boolean(

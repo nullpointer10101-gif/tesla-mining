@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import { AILAB_MATH } from './constants.js';
 import { getUser, ensureUser, calculateLiveTokens, harvestUserTokens, db, saveDb, initSupabaseSync } from './db.js';
 import { supabase, isSupabaseConfigured } from './supabase.js';
+import { registerCampaignReferral } from './referralCampaign.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -368,8 +369,23 @@ async function sendWelcome(chatId, fromUser, refCode) {
     }
   }
 
+  // Handle Referral Rush Campaign (rr_<referrerId>) — strictly independent of legacy referral system
+  const isReferralRush = refCode && /^(rr_|rush_)/i.test(String(refCode).trim());
+  if (isReferralRush) {
+    try {
+      registerCampaignReferral({
+        referrerId: String(refCode).trim(),
+        referredId: String(fromId),
+        source: 'telegram_bot_start',
+        referredUser: user,
+      });
+    } catch (e) {
+      console.error('[ReferralRush] Bot start registration error:', e?.message);
+    }
+  }
+
   // Handle referral linking (reward and count deferred until channel verification is completed)
-  if (refCode && String(refCode).trim() && !user.campaignId) {
+  if (refCode && String(refCode).trim() && !user.campaignId && !isReferralRush) {
     const rawRef = String(refCode).trim();
     const cleanRef = rawRef.replace(/^ref_/, '');
     if (cleanRef && cleanRef !== String(fromId) && !user.referredBy) {

@@ -332,8 +332,12 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       return next;
     });
 
-    // Remove task immediately from dynamicTasks so it instantly vanishes from UI
-    setDynamicTasks(prev => prev.filter(t => t.id !== taskId && !(taskId.includes('payout') && t.id.includes('payout'))));
+    // Mark task as claimed inside dynamicTasks instead of removing it (prevents defaultMilestones from re-injecting an unclaimed copy)
+    setDynamicTasks(prev => prev.map(t => (
+      t.id === taskId || (taskId.includes('payout') && t.id.includes('payout'))
+        ? { ...t, claimed: true }
+        : t
+    )));
 
     setTasksState((prev) => {
       const updated = {
