@@ -1372,6 +1372,72 @@ ${note ? `📝 Note: ${note}\n` : ''}Live ledger updated.`;
   }
 }
 
+/**
+ * Dispatch an instant Telegram alert to the Admin Telegram ID whenever a user submits a Referral Rush claim request
+ */
+export async function sendAdminCampaignClaimNotification({
+  payoutId,
+  userId,
+  username,
+  milestoneTarget,
+  validReferralsCount,
+  rewardGram,
+  payoutMethod,
+  walletAddress,
+  submittedAt,
+}) {
+  const adminId = BOT_CONFIG.adminId || db.settings?.adminTelegramId || process.env.ADMIN_TELEGRAM_ID || process.env.ADMIN_CHAT_ID || '6446145632';
+  if (!adminId) return;
+
+  const safeUser = escapeHtml(username || `Miner #${String(userId).slice(-4)}`);
+  const safeMethod = escapeHtml(payoutMethod === 'USDT_BEP20' ? 'USDT (BEP20 / BSC)' : 'GRAM Wallet');
+  const safeWallet = escapeHtml(walletAddress || '');
+  const now = new Date(submittedAt || Date.now());
+  const timeIst = now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true });
+
+  const text =
+`🔥🏆💎 <b>NEW REFERRAL RUSH CLAIM REQUEST!</b> ⚡
+
+👤 <b>User:</b> ${safeUser} (<code>${userId}</code>)
+🎯 <b>Milestone:</b> <b>${milestoneTarget} Valid Referrals</b> (${validReferralsCount} verified)
+💰 <b>Reward Requested:</b> <b>${Number(rewardGram || 0).toFixed(2)} GRAM</b>
+🌐 <b>Payout Method:</b> <code>${safeMethod}</code>
+💼 <b>Wallet Address:</b> <code>${safeWallet}</code>
+🆔 <b>Request ID:</b> <code>${escapeHtml(payoutId || '')}</code>
+🕒 <b>Time:</b> <code>${timeIst} IST</code>
+
+⏳ <i>Status: Pending Review — Open Referral Campaign Payouts in Admin Panel to Approve &amp; Pay.</i>`;
+
+  try {
+    const res = await tgRequest('sendMessage', {
+      chat_id: String(adminId),
+      text: formatTelegramHtml(text),
+      parse_mode: 'HTML',
+      message_effect_id: TELEGRAM_MESSAGE_EFFECTS.fire,
+      reply_markup: {
+        inline_keyboard: [
+          [
+            formatButtonWithCustomEmoji({
+              text: 'Review Campaign Payouts',
+              web_app: { url: `${BOT_CONFIG.webAppUrl}/admin?tab=referral-campaign` },
+              icon_custom_emoji_id: BUTTON_EMOJI_MAP['⚡']
+            })
+          ]
+        ]
+      }
+    });
+    if (!res || !res.ok) {
+      await tgRequest('sendMessage', {
+        chat_id: String(adminId),
+        text: `🔥 NEW REFERRAL RUSH CLAIM: User ${userId} (${username || 'Miner'}) requested ${Number(rewardGram || 0).toFixed(2)} GRAM (${milestoneTarget} refs) via ${payoutMethod} -> ${walletAddress}`,
+      });
+    }
+    return res;
+  } catch (err) {
+    console.error('[Telegram Bot] Admin campaign claim alert error:', err?.message);
+  }
+}
+
 let sessionAlertCachedFileId = null;
 // Tesla AI Mining themed image — uploaded directly to Telegram (permanent file_id, never expires)
 const SESSION_ALERT_PHOTO = 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E';

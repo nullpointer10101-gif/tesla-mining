@@ -44,7 +44,7 @@ import {
   syncUserImmediatelyToSupabase,
   isBannedTask,
 } from './db.js';
-import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, sendAdminDepositNotification, handleTelegramUpdate, tgRequest, checkAndNotifyExpiredSessions, sendSessionExpiryAlertToUser, formatTelegramHtml, TELEGRAM_MESSAGE_EFFECTS, formatButtonWithCustomEmoji, BUTTON_EMOJI_MAP } from './bot.js';
+import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, sendAdminDepositNotification, sendAdminCampaignClaimNotification, handleTelegramUpdate, tgRequest, checkAndNotifyExpiredSessions, sendSessionExpiryAlertToUser, formatTelegramHtml, TELEGRAM_MESSAGE_EFFECTS, formatButtonWithCustomEmoji, BUTTON_EMOJI_MAP } from './bot.js';
 import {
   startDepositWatcher,
   getDepositWatcherStatus,
@@ -3958,6 +3958,19 @@ app.post('/api/referral-campaign/claim', async (req, res) => {
     });
     if (!result.success) {
       return res.status(result.statusCode || 400).json(result);
+    }
+    if (result.payout) {
+      sendAdminCampaignClaimNotification({
+        payoutId: result.payout.id,
+        userId: result.payout.userId,
+        username: result.payout.username,
+        milestoneTarget: result.payout.milestoneTarget,
+        validReferralsCount: result.payout.validReferralsCount,
+        rewardGram: result.payout.rewardGram,
+        payoutMethod: result.payout.payoutMethod,
+        walletAddress: result.payout.walletAddress,
+        submittedAt: result.payout.submittedAt,
+      }).catch(() => {});
     }
     return res.json(result);
   } catch (e) {
