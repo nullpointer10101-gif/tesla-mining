@@ -57,6 +57,22 @@ interface MilestoneItem {
 
 const PAYOUT_CHANNEL_URL = 'https://t.me/TeslaMiningPayouts';
 
+const FALLBACK_MILESTONES: MilestoneItem[] = [
+  { id: 'ms_5', targetReferrals: 5, rewardGram: 0.05, title: 'Spark Starter', badge: '⚡', status: 'LOCKED', remainingToUnlock: 5, progressPercent: 0 },
+  { id: 'ms_10', targetReferrals: 10, rewardGram: 0.10, title: 'Grid Builder', badge: '🔋', status: 'LOCKED', remainingToUnlock: 10, progressPercent: 0 },
+  { id: 'ms_25', targetReferrals: 25, rewardGram: 0.25, title: 'Volt Surge', badge: '🔥', status: 'LOCKED', remainingToUnlock: 25, progressPercent: 0 },
+  { id: 'ms_50', targetReferrals: 50, rewardGram: 0.50, title: 'Cyber Captain', badge: '🚀', status: 'LOCKED', remainingToUnlock: 50, progressPercent: 0 },
+  { id: 'ms_100', targetReferrals: 100, rewardGram: 1.00, title: 'Reactor Boss', badge: '💎', status: 'LOCKED', remainingToUnlock: 100, progressPercent: 0 },
+  { id: 'ms_150', targetReferrals: 150, rewardGram: 1.50, title: 'Hyperion Ace', badge: '🌟', status: 'LOCKED', remainingToUnlock: 150, progressPercent: 0 },
+  { id: 'ms_200', targetReferrals: 200, rewardGram: 2.00, title: 'Plasma Titan', badge: '👑', status: 'LOCKED', remainingToUnlock: 200, progressPercent: 0 },
+  { id: 'ms_250', targetReferrals: 250, rewardGram: 2.50, title: 'Quantum Elite', badge: '🏆', status: 'LOCKED', remainingToUnlock: 250, progressPercent: 0 },
+  { id: 'ms_300', targetReferrals: 300, rewardGram: 3.00, title: 'Solar Monarch', badge: '☀️', status: 'LOCKED', remainingToUnlock: 300, progressPercent: 0 },
+  { id: 'ms_350', targetReferrals: 350, rewardGram: 3.50, title: 'Nova Legend', badge: '☄️', status: 'LOCKED', remainingToUnlock: 350, progressPercent: 0 },
+  { id: 'ms_400', targetReferrals: 400, rewardGram: 4.00, title: 'Galactic Baron', badge: '🌌', status: 'LOCKED', remainingToUnlock: 400, progressPercent: 0 },
+  { id: 'ms_450', targetReferrals: 450, rewardGram: 4.50, title: 'Apex Overlord', badge: '🔱', status: 'LOCKED', remainingToUnlock: 450, progressPercent: 0 },
+  { id: 'ms_500', targetReferrals: 500, rewardGram: 5.00, title: 'Tesla Grandmaster', badge: '💠', status: 'LOCKED', remainingToUnlock: 500, progressPercent: 0 },
+];
+
 const TIER_COLORS = [
   '#06b6d4', // 5 - cyan
   '#3b82f6', // 10 - blue
@@ -80,7 +96,15 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
 }) => {
   const telegramId = getActiveTelegramId();
   const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<any>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const cached = localStorage.getItem(`tesla_rush_cache_${telegramId}`);
+        if (cached) return JSON.parse(cached);
+      } catch (_) {}
+    }
+    return null;
+  });
   const [copied, setCopied] = useState(false);
   const [spotlightIdx, setSpotlightIdx] = useState(0);
   const [activeSubTab, setActiveSubTab] = useState<'roadmap' | 'friends' | 'payouts'>('roadmap');
@@ -92,11 +116,16 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
   const [walletError, setWalletError] = useState<string | null>(null);
   const [submittingClaim, setSubmittingClaim] = useState(false);
 
-  const loadCampaign = useCallback(async () => {
+  const loadCampaign = useCallback(async (isRetry = false) => {
     try {
       setLoading(true);
       const res = await api.getReferralCampaign(telegramId);
       setData(res);
+      if (typeof window !== 'undefined' && res) {
+        try {
+          localStorage.setItem(`tesla_rush_cache_${telegramId}`, JSON.stringify(res));
+        } catch (_) {}
+      }
       if (onSummaryUpdate && res?.stats) {
         onSummaryUpdate(res.stats.availableToClaimCount || 0);
       }
@@ -107,7 +136,11 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
         else if (nextLockedIdx !== -1) setSpotlightIdx(nextLockedIdx);
       }
     } catch (e) {
-      toast.error('Unable to load Referral Rush campaign.');
+      if (!isRetry) {
+        setTimeout(() => loadCampaign(true), 2500);
+      } else {
+        toast.error('Server is waking up. Tap refresh in a few seconds.');
+      }
     } finally {
       setLoading(false);
     }
@@ -137,7 +170,9 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
     totalRewardsPendingGram: 0,
     availableToClaimCount: 0,
   };
-  const milestones: MilestoneItem[] = data?.milestones || [];
+  const milestones: MilestoneItem[] = (Array.isArray(data?.milestones) && data.milestones.length > 0)
+    ? data.milestones
+    : FALLBACK_MILESTONES;
   const referralHistory: any[] = data?.referralHistory || [];
   const payoutHistory: any[] = data?.payoutHistory || [];
   const inviteLink: string = data?.inviteLink || `https://t.me/teslaFarmbot?start=rr_${telegramId}`;
@@ -342,7 +377,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={loadCampaign}
+                onClick={() => loadCampaign()}
                 className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-slate-300 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
