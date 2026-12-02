@@ -194,7 +194,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
       }
       return null;
     }
-    const isFriendly = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}$/.test(clean);
+    const isFriendly = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_+/-]{46}$/.test(clean);
     const isRaw = /^0:[a-fA-F0-9]{64}$/.test(clean);
     if (!isFriendly && !isRaw) {
       return 'Invalid GRAM Wallet address. Must be a valid TON/GRAM address (EQ... / UQ...).';

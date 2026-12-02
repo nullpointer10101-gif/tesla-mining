@@ -921,6 +921,9 @@ app.post('/api/tasks/claim', async (req, res) => {
 
     if (user.claimedTasks.includes(tid) || alreadyInSupabase || (Array.isArray(task.deliveredUsers) && task.deliveredUsers.includes(uid))) {
       if (!user.claimedTasks.includes(tid)) user.claimedTasks.push(tid);
+      try {
+        recordQualifyingPromoterTask({ telegramId, task });
+      } catch (_) {}
       return res.json({
         success: true,
         alreadyClaimed: true,

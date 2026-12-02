@@ -123,6 +123,36 @@ export function addCampaignAuditLog(actor, action, details, metadata = {}) {
 }
 
 /**
+ * Persist entire Referral Rush snapshot to Supabase `campaigns` table
+ * so data NEVER drops on Render restarts/redeploys even before SQL migration is run.
+ */
+let snapshotSyncTimeout = null;
+export function persistCampaignSnapshot(immediate = false) {
+  saveDb();
+  if (!isSupabaseConfigured()) return;
+  const doSync = async () => {
+    try {
+      const rc = db.referralCampaign;
+      if (!rc) return;
+      await supabase.from('campaigns').upsert([{
+        id: '__referral_rush_snapshot__',
+        name: 'Referral Rush State',
+        slug: '__referral_rush_snapshot__',
+        note: JSON.stringify(rc),
+        clicks: (rc.referrals || []).length,
+        created_at: rc.campaign?.createdAt || Date.now(),
+      }], { onConflict: 'id' });
+    } catch (_) {}
+  };
+  if (immediate) {
+    doSync();
+    return;
+  }
+  if (snapshotSyncTimeout) clearTimeout(snapshotSyncTimeout);
+  snapshotSyncTimeout = setTimeout(doSync, 800);
+}
+
+/**
  * Best-effort async Supabase mirror (never crashes if SQL migration hasn't been run yet)
  */
 async function syncRowToSupabase(table, row) {
@@ -150,7 +180,7 @@ export function validateCampaignWallet(payoutMethod, walletAddress) {
     return { valid: true, normalized: addr };
   }
   if (payoutMethod === 'GRAM_TON') {
-    const isFriendly = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}$/.test(addr);
+    const isFriendly = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_+/-]{46}$/.test(addr);
     const isRaw = /^0:[a-fA-F0-9]{64}$/.test(addr);
     if (!isFriendly && !isRaw) {
       return {
@@ -317,7 +347,7 @@ export function registerCampaignReferral({
     // 4. Strictly verify user is genuinely NEW to Tesla Mining (never count existing users!)
     const targetUser = referredUser || getUser(cleanReferred);
     const createdBeforeCampaign = Boolean(targetUser?.createdAt && Number(targetUser.createdAt) < Number(cfg.startsAt) - 60000);
-    const createdEarlierThanLink = Boolean(targetUser?.createdAt && Number(targetUser.createdAt) < now - 2 * 60 * 1000);
+    const createdEarlierThanLink = Boolean(targetUser?.createdAt && Number(targetUser.createdAt) < now - 15 * 60 * 1000);
     const alreadyActiveAccount = Boolean(
       targetUser?.referredBy ||
       targetUser?.claimedChannelBonus ||
@@ -409,7 +439,7 @@ export function registerCampaignReferral({
     }
 
     addCampaignAuditLog(cleanReferrer, 'REFERRAL_JOINED', `New user ${cleanReferred} joined via ${cleanReferrer} (${source})`);
-    saveDb();
+    persistCampaignSnapshot();
     return { registered: true, referral };
   } finally {
     referralLocks.delete(lockKey);
@@ -621,7 +651,51 @@ export function evaluateCampaignReferralQualification(referral) {
   }
 
   syncRowToSupabase('campaign_referrals', toSupabaseReferralRow(referral));
-  saveDb();
+  persistCampaignSnapshot();
+  return referral;
+}
+
+/**
+ * Reconcile any qualifying Promoter tasks from user.claimedTasks / db.tasks
+ * so referrals NEVER stay stuck at JOINED if a task was claimed slightly out of order.
+ */
+export function reconcileUserQualifyingTasks(referral) {
+  if (!referral || referral.status === 'REJECTED') return referral;
+  const rc = ensureCampaignInitialized();
+  const uid = String(referral.referredId);
+  const user = getUser(uid);
+  const claimedSet = new Set(Array.isArray(user?.claimedTasks) ? user.claimedTasks.map(String) : []);
+
+  for (const t of db.tasks || []) {
+    if (Array.isArray(t.deliveredUsers) && t.deliveredUsers.includes(uid)) {
+      claimedSet.add(String(t.id));
+    }
+  }
+
+  let added = false;
+  for (const tid of claimedSet) {
+    const task = (db.tasks || []).find(t => String(t.id) === tid);
+    if (!task || !isQualifyingPromoterTask(task)) continue;
+    const exists = rc.qualifications.some(q => String(q.referredId) === uid && String(q.taskId) === tid);
+    if (!exists) {
+      rc.qualifications.push({
+        id: genId('cqual'),
+        campaignId: rc.campaign.id,
+        referralId: referral.id,
+        referredId: uid,
+        taskId: tid,
+        taskTitle: task.title || tid,
+        taskCategory: task.category || 'promoter',
+        completedAt: Date.now(),
+        verifiedByServer: true,
+      });
+      added = true;
+    }
+  }
+
+  if (added || (referral.completedTasksCount || 0) < rc.qualifications.filter(q => String(q.referredId) === uid).length) {
+    return evaluateCampaignReferralQualification(referral);
+  }
   return referral;
 }
 
@@ -634,6 +708,7 @@ export function getCampaignPublicSummary(telegramId) {
   const uid = String(telegramId || '');
 
   const userReferrals = rc.referrals.filter(r => String(r.referrerId) === uid);
+  userReferrals.forEach(r => reconcileUserQualifyingTasks(r));
   const validReferrals = userReferrals.filter(r => r.status === 'VALID');
   const pendingReferrals = userReferrals.filter(r => r.status === 'PENDING' || r.status === 'QUALIFIED');
   const joinedReferrals = userReferrals.filter(r => r.status === 'JOINED');
@@ -906,7 +981,7 @@ export function submitMilestoneClaim({ telegramId, milestoneId, payoutMethod, wa
       { claimId: claim.id, payoutId: payout.id }
     );
 
-    saveDb();
+    persistCampaignSnapshot(true);
     return { success: true, claim, payout };
   } finally {
     claimLocks.delete(lockKey);
@@ -919,6 +994,7 @@ export function submitMilestoneClaim({ telegramId, milestoneId, payoutMethod, wa
 
 export function getAdminCampaignOverview() {
   const rc = ensureCampaignInitialized();
+  rc.referrals.forEach(r => reconcileUserQualifyingTasks(r));
   const now = Date.now();
   const refs = rc.referrals;
   const payouts = rc.payouts;
@@ -1155,12 +1231,13 @@ export function processAdminPayoutAction({ payoutId, action, adminNote = '', txH
     });
   }
 
-  saveDb();
+  persistCampaignSnapshot(true);
   return { success: true, payout };
 }
 
 export function getAdminCampaignReferrals({ status = 'ALL', search = '', page = 1, limit = 25 }) {
   const rc = ensureCampaignInitialized();
+  rc.referrals.forEach(r => reconcileUserQualifyingTasks(r));
   let list = [...rc.referrals];
   if (status && status !== 'ALL') {
     list = list.filter(r => r.status === status);
@@ -1214,7 +1291,7 @@ export function overrideAdminReferralStatus({ referralId, status, reason = '', a
     return { success: false, statusCode: 400, error: 'Status must be VALID or REJECTED.' };
   }
   syncRowToSupabase('campaign_referrals', toSupabaseReferralRow(referral));
-  saveDb();
+  persistCampaignSnapshot(true);
   return { success: true, referral };
 }
 
@@ -1241,7 +1318,7 @@ export function updateAdminCampaignConfig(updates = {}, adminUser = 'Master Admi
   });
   cfg.updatedAt = Date.now();
   addCampaignAuditLog(adminUser, 'CAMPAIGN_CONFIG_UPDATED', 'Updated Referral Rush configuration', updates);
-  saveDb();
+  persistCampaignSnapshot(true);
   return { success: true, campaign: cfg };
 }
 
@@ -1328,7 +1405,7 @@ export function resolveAdminFraudReview({ reviewId, status, adminUser = 'Master 
     }
   }
   addCampaignAuditLog(adminUser, 'FRAUD_REVIEW_RESOLVED', `Fraud review ${reviewId} marked as ${status}`);
-  saveDb();
+  persistCampaignSnapshot(true);
   return { success: true, review };
 }
 

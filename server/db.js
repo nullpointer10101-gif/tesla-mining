@@ -406,14 +406,26 @@ export async function initSupabaseSync() {
       try {
         const { data: remoteCampaigns, error: campErr } = await supabase.from('campaigns').select('*');
         if (!campErr && remoteCampaigns && remoteCampaigns.length > 0) {
-          loadedCampaigns = remoteCampaigns.map(rc => ({
-            id: rc.id,
-            name: rc.name,
-            slug: rc.slug,
-            note: rc.note || '',
-            clicks: Number(rc.clicks || 0),
-            createdAt: Number(rc.created_at || Date.now()),
-          }));
+          for (const rc of remoteCampaigns) {
+            if (rc.id === '__referral_rush_snapshot__' && rc.note) {
+              try {
+                const parsed = JSON.parse(rc.note);
+                if (parsed && typeof parsed === 'object' && parsed.campaign) {
+                  db.referralCampaign = parsed;
+                  console.log(`[Supabase Sync] Restored Referral Rush campaign (${(parsed.referrals || []).length} referrals, ${(parsed.payouts || []).length} payouts).`);
+                }
+              } catch (_) {}
+              continue;
+            }
+            loadedCampaigns.push({
+              id: rc.id,
+              name: rc.name,
+              slug: rc.slug,
+              note: rc.note || '',
+              clicks: Number(rc.clicks || 0),
+              createdAt: Number(rc.created_at || Date.now()),
+            });
+          }
         }
       } catch (_) {}
 
