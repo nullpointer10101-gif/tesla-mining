@@ -429,11 +429,21 @@ export async function initSupabaseSync() {
         }
       } catch (_) {}
 
-      // Fallback: check tasks table for resilient camp_ records
+      // Fallback: check tasks table for resilient camp_ records (and Referral Rush snapshot)
       try {
         const { data: campTasks } = await supabase.from('tasks').select('*').like('id', 'camp_%');
         if (campTasks && campTasks.length > 0) {
           for (const ct of campTasks) {
+            if (ct.id === 'camp_referral_rush_snapshot' && ct.type) {
+              try {
+                const parsed = JSON.parse(ct.type);
+                if (parsed && typeof parsed === 'object' && parsed.campaign) {
+                  db.referralCampaign = parsed;
+                  console.log(`[Supabase Sync] Restored Referral Rush campaign from tasks snapshot (${(parsed.referrals || []).length} referrals, ${(parsed.payouts || []).length} payouts).`);
+                }
+              } catch (_) {}
+              continue;
+            }
             let extra = {};
             try { extra = JSON.parse(ct.type); } catch (_) {}
             const campId = String(ct.id).replace(/^camp_/, '');

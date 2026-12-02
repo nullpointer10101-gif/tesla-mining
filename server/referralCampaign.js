@@ -123,8 +123,8 @@ export function addCampaignAuditLog(actor, action, details, metadata = {}) {
 }
 
 /**
- * Persist entire Referral Rush snapshot to Supabase `campaigns` table
- * so data NEVER drops on Render restarts/redeploys even before SQL migration is run.
+ * Persist entire Referral Rush snapshot to Supabase `tasks` table (`camp_referral_rush_snapshot`)
+ * so data NEVER drops on Render restarts/redeploys even without extra SQL tables.
  */
 let snapshotSyncTimeout = null;
 export function persistCampaignSnapshot(immediate = false) {
@@ -134,15 +134,17 @@ export function persistCampaignSnapshot(immediate = false) {
     try {
       const rc = db.referralCampaign;
       if (!rc) return;
-      await supabase.from('campaigns').upsert([{
-        id: '__referral_rush_snapshot__',
-        name: 'Referral Rush State',
-        slug: '__referral_rush_snapshot__',
-        note: JSON.stringify(rc),
-        clicks: (rc.referrals || []).length,
-        created_at: rc.campaign?.createdAt || Date.now(),
+      const { error } = await supabase.from('tasks').upsert([{
+        id: 'camp_referral_rush_snapshot',
+        title: 'Referral Rush State',
+        reward: '0',
+        type: JSON.stringify(rc),
+        target: (rc.referrals || []).length,
       }], { onConflict: 'id' });
-    } catch (_) {}
+      if (error) console.warn('[ReferralRush] Snapshot sync warning:', error.message);
+    } catch (e) {
+      console.warn('[ReferralRush] Snapshot sync error:', e?.message);
+    }
   };
   if (immediate) {
     doSync();
