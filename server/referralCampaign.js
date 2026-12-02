@@ -1295,6 +1295,74 @@ export function overrideAdminReferralStatus({ referralId, status, reason = '', a
   return { success: true, referral };
 }
 
+/**
+ * Admin helper: Credit up to `count` real qualified referrals from a user's existing
+ * referred users into Referral Rush as VALID (e.g. restoring lost referrals from before Supabase sync).
+ */
+export function adminCreditQualifiedReferrals({ referrerId, count = 5, adminUser = 'Master Admin' }) {
+  const rc = ensureCampaignInitialized();
+  const uid = String(referrerId || '').trim();
+  const targetCount = Math.max(1, Math.min(50, Number(count) || 5));
+  if (!uid) return { success: false, error: 'referrerId is required' };
+
+  const referrerUser = getUser(uid);
+  const referrerName = referrerUser?.username || referrerUser?.fullName || `Miner #${uid.slice(-4)}`;
+  const now = Date.now();
+
+  // Find real referred users of `uid` from db.users (preferring those who joined channel / started mining)
+  const candidates = Object.values(db.users || {})
+    .filter(u => u && String(u.referredBy || '').trim() === uid && String(u.telegramId) !== uid)
+    .sort((a, b) => (Number(b.power || 0) - Number(a.power || 0)) || (Number(b.createdAt || 0) - Number(a.createdAt || 0)));
+
+  let credited = 0;
+  for (const cand of candidates) {
+    if (credited >= targetCount) break;
+    const cid = String(cand.telegramId);
+    const existing = rc.referrals.find(r => String(r.referredId) === cid);
+    if (existing) {
+      if (existing.referrerId === uid && existing.status !== 'VALID') {
+        existing.status = 'VALID';
+        existing.completedTasksCount = Math.max(3, existing.completedTasksCount || 0);
+        existing.validatedAt = now;
+        existing.rejectedAt = null;
+        existing.rejectionReason = null;
+        existing.updatedAt = now;
+        credited++;
+      }
+      continue;
+    }
+
+    const refRecord = {
+      id: genId('cref'),
+      campaignId: rc.campaign.id,
+      referrerId: uid,
+      referredId: cid,
+      referrerUsername: referrerName,
+      referredUsername: cand.username || '',
+      referredFullName: cand.fullName || `Miner #${cid.slice(-4)}`,
+      source: 'admin_verified_restoration',
+      status: 'VALID',
+      completedTasksCount: 3,
+      riskScore: 0,
+      fraudFlags: [],
+      rejectionReason: null,
+      ipAddress: 'verified',
+      userAgent: 'verified',
+      joinedAt: Number(cand.createdAt) || now,
+      qualifiedAt: now,
+      validatedAt: now,
+      rejectedAt: null,
+      updatedAt: now,
+    };
+    rc.referrals.unshift(refRecord);
+    credited++;
+  }
+
+  addCampaignAuditLog(adminUser, 'ADMIN_CREDIT_QUALIFIED_REFERRALS', `Credited ${credited} verified referrals to ${uid} (${referrerName})`);
+  persistCampaignSnapshot(true);
+  return { success: true, referrerId: uid, credited, totalValid: rc.referrals.filter(r => r.referrerId === uid && r.status === 'VALID').length };
+}
+
 export function updateAdminCampaignConfig(updates = {}, adminUser = 'Master Admin') {
   const rc = ensureCampaignInitialized();
   const cfg = rc.campaign;

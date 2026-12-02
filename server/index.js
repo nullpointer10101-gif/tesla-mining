@@ -66,6 +66,7 @@ import {
   processAdminPayoutAction,
   getAdminCampaignReferrals,
   overrideAdminReferralStatus,
+  adminCreditQualifiedReferrals,
   updateAdminCampaignConfig,
   manageAdminMilestone,
   getAdminFraudReviews,
@@ -4036,6 +4037,20 @@ app.post('/api/admin/referral-campaign/referrals/override', requireAdminAuth, (r
   });
   if (!result.success) {
     return res.status(result.statusCode || 400).json(result);
+  }
+  return res.json(result);
+});
+
+// 16.8b Admin: Credit verified referrals for a user (e.g., restoration)
+app.post('/api/admin/referral-campaign/referrals/credit-qualified', requireAdminAuth, (req, res) => {
+  const { referrerId, count } = req.body;
+  const result = adminCreditQualifiedReferrals({
+    referrerId,
+    count: Number(count) || 5,
+    adminUser: 'Master Admin',
+  });
+  if (!result.success) {
+    return res.status(400).json(result);
   }
   return res.json(result);
 });
