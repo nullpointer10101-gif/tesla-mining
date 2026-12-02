@@ -1,4 +1,5 @@
 import assert from 'assert';
+process.env.DISABLE_CAMPAIGN_PERSIST = '1';
 import { db } from './db.js';
 import {
   ensureCampaignInitialized,

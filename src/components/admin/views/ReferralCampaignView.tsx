@@ -534,6 +534,27 @@ export const ReferralCampaignView: React.FC<{ initialSubTab?: SubTab }> = ({ ini
               </tbody>
             </table>
           </div>
+          {payoutsTotal > 20 && (
+            <div className="flex items-center justify-between pt-2 text-xs text-zinc-400">
+              <span>Page {payoutPage} of {Math.ceil(payoutsTotal / 20)} ({payoutsTotal} total)</span>
+              <div className="flex gap-2">
+                <button
+                  disabled={payoutPage <= 1}
+                  onClick={() => setPayoutPage(p => Math.max(1, p - 1))}
+                  className="px-3 py-1 rounded bg-zinc-900 border border-zinc-700 disabled:opacity-40 cursor-pointer"
+                >
+                  Prev
+                </button>
+                <button
+                  disabled={payoutPage * 20 >= payoutsTotal}
+                  onClick={() => setPayoutPage(p => p + 1)}
+                  className="px-3 py-1 rounded bg-zinc-900 border border-zinc-700 disabled:opacity-40 cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -621,6 +642,27 @@ export const ReferralCampaignView: React.FC<{ initialSubTab?: SubTab }> = ({ ini
               </tbody>
             </table>
           </div>
+          {referralsTotal > 20 && (
+            <div className="flex items-center justify-between pt-2 text-xs text-zinc-400">
+              <span>Page {refPage} of {Math.ceil(referralsTotal / 20)} ({referralsTotal} total)</span>
+              <div className="flex gap-2">
+                <button
+                  disabled={refPage <= 1}
+                  onClick={() => setRefPage(p => Math.max(1, p - 1))}
+                  className="px-3 py-1 rounded bg-zinc-900 border border-zinc-700 disabled:opacity-40 cursor-pointer"
+                >
+                  Prev
+                </button>
+                <button
+                  disabled={refPage * 20 >= referralsTotal}
+                  onClick={() => setRefPage(p => p + 1)}
+                  className="px-3 py-1 rounded bg-zinc-900 border border-zinc-700 disabled:opacity-40 cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

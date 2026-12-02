@@ -72,6 +72,12 @@ export const App: React.FC = () => {
   useEffect(() => {
     initTelegramWebApp();
     initAdexiumAutoScheduler();
+    // Silently fetch Referral Rush badge count on boot so unlocked rewards pulse immediately
+    api.getReferralCampaign().then((res) => {
+      if (res?.stats && typeof res.stats.availableToClaimCount === 'number') {
+        setRushAvailableCount(res.stats.availableToClaimCount);
+      }
+    }).catch(() => {});
   }, []);
 
   const handleTabChange = (tab: TabType) => {

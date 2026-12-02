@@ -128,6 +128,7 @@ export function addCampaignAuditLog(actor, action, details, metadata = {}) {
  */
 let snapshotSyncTimeout = null;
 export function persistCampaignSnapshot(immediate = false) {
+  if (process.env.DISABLE_CAMPAIGN_PERSIST === '1') return;
   saveDb();
   if (!isSupabaseConfigured()) return;
   const doSync = async () => {
