@@ -261,6 +261,62 @@ export const PREBUILT_TEMPLATES = [
     "button2Url": "https://t.me/TeslaMiningPayouts",
     "buttonText": "🤖 Start Optimus Rig ➔",
     "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
+  },
+  {
+    "id": "invest_starter_5_test",
+    "title": "⚡ Start With Just $5 — Test & Withdraw Today!",
+    "category": "STARTER INVEST",
+    "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/real_elon_modelx.jpg",
+    "message": "⚡💵 <b>START SMALL WITH $5 — SEE REAL PROFITS TODAY!</b> ✅\n\nNot sure yet? Test Tesla Mining with just <b>$5.00</b>:\n\n💵 <b>Your Deposit:</b> $5.00\n📈 <b>Daily Profit:</b> $0.50 every day ($15/month)\n💸 <b>Withdraw Anytime:</b> From just $0.10!\n✅ <b>Trust Check:</b> See live receipts in @TeslaMiningPayouts\n\nStart with $5 today and withdraw your first profit in hours 👇",
+    "button1Text": "⚡ Start With $5 Now ➔",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
+    "button2Text": "💎 Check Live Proofs",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "⚡ Start With $5 Now ➔",
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
+  },
+  {
+    "id": "invest_profit_ladder",
+    "title": "📊 Pick Your Daily Income ($0.50 to $10/Day)",
+    "category": "INVEST GUIDE",
+    "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/tesla_datacenter_ai.jpg",
+    "message": "📊💰 <b>HOW MUCH DO YOU WANT TO EARN EVERY DAY?</b> ⚡\n\nPick your plan and your miner pays you <b>10% daily</b> automatically:\n\n🔹 <b>$5</b> ➔ $0.50/day ($15/mo)\n🔹 <b>$15</b> ➔ $1.50/day + <b>$5 FREE!</b>\n🔹 <b>$35</b> ➔ $3.50/day + <b>$10 FREE!</b>\n🔹 <b>$50</b> ➔ $5.00/day + <b>$20 FREE!</b>\n👑 <b>$100</b> ➔ $10.00/day + <b>$40 FREE!</b>\n\nCash out your profit anytime from $0.10 👇",
+    "button1Text": "📊 Choose My Plan ➔",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
+    "button2Text": "💎 Live Payout Proofs",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "📊 Choose My Plan ➔",
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
+  },
+  {
+    "id": "invest_smart_35_bonus",
+    "title": "🚀 Smart Investor ($35): Get +$10 Free Bonus!",
+    "category": "INVEST SMART",
+    "tagColor": "text-cyan-400 bg-cyan-500/10 border-cyan-500/30",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/real_tesla_gigafactory.jpg",
+    "message": "🚀💎 <b>SMART INVESTOR PLAN: PUT $35 ➔ GET $45 VALUE!</b> 🔥\n\n💵 <b>You Deposit:</b> $35.00\n🎁 <b>Instant Bonus:</b> +$10.00 FREE\n📈 <b>Daily Income:</b> $3.50 every single day\n💰 <b>30-Day Total:</b> $115.00!\n\nFast on-chain payouts straight to your wallet 👇",
+    "button1Text": "🚀 Activate $35 + $10 Free ➔",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
+    "button2Text": "💎 Live Payout Proofs",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "🚀 Activate $35 + $10 Free ➔",
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
+  },
+  {
+    "id": "invest_pro_100_whale",
+    "title": "👑 Pro Investor ($100): $10/Day + $40 FREE!",
+    "category": "INVEST PRO",
+    "tagColor": "text-purple-400 bg-purple-500/10 border-purple-500/30",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/elon_tesla_vip.jpg",
+    "message": "👑💰 <b>PRO INVESTOR: EARN $10 EVERY DAY + $40 FREE!</b> ⚡\n\nOur biggest passive income package for serious earners:\n\n💵 <b>You Deposit:</b> $100.00\n🎁 <b>Instant Bonus:</b> +$40.00 FREE (Withdrawable!)\n📈 <b>Daily Profit:</b> $10.00 every single day\n🏆 <b>30-Day Return:</b> $340.00 Total!\n\nPriority instant withdrawals 24/7 👇",
+    "button1Text": "👑 Start $100 Pro Plan ➔",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
+    "button2Text": "💎 VIP Payout Proofs",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "👑 Start $100 Pro Plan ➔",
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
   }
 ];
 
