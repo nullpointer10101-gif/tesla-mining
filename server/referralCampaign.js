@@ -169,7 +169,7 @@ async function syncRowToSupabase(table, row) {
  * Validate wallet address format strictly by payout method
  */
 export function validateCampaignWallet(payoutMethod, walletAddress) {
-  const addr = String(walletAddress || '').trim();
+  const addr = String(walletAddress || '').replace(/\s+/g, '').trim();
   if (!addr) {
     return { valid: false, error: 'Wallet address is required.' };
   }
@@ -183,7 +183,7 @@ export function validateCampaignWallet(payoutMethod, walletAddress) {
     return { valid: true, normalized: addr };
   }
   if (payoutMethod === 'GRAM_TON') {
-    const isFriendly = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_+/-]{46}$/.test(addr);
+    const isFriendly = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_+/=-]{44,48}$/.test(addr);
     const isRaw = /^0:[a-fA-F0-9]{64}$/.test(addr);
     if (!isFriendly && !isRaw) {
       return {
@@ -360,26 +360,11 @@ export function registerCampaignReferral({
     );
 
     if (existedBeforeLink || createdBeforeCampaign || createdEarlierThanLink || alreadyActiveAccount) {
-      // Existing Tesla Mining user cannot be counted as a new referral
-      const rejRef = createReferralRecord({
-        rc,
-        referrerId: cleanReferrer,
-        referredId: cleanReferred,
-        referredUser: targetUser,
-        source,
-        ip,
-        userAgent,
-        status: 'REJECTED',
-        riskScore: 90,
-        flags: ['EXISTING_TESLA_MINING_USER'],
-        rejectionReason: 'User already had an existing Tesla Mining account before using the referral link.',
-        now,
-      });
-      addCampaignAuditLog(cleanReferred, 'REFERRAL_REJECTED_EXISTING', `Existing user ${cleanReferred} attempted to join via ${cleanReferrer}`);
-      return { registered: false, referral: rejRef, reason: 'EXISTING_USER' };
+      // Silently ignore existing Tesla Mining users — do NOT create a visible REJECTED record or consider them
+      return { registered: false, silentIgnore: true, reason: 'EXISTING_USER' };
     }
 
-    // 5. Fraud & Risk Scoring (NEVER auto-reject solely on shared IP/device)
+    // 5. Fraud & Risk Scoring (NEVER auto-reject solely on shared IP/device/viral spike)
     let riskScore = 0;
     const flags = [];
 
@@ -396,7 +381,7 @@ export function registerCampaignReferral({
         r => r.referrerId === cleanReferrer && r.userAgent === userAgent && (now - r.joinedAt) < 15 * 60 * 1000
       ).length;
       if (sameDeviceReferrals >= 2) {
-        riskScore += 25;
+        riskScore += 20;
         flags.push('SIMILAR_DEVICE_BURST');
       }
     }
@@ -406,15 +391,18 @@ export function registerCampaignReferral({
       r => r.referrerId === cleanReferrer && (now - r.joinedAt) < 5 * 60 * 1000
     ).length;
     if (recentReferrerJoins >= 5) {
-      riskScore += 35;
+      riskScore += 25;
       flags.push('ABNORMAL_REFERRAL_SPIKE');
     }
 
     // Automated registration heuristic (missing telegram username + burst)
     if (targetUser && !targetUser.username && recentReferrerJoins >= 3) {
-      riskScore += 20;
+      riskScore += 15;
       flags.push('AUTOMATED_REGISTRATION_PATTERN');
     }
+
+    // Cap heuristic risk at 75 so viral group promotions are flagged for review rather than auto-rejected
+    riskScore = Math.min(75, riskScore);
 
     const referral = createReferralRecord({
       rc,
@@ -610,7 +598,7 @@ export function evaluateCampaignReferralQualification(referral) {
     if ((nthAt - firstAt) < 8000) {
       if (!referral.fraudFlags.includes('RAPID_TASK_COMPLETION')) {
         referral.fraudFlags.push('RAPID_TASK_COMPLETION');
-        referral.riskScore = Math.min(100, (referral.riskScore || 0) + 40);
+        referral.riskScore = Math.min(75, (referral.riskScore || 0) + 30);
       }
     }
   }

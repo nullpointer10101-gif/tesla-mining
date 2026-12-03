@@ -221,7 +221,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
   };
 
   const validateWalletClient = (method: 'USDT_BEP20' | 'GRAM_TON', addr: string): string | null => {
-    const clean = addr.trim();
+    const clean = addr.replace(/\s+/g, '').trim();
     if (!clean) return 'Please enter your wallet address.';
     if (method === 'USDT_BEP20') {
       if (!/^0x[a-fA-F0-9]{40}$/.test(clean)) {
@@ -229,7 +229,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
       }
       return null;
     }
-    const isFriendly = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_+/-]{46}$/.test(clean);
+    const isFriendly = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_+/=-]{44,48}$/.test(clean);
     const isRaw = /^0:[a-fA-F0-9]{64}$/.test(clean);
     if (!isFriendly && !isRaw) {
       return 'Invalid GRAM Wallet address. Must be a valid TON/GRAM address (EQ... / UQ...).';

@@ -336,9 +336,11 @@ export async function sendReferralJoinNotification(referrerTelegramId, joinerNam
 }
 
 // Send welcome photo with inline button matching reference screenshot
-async function sendWelcome(chatId, fromUser, refCode) {
+async function sendWelcome(chatId, fromUser, refCode, existedBeforeStartOverride = null) {
   const fromId = String(fromUser?.id || chatId);
-  const existedBeforeStart = Boolean(db.users[fromId] && !db.users[fromId]._isPlaceholder);
+  const existedBeforeStart = existedBeforeStartOverride !== null
+    ? existedBeforeStartOverride
+    : Boolean(db.users[fromId] && !db.users[fromId]._isPlaceholder);
   const username = fromUser?.username || fromUser?.first_name || 'Miner';
   const user = await ensureUser(fromId);
 
@@ -530,6 +532,7 @@ async function handleMessage(msg) {
 
   // Always register sender in database and set hasStartedBot so they count for broadcasts
   const fromId = String(fromUser?.id || chatId);
+  const existedBeforeMessage = Boolean(db.users[fromId] && !db.users[fromId]._isPlaceholder);
   const activeUser = await ensureUser(fromId);
   if (fromUser?.first_name) {
     activeUser.fullName = `${fromUser.first_name} ${fromUser.last_name || ''}`.trim();
@@ -546,7 +549,7 @@ async function handleMessage(msg) {
     if (cleanText) {
       refCode = cleanText.replace(/^(start=|ref_|[=_])+/i, '').trim();
     }
-    await sendWelcome(chatId, fromUser, refCode);
+    await sendWelcome(chatId, fromUser, refCode, existedBeforeMessage);
     return;
   }
 

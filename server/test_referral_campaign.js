@@ -60,7 +60,7 @@ async function runTests() {
   assert.strictEqual(selfRes.reason, 'SELF_REFERRAL');
   console.log('✅ Test 2 passed: Self-referrals are blocked and logged');
 
-  // Test 3: Pre-campaign existing user cannot be counted as new referral
+  // Test 3: Pre-campaign existing user is silently ignored (not counted or shown as rejected)
   const existingUserRes = registerCampaignReferral({
     referrerId,
     referredId: '990000099',
@@ -69,11 +69,13 @@ async function runTests() {
     userAgent: 'TestAgent',
     referredUser: { telegramId: '990000099', createdAt: now - 86400000 }, // created 1 day BEFORE campaign
   });
-  assert.strictEqual(existingUserRes.referral.status, 'REJECTED');
+  assert.strictEqual(existingUserRes.registered, false);
+  assert.strictEqual(existingUserRes.silentIgnore, true);
   assert.strictEqual(existingUserRes.reason, 'EXISTING_USER');
-  console.log('✅ Test 3 passed: Existing pre-campaign users are rejected from counting');
+  assert.strictEqual(rc.referrals.some(r => r.referredId === '990000099'), false, 'Existing user must NOT appear in campaign referrals');
+  console.log('✅ Test 3 passed: Existing pre-campaign users are silently ignored');
 
-  // Test 3b: Existing Tesla Mining user (existedBeforeLink = true or active account) cannot be counted as new referral
+  // Test 3b: Existing Tesla Mining user (existedBeforeLink = true or active account) is silently ignored
   const activeExistingRes = registerCampaignReferral({
     referrerId,
     referredId: '990000098',
@@ -84,9 +86,10 @@ async function runTests() {
     existedBeforeLink: true,
   });
   assert.strictEqual(activeExistingRes.registered, false);
-  assert.strictEqual(activeExistingRes.referral.status, 'REJECTED');
+  assert.strictEqual(activeExistingRes.silentIgnore, true);
   assert.strictEqual(activeExistingRes.reason, 'EXISTING_USER');
-  console.log('✅ Test 3b passed: Existing Tesla Mining users are strictly blocked from counting as new referrals');
+  assert.strictEqual(rc.referrals.some(r => r.referredId === '990000098'), false, 'Existing user must NOT appear in campaign referrals');
+  console.log('✅ Test 3b passed: Existing Tesla Mining users are silently ignored');
 
   // Test 4: New user joins -> JOINED -> 1 task (PENDING) -> 2 tasks (PENDING) -> 3 tasks (VALID)
   const friend1 = '990000101';
