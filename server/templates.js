@@ -1,5 +1,33 @@
 export const PREBUILT_TEMPLATES = [
   {
+    "id": "elon_launch_5usdt_daily",
+    "title": "🚀 Tesla Mining by Elon: Start With $5 USDT ➔ Daily Funds!",
+    "category": "ELON LAUNCH",
+    "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/real_elon_tesla_launch.jpg",
+    "message": "🚀⚡ <b>TESLA MINING LAUNCHED BY ELON — EARN DAILY FUNDS!</b> 💎\n\nElon's next-gen Tesla AI Mining is open for everyone — you only need <b>$5.00 USDT</b> to start!\n\n💵 <b>Start With:</b> Just $5.00 USDT\n📈 <b>Daily Funds:</b> $0.50 every single day ($15.00/mo)\n💸 <b>Withdraw Anytime:</b> From just $0.10 USD\n✅ <b>Verified Proofs:</b> @TeslaMiningPayouts\n\nStart small with $5 today and watch daily funds hit your balance 👇",
+    "button1Text": "🚀 Start With $5 USDT ➔",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
+    "button2Text": "💎 Live Payout Proofs",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "🚀 Start With $5 USDT ➔",
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
+  },
+  {
+    "id": "special_offer_50_tesla",
+    "title": "🔥 Special Offer: Invest $50 in Tesla ➔ $5/Day + $20 FREE!",
+    "category": "SPECIAL $50 OFFER",
+    "tagColor": "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/real_elon_2023.jpg",
+    "message": "🔥👑 <b>SPECIAL OFFER: INVEST $50 IN TESLA MINING!</b> 💰\n\nOur #1 VIP offer is live right now — get huge daily returns plus instant bonus cash:\n\n💵 <b>You Invest:</b> $50.00 USDT\n🎁 <b>Instant Bonus:</b> +$20.00 FREE Cash!\n📈 <b>Daily Return:</b> $5.00 every single day\n🏆 <b>30-Day Total:</b> $170.00 Back!\n⚡ <b>VIP Perks:</b> Fast priority withdrawals 24/7\n\nGrab this $50 Special Offer before it closes 👇",
+    "button1Text": "🔥 Claim $50 + $20 FREE ➔",
+    "button1Url": "https://tesla-mining.pages.dev?mode=deposit",
+    "button2Text": "💎 VIP Payout Proofs",
+    "button2Url": "https://t.me/TeslaMiningPayouts",
+    "buttonText": "🔥 Claim $50 + $20 FREE ➔",
+    "buttonUrl": "https://tesla-mining.pages.dev?mode=deposit"
+  },
+  {
     "id": "bonus_15_get_5_free",
     "title": "🎁 Deposit $15 ➔ Get +$5 FREE Cash!",
     "category": "HIGH REVENUE",
