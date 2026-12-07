@@ -715,6 +715,15 @@ async function callBscRpc(method, params) {
 /**
  * On-chain EVM Verification for BSC (BEP-20 USDT or BNB)
  */
+// Official Verified Token Contracts (prevents fake $0 token deposit exploits)
+const OFFICIAL_BSC_STABLECOIN_CONTRACTS = new Set([
+  '0x55d398326f99059ff775485246999027b3197955', // BSC-USD (Official Tether USDT on BSC)
+  '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d', // Official Binance-Peg USDC on BSC
+  '0xe9e7cea3dedca5984780bafc599bd69add087d56', // Official Binance-Peg BUSD on BSC
+]);
+const OFFICIAL_TRON_USDT_HEX = '41a614f803b6fd780986a42c78ec9c7f77e6ded13c'; // TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t
+const txVerifyLocks = new Set();
+
 async function verifyBscOnChainTx(txHash, expectedRecipient) {
   if (!txHash || !txHash.startsWith('0x') || txHash.length !== 66) {
     return { valid: false, reason: 'Invalid BSC transaction hash format' };
@@ -734,10 +743,13 @@ async function verifyBscOnChainTx(txHash, expectedRecipient) {
     const masterBsc = expectedRecipient.toLowerCase();
     let detectedUsd = 0;
 
-    // Check ERC-20 Transfer logs
-    // Transfer(address,address,uint256) topic: 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef
+    // Check ERC-20 Transfer logs — STRICTLY require official USDT/USDC/BUSD contract address!
     if (Array.isArray(receipt.logs)) {
       for (const log of receipt.logs) {
+        const contractAddr = (log.address || '').toLowerCase();
+        if (!OFFICIAL_BSC_STABLECOIN_CONTRACTS.has(contractAddr)) {
+          continue; // Ignore fake/scam tokens!
+        }
         if (
           log.topics &&
           log.topics[0]?.toLowerCase() === '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef' &&
@@ -745,14 +757,10 @@ async function verifyBscOnChainTx(txHash, expectedRecipient) {
         ) {
           const toAddress = '0x' + log.topics[2].slice(26).toLowerCase();
           if (toAddress === masterBsc) {
-            // Decimals: USDT on BSC is 18 decimals
+            // Official BSC USDT/USDC/BUSD all use 18 decimals
             const hexVal = log.data;
             const rawVal = BigInt(hexVal);
-            detectedUsd = Number(rawVal / 1000000000000000000n);
-            if (detectedUsd === 0) {
-              // Try 6 decimals in case
-              detectedUsd = Number(rawVal / 1000000n);
-            }
+            detectedUsd = Number(rawVal / 10000000000000000n) / 100; // 2 decimal precision
             break;
           }
         }
@@ -771,7 +779,7 @@ async function verifyBscOnChainTx(txHash, expectedRecipient) {
     }
 
     if (detectedUsd <= 0) {
-      return { valid: false, reason: "Transaction recipient does not match our official BSC deposit address or amount is 0" };
+      return { valid: false, reason: 'No official USDT (BEP20) or BNB transfer to our master BSC address was found in this transaction.' };
     }
 
     return {
@@ -879,6 +887,10 @@ async function verifyTronOnChainTx(txHash, expectedRecipient) {
     let sender = val.owner_address || '';
 
     if (contract.type === 'TriggerSmartContract') {
+      const tokenContractHex = (val.contract_address || '').toLowerCase();
+      if (tokenContractHex !== OFFICIAL_TRON_USDT_HEX) {
+        return { valid: false, reason: 'Only official TRON USDT (TRC20) transfers are accepted.' };
+      }
       const data = val.data || '';
       if (data.startsWith('a9059cbb')) {
         const toHex = data.slice(8, 72).toLowerCase();
@@ -920,10 +932,20 @@ async function verifyTronOnChainTx(txHash, expectedRecipient) {
  */
 export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUsd }) {
   const cleanTx = (txHash || '').trim();
+  const uid = String(telegramId || '').trim();
 
   if (!cleanTx) {
     throw new Error('Please enter your transaction hash (TXID) from your wallet');
   }
+  if (db.bannedUsers && db.bannedUsers[uid]) {
+    throw new Error('Account suspended for security violations.');
+  }
+  const lockKey = cleanTx.toLowerCase();
+  if (txVerifyLocks.has(lockKey)) {
+    throw new Error('Verification already in progress for this transaction.');
+  }
+  txVerifyLocks.add(lockKey);
+  try {
 
   // Anti-fraud: reject simulated hashes
   if (cleanTx.startsWith('0xsim_') || cleanTx.startsWith('sim_')) {
@@ -995,6 +1017,17 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     if (!matchedTx) {
       throw new Error('Transaction hash not found on TON blockchain for master wallet. Please check your TXID.');
     }
+    // Reject old historical transactions (> 4 hours old) to prevent stealing unclaimed old TXs
+    const txAgeSeconds = Math.floor(Date.now() / 1000) - Number(matchedTx.utime || 0);
+    if (matchedTx.utime && txAgeSeconds > 4 * 3600) {
+      throw new Error('This TON transaction is older than 4 hours. Please contact support with your wallet screenshot.');
+    }
+    // Reject if the TON memo belongs to a different Telegram user ID
+    const rawMemo = String(matchedTx.in_msg?.message || '').trim();
+    const memoIdMatch = rawMemo.match(/\b(\d{6,12})\b/);
+    if (memoIdMatch && memoIdMatch[1] !== uid) {
+      throw new Error('This TON transaction memo belongs to a different user.');
+    }
     const tonVal = (parseFloat(matchedTx.in_msg?.value || 0)) / 1e9;
     const rate = await getLiveTonPrice();
     const detectedUsd = Number((tonVal * rate).toFixed(2));
@@ -1022,6 +1055,9 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     isAuto: false,
     note: 'Instant On-Chain Verified',
   });
+  } finally {
+    txVerifyLocks.delete(lockKey);
+  }
 }
 
 export async function verifyDepositOnDemand({ telegramId, networkId, amountUsd, txHash }) {
