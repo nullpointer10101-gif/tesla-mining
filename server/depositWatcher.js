@@ -1041,9 +1041,10 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     throw new Error(`Automatic on-chain verification is only supported for TON (GRAM), BSC (BEP20 USDT/BNB), and TRON. Network '${networkId}' is not supported.`);
   }
 
-  // Strict guard: verifiedAmount must be strictly > 0
-  if (!verifiedAmount || verifiedAmount <= 0) {
-    throw new Error('On-chain verification failed: No funds detected transferred to official master wallet.');
+  // Strict guard: verifiedAmount must meet minimum deposit requirement
+  const minDep = Number(AILAB_MATH.MIN_DEPOSIT_USD) || 1.0;
+  if (!verifiedAmount || verifiedAmount < minDep) {
+    throw new Error(`On-chain verification failed: Detected $${Number(verifiedAmount || 0).toFixed(2)} USD, which is below the $${minDep.toFixed(2)} minimum deposit.`);
   }
 
   return await creditUserDeposit({
