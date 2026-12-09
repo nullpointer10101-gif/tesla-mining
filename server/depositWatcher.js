@@ -19,30 +19,52 @@ export const watcherState = {
 // Real-time TON / GRAM USD market rate with 5-minute cache
 let cachedTonPrice = 1.25;
 let lastTonPriceFetch = 0;
+let cachedEthPrice = 3000;
+let lastEthPriceFetch = 0;
+
+async function fetchCoinGeckoUsdPrice(coinId, fallback) {
+  try {
+    const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${coinId}&vs_currencies=usd`, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const price = data?.[coinId]?.usd;
+      if (price && typeof price === 'number' && price > 0) {
+        return Number(price.toFixed(4));
+      }
+    }
+  } catch (err) {
+    // Keep cached price on network failure
+  }
+  return fallback;
+}
 
 export async function getLiveTonPrice() {
   const now = Date.now();
   if (now - lastTonPriceFetch < 5 * 60 * 1000 && cachedTonPrice > 0) {
     return cachedTonPrice;
   }
-  try {
-    const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd', {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const price = data?.['the-open-network']?.usd;
-      if (price && typeof price === 'number' && price > 0) {
-        cachedTonPrice = Number(price.toFixed(4));
-        lastTonPriceFetch = now;
-        return cachedTonPrice;
-      }
-    }
-  } catch (err) {
-    // Keep cached price on network failure
+  const price = await fetchCoinGeckoUsdPrice('the-open-network', cachedTonPrice);
+  if (price !== cachedTonPrice) {
+    cachedTonPrice = price;
+    lastTonPriceFetch = now;
   }
   return cachedTonPrice;
+}
+
+export async function getLiveEthPrice() {
+  const now = Date.now();
+  if (now - lastEthPriceFetch < 5 * 60 * 1000 && cachedEthPrice > 0) {
+    return cachedEthPrice;
+  }
+  const price = await fetchCoinGeckoUsdPrice('ethereum', cachedEthPrice);
+  if (price !== cachedEthPrice) {
+    cachedEthPrice = price;
+    lastEthPriceFetch = now;
+  }
+  return cachedEthPrice;
 }
 
 // Active user deposit intents (zero hash, zero memo needed)
@@ -691,13 +713,26 @@ const BSC_RPCS = [
   'https://bsc.meowrpc.com',
 ];
 
-async function callBscRpc(method, params) {
-  for (const rpc of BSC_RPCS) {
+const BASE_RPCS = [
+  'https://mainnet.base.org',
+  'https://base-rpc.publicnode.com',
+  'https://1rpc.io/base',
+];
+
+const ETH_RPCS = [
+  'https://ethereum-rpc.publicnode.com',
+  'https://eth.llamarpc.com',
+  'https://1rpc.io/eth',
+];
+
+async function callEvmRpc(rpcs, method, params) {
+  for (const rpc of rpcs) {
     try {
       const res = await fetch(rpc, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params }),
+        signal: AbortSignal.timeout(6000),
       });
       if (res.ok) {
         const json = await res.json();
@@ -713,41 +748,49 @@ async function callBscRpc(method, params) {
 }
 
 /**
- * On-chain EVM Verification for BSC (BEP-20 USDT or BNB)
+ * On-chain EVM Verification for BSC, Base, and Ethereum Mainnet
  */
-// Official Verified Token Contracts (prevents fake $0 token deposit exploits)
-const OFFICIAL_BSC_STABLECOIN_CONTRACTS = new Set([
-  '0x55d398326f99059ff775485246999027b3197955', // BSC-USD (Official Tether USDT on BSC)
-  '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d', // Official Binance-Peg USDC on BSC
-  '0xe9e7cea3dedca5984780bafc599bd69add087d56', // Official Binance-Peg BUSD on BSC
+// Official Verified Token Contracts -> decimals (prevents fake $0 token deposit exploits)
+const OFFICIAL_BSC_STABLECOINS = new Map([
+  ['0x55d398326f99059ff775485246999027b3197955', 18], // BSC-USD (Official Tether USDT on BSC)
+  ['0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d', 18], // Official Binance-Peg USDC on BSC
+  ['0xe9e7cea3dedca5984780bafc599bd69add087d56', 18], // Official Binance-Peg BUSD on BSC
+]);
+const OFFICIAL_BASE_STABLECOINS = new Map([
+  ['0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', 6], // Official USDC on Base
+  ['0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca', 6], // Official USDbC on Base
+]);
+const OFFICIAL_ETH_STABLECOINS = new Map([
+  ['0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', 6], // Official USDC on Ethereum Mainnet
+  ['0xdac17f958d2ee523a2206206994597c13d831ec7', 6], // Official USDT on Ethereum Mainnet
 ]);
 const OFFICIAL_TRON_USDT_HEX = '41a614f803b6fd780986a42c78ec9c7f77e6ded13c'; // TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t
 const txVerifyLocks = new Set();
 
-async function verifyBscOnChainTx(txHash, expectedRecipient) {
+async function verifyEvmOnChainTx({ txHash, expectedRecipient, chainName, rpcs, stablecoins, getNativeUsdPrice }) {
   if (!txHash || !txHash.startsWith('0x') || txHash.length !== 66) {
-    return { valid: false, reason: 'Invalid BSC transaction hash format' };
+    return { valid: false, reason: `Invalid ${chainName} transaction hash format` };
   }
 
   try {
-    const receipt = await callBscRpc('eth_getTransactionReceipt', [txHash]);
+    const receipt = await callEvmRpc(rpcs, 'eth_getTransactionReceipt', [txHash]);
     if (!receipt) {
-      return { valid: false, reason: 'Transaction not found on BSC yet. Please wait for 1-2 block confirmations.' };
+      return { valid: false, notFound: true, reason: `Transaction not found on ${chainName} yet. Please wait for 1-2 block confirmations.` };
     }
 
-    // Status: 0x1 indicates success
     if (receipt.status !== '0x1') {
-      return { valid: false, reason: 'Transaction failed or was reverted on BSC' };
+      return { valid: false, reason: `Transaction failed or was reverted on ${chainName}` };
     }
 
-    const masterBsc = expectedRecipient.toLowerCase();
+    const masterAddr = expectedRecipient.toLowerCase();
     let detectedUsd = 0;
 
-    // Check ERC-20 Transfer logs — STRICTLY require official USDT/USDC/BUSD contract address!
+    // Check ERC-20/BEP-20 Transfer logs — STRICTLY require official stablecoin contract address!
     if (Array.isArray(receipt.logs)) {
       for (const log of receipt.logs) {
         const contractAddr = (log.address || '').toLowerCase();
-        if (!OFFICIAL_BSC_STABLECOIN_CONTRACTS.has(contractAddr)) {
+        const decimals = stablecoins.get(contractAddr);
+        if (decimals === undefined) {
           continue; // Ignore fake/scam tokens!
         }
         if (
@@ -756,30 +799,29 @@ async function verifyBscOnChainTx(txHash, expectedRecipient) {
           log.topics[2]
         ) {
           const toAddress = '0x' + log.topics[2].slice(26).toLowerCase();
-          if (toAddress === masterBsc) {
-            // Official BSC USDT/USDC/BUSD all use 18 decimals
-            const hexVal = log.data;
-            const rawVal = BigInt(hexVal);
-            detectedUsd = Number(rawVal / 10000000000000000n) / 100; // 2 decimal precision
+          if (toAddress === masterAddr) {
+            const rawVal = BigInt(log.data || '0x0');
+            const divisor = 10n ** BigInt(Math.max(0, decimals - 2));
+            detectedUsd = Number(rawVal / divisor) / 100;
             break;
           }
         }
       }
     }
 
-    // If native BNB transfer
+    // Check native coin transfer (BNB or ETH)
     if (detectedUsd === 0) {
-      const tx = await callBscRpc('eth_getTransactionByHash', [txHash]);
-      if (tx && tx.to && tx.to.toLowerCase() === masterBsc) {
-        const bnbWei = BigInt(tx.value || '0x0');
-        const bnbAmount = Number(bnbWei) / 1e18;
-        // Approx 1 BNB = $580 USD
-        detectedUsd = Number((bnbAmount * 580).toFixed(2));
+      const tx = await callEvmRpc(rpcs, 'eth_getTransactionByHash', [txHash]);
+      if (tx && tx.to && tx.to.toLowerCase() === masterAddr) {
+        const wei = BigInt(tx.value || '0x0');
+        const coinAmount = Number(wei) / 1e18;
+        const usdPrice = await getNativeUsdPrice();
+        detectedUsd = Number((coinAmount * usdPrice).toFixed(2));
       }
     }
 
     if (detectedUsd <= 0) {
-      return { valid: false, reason: 'No official USDT (BEP20) or BNB transfer to our master BSC address was found in this transaction.' };
+      return { valid: false, reason: `No official stablecoin or native transfer to our master ${chainName} address was found in this transaction.` };
     }
 
     return {
@@ -790,6 +832,46 @@ async function verifyBscOnChainTx(txHash, expectedRecipient) {
   } catch (err) {
     return { valid: false, reason: err.message };
   }
+}
+
+async function verifyBscOnChainTx(txHash, expectedRecipient) {
+  return verifyEvmOnChainTx({
+    txHash,
+    expectedRecipient,
+    chainName: 'BSC',
+    rpcs: BSC_RPCS,
+    stablecoins: OFFICIAL_BSC_STABLECOINS,
+    getNativeUsdPrice: async () => 580,
+  });
+}
+
+async function verifyBaseOrEthOnChainTx(txHash, expectedRecipient, preferEth = false) {
+  const ethPriceFn = () => getLiveEthPrice();
+  const baseCheck = () => verifyEvmOnChainTx({
+    txHash,
+    expectedRecipient,
+    chainName: 'Base',
+    rpcs: BASE_RPCS,
+    stablecoins: OFFICIAL_BASE_STABLECOINS,
+    getNativeUsdPrice: ethPriceFn,
+  });
+  const ethCheck = () => verifyEvmOnChainTx({
+    txHash,
+    expectedRecipient,
+    chainName: 'Ethereum',
+    rpcs: ETH_RPCS,
+    stablecoins: OFFICIAL_ETH_STABLECOINS,
+    getNativeUsdPrice: ethPriceFn,
+  });
+
+  if (preferEth) {
+    const res = await ethCheck();
+    if (res.valid || !res.notFound) return res;
+    return await baseCheck();
+  }
+  const res = await baseCheck();
+  if (res.valid || !res.notFound) return res;
+  return await ethCheck();
 }
 
 // ============================================================================
@@ -1036,9 +1118,17 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     }
     verifiedAmount = detectedUsd;
     if (matchedTx.in_msg?.source) senderAddr = matchedTx.in_msg.source;
+  } else if (networkId === 'BASE' || networkId === 'ETH' || networkId === 'ETH_ERC20' || networkId === 'USDT_ERC20' || networkId === 'USDC_ERC20') {
+    const preferEth = networkId !== 'BASE';
+    const check = await verifyBaseOrEthOnChainTx(cleanTx, masterWallets.BASE || masterWallets.BSC, preferEth);
+    if (!check.valid || !check.amountUsd || check.amountUsd <= 0) {
+      throw new Error(check.reason || 'Transaction could not be verified on Base or Ethereum Mainnet.');
+    }
+    verifiedAmount = check.amountUsd;
+    if (check.sender) senderAddr = check.sender;
   } else {
-    // REJECT ANY OTHER NETWORK (SOL, BASE, etc.)
-    throw new Error(`Automatic on-chain verification is only supported for TON (GRAM), BSC (BEP20 USDT/BNB), and TRON. Network '${networkId}' is not supported.`);
+    // REJECT ANY OTHER NETWORK (SOL, etc.)
+    throw new Error(`Automatic on-chain verification is only supported for TON (GRAM), BSC (BEP20 USDT/BNB), TRON, Base, and Ethereum Mainnet. Network '${networkId}' is not supported.`);
   }
 
   // Strict guard: verifiedAmount must meet minimum deposit requirement
