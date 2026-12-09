@@ -21,6 +21,8 @@ let cachedTonPrice = 1.25;
 let lastTonPriceFetch = 0;
 let cachedEthPrice = 3000;
 let lastEthPriceFetch = 0;
+let cachedSolPrice = 180;
+let lastSolPriceFetch = 0;
 
 async function fetchCoinGeckoUsdPrice(coinId, fallback) {
   try {
@@ -65,6 +67,19 @@ export async function getLiveEthPrice() {
     lastEthPriceFetch = now;
   }
   return cachedEthPrice;
+}
+
+export async function getLiveSolPrice() {
+  const now = Date.now();
+  if (now - lastSolPriceFetch < 5 * 60 * 1000 && cachedSolPrice > 0) {
+    return cachedSolPrice;
+  }
+  const price = await fetchCoinGeckoUsdPrice('solana', cachedSolPrice);
+  if (price !== cachedSolPrice) {
+    cachedSolPrice = price;
+    lastSolPriceFetch = now;
+  }
+  return cachedSolPrice;
 }
 
 // Active user deposit intents (zero hash, zero memo needed)
@@ -123,8 +138,8 @@ export function findMatchingIntent(networkId, detectedAmountUsd = 0) {
       (['USDT_BEP20', 'BNB'].includes(networkId) && ['USDT_BEP20', 'BNB'].includes(intent.networkId)) ||
       (['USDT_TRC20', 'TRX'].includes(networkId) && ['USDT_TRC20', 'TRX'].includes(intent.networkId)) ||
       (['GRAM', 'TON'].includes(networkId) && ['GRAM', 'TON'].includes(intent.networkId)) ||
-      (networkId === 'SOL' && intent.networkId === 'SOL') ||
-      (networkId === 'BASE' && intent.networkId === 'BASE');
+      (['SOL', 'SOLANA'].includes(networkId) && ['SOL', 'SOLANA'].includes(intent.networkId)) ||
+      (['BASE', 'ETH', 'ETH_ERC20', 'USDT_ERC20', 'USDC_ERC20'].includes(networkId) && ['BASE', 'ETH', 'ETH_ERC20', 'USDT_ERC20', 'USDC_ERC20'].includes(intent.networkId));
 
     if (!isNetworkMatch) continue;
 
@@ -874,6 +889,108 @@ async function verifyBaseOrEthOnChainTx(txHash, expectedRecipient, preferEth = f
   return await ethCheck();
 }
 
+const SOLANA_RPC = 'https://api.mainnet-beta.solana.com';
+const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+
+async function verifySolanaOnChainTx(txHash, expectedRecipient) {
+  if (!txHash || txHash.length < 64 || txHash.length > 100 || txHash.startsWith('0x')) {
+    return { valid: false, reason: 'Invalid Solana transaction signature format' };
+  }
+  try {
+    const res = await fetch(SOLANA_RPC, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'getTransaction',
+        params: [txHash, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }],
+      }),
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!res.ok) {
+      return { valid: false, reason: 'Unable to contact Solana RPC. Please retry in 30 seconds.' };
+    }
+    const json = await res.json();
+    const tx = json.result;
+    if (!tx) {
+      return { valid: false, reason: 'Transaction not found on Solana yet. Please wait for confirmation.' };
+    }
+    if (tx.meta?.err) {
+      return { valid: false, reason: 'Solana transaction failed on-chain.' };
+    }
+
+    const keys = (tx.transaction?.message?.accountKeys || []).map(k =>
+      typeof k === 'string' ? k : k?.pubkey
+    );
+    const targetIdx = keys.findIndex(k => k === expectedRecipient);
+    if (targetIdx === -1) {
+      return { valid: false, reason: 'This Solana transaction was not sent to our master Solana wallet.' };
+    }
+
+    const pre = Number(tx.meta?.preBalances?.[targetIdx] || 0);
+    const post = Number(tx.meta?.postBalances?.[targetIdx] || 0);
+    const solDiff = (post - pre) / 1e9;
+    if (solDiff <= 0) {
+      return { valid: false, reason: 'No positive SOL transfer to our master Solana wallet found in this transaction.' };
+    }
+
+    const solPrice = await getLiveSolPrice();
+    const amountUsd = Number((solDiff * solPrice).toFixed(2));
+    return {
+      valid: true,
+      sender: keys[0] || '',
+      amountUsd,
+      solAmount: solDiff,
+      blockTime: tx.blockTime || 0,
+    };
+  } catch (err) {
+    return { valid: false, reason: err.message };
+  }
+}
+
+async function scanRecentEvmStablecoinTransfers({ rpcs, stablecoins, expectedRecipient, networkId, chainLabel, lookbackBlocks = 3000 }) {
+  if (!expectedRecipient) return [];
+  const bnHex = await callEvmRpc(rpcs, 'eth_blockNumber', []);
+  if (!bnHex) return [];
+  const latest = Number(BigInt(bnHex));
+  const fromBlock = '0x' + Math.max(0, latest - lookbackBlocks).toString(16);
+  const toTopic = '0x000000000000000000000000' + expectedRecipient.toLowerCase().replace(/^0x/, '');
+
+  const logs = await callEvmRpc(rpcs, 'eth_getLogs', [{
+    fromBlock,
+    toBlock: 'latest',
+    address: Array.from(stablecoins.keys()),
+    topics: [TRANSFER_TOPIC, null, toTopic],
+  }]);
+  if (!Array.isArray(logs)) return [];
+
+  const results = [];
+  for (const log of logs) {
+    const txHash = log.transactionHash;
+    if (!txHash) continue;
+    const alreadyCredited = (db.deposits || []).some(d => d.txHash && d.txHash.toLowerCase() === txHash.toLowerCase());
+    if (alreadyCredited) continue;
+
+    const decimals = stablecoins.get((log.address || '').toLowerCase());
+    if (decimals === undefined) continue;
+    const rawVal = BigInt(log.data || '0x0');
+    const divisor = 10n ** BigInt(Math.max(0, decimals - 2));
+    const amountUsd = Number(rawVal / divisor) / 100;
+    if (amountUsd < AILAB_MATH.MIN_DEPOSIT_USD) continue;
+
+    const sender = log.topics?.[1] ? '0x' + log.topics[1].slice(26).toLowerCase() : '';
+    results.push({
+      txHash,
+      amountUsd,
+      sender,
+      networkId,
+      note: `On-chain ${chainLabel} stablecoin transfer: $${amountUsd.toFixed(2)}`,
+    });
+  }
+  return results;
+}
+
 // ============================================================================
 // 3. TRON BLOCKCHAIN SCANNER & VERIFIER (TronGrid)
 // ============================================================================
@@ -1126,9 +1243,16 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     }
     verifiedAmount = check.amountUsd;
     if (check.sender) senderAddr = check.sender;
+  } else if (networkId === 'SOL' || networkId === 'SOLANA') {
+    const check = await verifySolanaOnChainTx(cleanTx, masterWallets.SOLANA);
+    if (!check.valid || !check.amountUsd || check.amountUsd <= 0) {
+      throw new Error(check.reason || 'Transaction could not be verified on Solana.');
+    }
+    verifiedAmount = check.amountUsd;
+    if (check.sender) senderAddr = check.sender;
   } else {
-    // REJECT ANY OTHER NETWORK (SOL, etc.)
-    throw new Error(`Automatic on-chain verification is only supported for TON (GRAM), BSC (BEP20 USDT/BNB), TRON, Base, and Ethereum Mainnet. Network '${networkId}' is not supported.`);
+    // REJECT ANY OTHER NETWORK
+    throw new Error(`Automatic on-chain verification is only supported for TON (GRAM), BSC (BEP20 USDT/BNB), TRON, Base, Ethereum Mainnet, and Solana. Network '${networkId}' is not supported.`);
   }
 
   // Strict guard: verifiedAmount must meet minimum deposit requirement
@@ -1245,6 +1369,88 @@ export async function verifyDepositOnDemand({ telegramId, networkId, amountUsd, 
     }
   }
 
+  // 3. BSC check (USDT/USDC/BUSD BEP20)
+  if (['USDT_BEP20', 'BNB'].includes(networkId) && !detected) {
+    try {
+      const found = await scanRecentEvmStablecoinTransfers({
+        rpcs: BSC_RPCS,
+        stablecoins: OFFICIAL_BSC_STABLECOINS,
+        expectedRecipient: masterWallets.BSC,
+        networkId: 'USDT_BEP20',
+        chainLabel: 'BSC BEP20',
+        lookbackBlocks: 3000,
+      });
+      if (found.length > 0) detected = found[0];
+    } catch (e) {}
+  }
+
+  // 4. Base & Ethereum Mainnet check (USDC/USDT)
+  if (['BASE', 'ETH', 'ETH_ERC20', 'USDT_ERC20', 'USDC_ERC20'].includes(networkId) && !detected) {
+    const evmAddr = masterWallets.BASE || masterWallets.BSC;
+    try {
+      const baseFound = await scanRecentEvmStablecoinTransfers({
+        rpcs: BASE_RPCS,
+        stablecoins: OFFICIAL_BASE_STABLECOINS,
+        expectedRecipient: evmAddr,
+        networkId: 'BASE',
+        chainLabel: 'Base',
+        lookbackBlocks: 4000,
+      });
+      if (baseFound.length > 0) detected = baseFound[0];
+    } catch (e) {}
+    if (!detected) {
+      try {
+        const ethFound = await scanRecentEvmStablecoinTransfers({
+          rpcs: ETH_RPCS,
+          stablecoins: OFFICIAL_ETH_STABLECOINS,
+          expectedRecipient: evmAddr,
+          networkId: 'ETH',
+          chainLabel: 'Ethereum',
+          lookbackBlocks: 1000,
+        });
+        if (ethFound.length > 0) detected = ethFound[0];
+      } catch (e) {}
+    }
+  }
+
+  // 5. Solana check (SOL)
+  if (['SOL', 'SOLANA'].includes(networkId) && !detected && masterWallets.SOLANA) {
+    try {
+      const sigRes = await fetch(SOLANA_RPC, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'getSignaturesForAddress',
+          params: [masterWallets.SOLANA, { limit: 10 }],
+        }),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (sigRes.ok) {
+        const sigJson = await sigRes.json();
+        const nowSec = Math.floor(Date.now() / 1000);
+        for (const s of (sigJson.result || [])) {
+          if (s.err) continue;
+          if (s.blockTime && (nowSec - Number(s.blockTime)) > 4 * 3600) continue;
+          const alreadyCredited = db.deposits.some(d => d.txHash && d.txHash.toLowerCase() === s.signature.toLowerCase());
+          if (alreadyCredited) continue;
+          const check = await verifySolanaOnChainTx(s.signature, masterWallets.SOLANA);
+          if (check.valid && check.amountUsd >= AILAB_MATH.MIN_DEPOSIT_USD) {
+            detected = {
+              txHash: s.signature,
+              amountUsd: check.amountUsd,
+              sender: check.sender,
+              networkId: 'SOL',
+              note: `On-chain SOL transfer: ${check.solAmount.toFixed(4)} SOL`,
+            };
+            break;
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
   // IF NO REAL ON-CHAIN TRANSACTION EXISTS: REJECT! NEVER CREDIT FREE MONEY!
   if (!detected) {
     throw new Error(
@@ -1262,6 +1468,92 @@ export async function verifyDepositOnDemand({ telegramId, networkId, amountUsd, 
     isAuto: true,
     note: detected.note || 'On-chain verified deposit',
   });
+}
+
+async function scanEvmAndSolanaTransactions() {
+  const masterWallets = getMasterWallets();
+  let creditedCount = 0;
+
+  const evmChains = [
+    { rpcs: BSC_RPCS, stablecoins: OFFICIAL_BSC_STABLECOINS, addr: masterWallets.BSC, networkId: 'USDT_BEP20', label: 'BSC BEP20', lookback: 1500 },
+    { rpcs: BASE_RPCS, stablecoins: OFFICIAL_BASE_STABLECOINS, addr: masterWallets.BASE || masterWallets.BSC, networkId: 'BASE', label: 'Base', lookback: 2500 },
+    { rpcs: ETH_RPCS, stablecoins: OFFICIAL_ETH_STABLECOINS, addr: masterWallets.BASE || masterWallets.BSC, networkId: 'ETH', label: 'Ethereum', lookback: 600 },
+  ];
+
+  for (const chain of evmChains) {
+    try {
+      const transfers = await scanRecentEvmStablecoinTransfers({
+        rpcs: chain.rpcs,
+        stablecoins: chain.stablecoins,
+        expectedRecipient: chain.addr,
+        networkId: chain.networkId,
+        chainLabel: chain.label,
+        lookbackBlocks: chain.lookback,
+      });
+      for (const tr of transfers) {
+        let matchedUserId = tr.sender ? (db.walletToUser?.[tr.sender] || db.walletToUser?.[tr.sender.toLowerCase()]) : null;
+        if (!matchedUserId) {
+          matchedUserId = findMatchingIntent(chain.networkId, tr.amountUsd);
+        }
+        if (matchedUserId) {
+          await creditUserDeposit({
+            telegramId: matchedUserId,
+            networkId: chain.networkId,
+            amountUsd: tr.amountUsd,
+            txHash: tr.txHash,
+            senderAddress: tr.sender,
+            isAuto: true,
+            note: `Auto ${tr.note}`,
+          });
+          creditedCount++;
+        }
+      }
+    } catch (e) {}
+  }
+
+  if (masterWallets.SOLANA) {
+    try {
+      const sigRes = await fetch(SOLANA_RPC, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'getSignaturesForAddress',
+          params: [masterWallets.SOLANA, { limit: 8 }],
+        }),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (sigRes.ok) {
+        const sigJson = await sigRes.json();
+        const nowSec = Math.floor(Date.now() / 1000);
+        for (const s of (sigJson.result || [])) {
+          if (s.err) continue;
+          if (s.blockTime && (nowSec - Number(s.blockTime)) > 4 * 3600) continue;
+          const alreadyCredited = (db.deposits || []).some(d => d.txHash && d.txHash.toLowerCase() === s.signature.toLowerCase());
+          if (alreadyCredited) continue;
+          const check = await verifySolanaOnChainTx(s.signature, masterWallets.SOLANA);
+          if (!check.valid || check.amountUsd < AILAB_MATH.MIN_DEPOSIT_USD) continue;
+          let matchedUserId = check.sender ? (db.walletToUser?.[check.sender] || db.walletToUser?.[check.sender.toLowerCase()]) : null;
+          if (!matchedUserId) matchedUserId = findMatchingIntent('SOL', check.amountUsd);
+          if (matchedUserId) {
+            await creditUserDeposit({
+              telegramId: matchedUserId,
+              networkId: 'SOL',
+              amountUsd: check.amountUsd,
+              txHash: s.signature,
+              senderAddress: check.sender,
+              isAuto: true,
+              note: `Auto SOL deposit: ${check.solAmount.toFixed(4)} SOL`,
+            });
+            creditedCount++;
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  return creditedCount;
 }
 
 // ============================================================================
@@ -1282,6 +1574,13 @@ export async function scanAllChains() {
   try {
     const tronCredited = await scanTronTransactions();
     totalDetected += tronCredited;
+  } catch (e) {
+    // Continue
+  }
+
+  try {
+    const evmSolCredited = await scanEvmAndSolanaTransactions();
+    totalDetected += evmSolCredited;
   } catch (e) {
     // Continue
   }
