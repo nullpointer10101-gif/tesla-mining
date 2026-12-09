@@ -223,9 +223,9 @@ export async function initSupabaseSync() {
     // Fast-boot hydration: Load active miners (depositors, active mining agents, and recent miners)
     // All other miners are hydrated on-demand via ensureUser(telegramId) to prevent Render free-tier OOM
     const [depositorsRes, agentsRes, highPowerRes, recentRes] = await Promise.all([
-      supabase.from('users').select('*').gt('total_deposited_usd', 0),
-      supabase.from('users').select('*').eq('is_agent_active', true),
-      supabase.from('users').select('*').gt('power', 100).limit(2000),
+      supabase.from('users').select('*').gt('total_deposited_usd', 0).limit(1000),
+      supabase.from('users').select('*').eq('is_agent_active', true).limit(1000),
+      supabase.from('users').select('*').gt('power', 100).order('power', { ascending: false }).limit(1000),
       supabase.from('users').select('*').order('created_at', { ascending: false }).limit(1000),
     ]);
 
@@ -325,6 +325,9 @@ export async function initSupabaseSync() {
         }
       }
       console.log(`[Supabase] Loaded ${Object.keys(db.users).length} real miners into cache.`);
+      if (pendingUsersToSync.size > 0) {
+        saveDb();
+      }
 
       // Populate db.referrals for any user that was referred
       if (!db.referrals) db.referrals = [];
@@ -848,7 +851,10 @@ export function saveDb(targetUser = null) {
           });
 
           const { error } = await supabase.from('users').upsert(rows, { onConflict: 'telegram_id' });
-          if (error) console.error('[Supabase saveDb batch error]:', error.message);
+          if (error) {
+            console.error('[Supabase saveDb batch error]:', error.message);
+            chunk.forEach(u => pendingUsersToSync.add(u));
+          }
         }
       }
     } catch (e) {
@@ -949,7 +955,12 @@ export async function ensureUser(telegramId) {
     let supabaseCheckSucceeded = false;
     try {
       if (isSupabaseConfigured() && /^\d{6,12}$/.test(id)) {
-        const { data: u, error } = await supabase.from('users').select('*').eq('telegram_id', id).maybeSingle();
+        let res = await supabase.from('users').select('*').eq('telegram_id', id).maybeSingle();
+        if (res.error) {
+          await new Promise(r => setTimeout(r, 250));
+          res = await supabase.from('users').select('*').eq('telegram_id', id).maybeSingle();
+        }
+        const { data: u, error } = res;
         if (!error) {
           supabaseCheckSucceeded = true;
         }

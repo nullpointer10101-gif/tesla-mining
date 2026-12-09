@@ -765,7 +765,8 @@ app.post('/api/payout/request', async (req, res) => {
   };
 
   db.payouts.push(payoutRecord);
-  saveDb();
+  saveDb(user);
+  await syncUserImmediatelyToSupabase(user);
   syncPayoutToSupabase(payoutRecord);
 
   res.json({
@@ -1028,6 +1029,7 @@ app.post('/api/tasks/watch-ad', async (req, res) => {
     });
   }
 
+  harvestUserTokens(user);
   adStats.count += 1;
   adStats.lastWatchedAt = now;
   user.power = (user.power || 100) + REWARD_POWER;
