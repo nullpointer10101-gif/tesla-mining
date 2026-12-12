@@ -137,18 +137,8 @@ export function formatTelegramHtml(text) {
   // Auto-convert markdown code `text` to <code>text</code>
   res = res.replace(/(^|[^\\])`([^`\n\r]+)`/g, '$1<code>$2</code>');
 
-  // Preserve leading emoji hook as native Unicode so Telegram mobile chat list snippet renders ALL emojis in full color
-  const leadingMatch = res.match(/^([\p{Extended_Pictographic}\u200d\ufe0f\s]+)/u);
-  let leadingHook = '';
-  let bodyToInject = res;
-  if (leadingMatch && leadingMatch[1].trim()) {
-    leadingHook = leadingMatch[1];
-    bodyToInject = res.slice(leadingHook.length);
-  }
-
-  // Upgrade remaining emojis in body to animated Telegram custom emojis (<tg-emoji>)
-  const injectedBody = injectAnimatedEmojis(bodyToInject);
-  return leadingHook + injectedBody;
+  // Upgrade all mapped emojis (including headline emojis) to animated Telegram custom emojis (<tg-emoji>)
+  return injectAnimatedEmojis(res);
 }
 
 export const BUTTON_EMOJI_MAP = {
