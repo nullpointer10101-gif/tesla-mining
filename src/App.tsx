@@ -13,6 +13,8 @@ import { ChannelVerificationModal } from './components/ChannelVerificationModal'
 import { ReferralCratesModal } from './components/ReferralCratesModal';
 import { ReferralRushCampaign } from './components/ReferralRushCampaign';
 import { ReferralRushFloatingButton } from './components/ReferralRushFloatingButton';
+import { ChristmasFloatingButton } from './components/ChristmasFloatingButton';
+import { ChristmasCampaignModal } from './components/ChristmasCampaignModal';
 import { Toaster } from 'react-hot-toast';
 import { api } from './services/api';
 import { initTelegramWebApp, triggerHaptic } from './utils/telegram';
@@ -27,6 +29,13 @@ export const App: React.FC = () => {
   // Zustand UI store for active tab navigation
   const { currentTab, setTab, isCrateModalOpen, setCrateModalOpen, isReferralRushOpen, setReferralRushOpen } = useUiStore();
   const [rushAvailableCount, setRushAvailableCount] = useState<number>(0);
+  const [isChristmasOpen, setIsChristmasOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const p = new URLSearchParams(window.location.search);
+      return p.get('campaign') === 'christmas';
+    }
+    return false;
+  });
 
   // Admin Panel Open State - STRICTLY disabled for mini app users.
   // Only accessible via secure standalone login or by authorized admin ID
@@ -466,6 +475,20 @@ export const App: React.FC = () => {
           availableCount={rushAvailableCount}
         />
       )}
+
+      {/* Floating 7-Day Santa Claus Christmas 50% ROI Campaign Button */}
+      {!isChristmasOpen && !isReferralRushOpen && (
+        <ChristmasFloatingButton onClick={() => setIsChristmasOpen(true)} />
+      )}
+
+      {/* Christmas 7-Day 50% ROI Campaign Modal */}
+      <ChristmasCampaignModal
+        isOpen={isChristmasOpen}
+        onClose={() => setIsChristmasOpen(false)}
+        onInvest={() => {
+          setTab('payout');
+        }}
+      />
 
       {/* Independent Referral Rush Campaign Interface */}
       <ReferralRushCampaign
