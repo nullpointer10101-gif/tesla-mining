@@ -15,12 +15,12 @@ interface UpgradePageProps {
 }
 
 const INVEST_PLANS = [
-  { amount: 5, name: 'Starter Rig', tag: 'TEST PLAN', color: 'from-emerald-500/20 to-teal-500/10 border-emerald-500/30', badge: 'bg-emerald-500/20 text-emerald-300' },
-  { amount: 10, name: 'Growth Node', tag: 'MOST POPULAR', color: 'from-cyan-500/25 to-blue-600/15 border-cyan-400/50', badge: 'bg-cyan-500/25 text-cyan-200' },
-  { amount: 25, name: 'Pro Cluster', tag: 'FAST ROI', color: 'from-blue-500/20 to-indigo-500/10 border-blue-400/30', badge: 'bg-blue-500/20 text-blue-300' },
-  { amount: 50, name: 'Tesla VIP Rig', tag: 'VIP', color: 'from-purple-500/20 to-fuchsia-500/10 border-purple-400/40', badge: 'bg-purple-500/25 text-purple-200' },
-  { amount: 100, name: 'Whale Farm', tag: 'MAX YIELD', color: 'from-amber-500/20 to-orange-500/10 border-amber-400/40', badge: 'bg-amber-500/25 text-amber-200' },
-];
+  { amount: 5, nameKey: 'planStarterRig', fallbackName: 'Starter Rig', tagKey: 'tagTestPlan', fallbackTag: 'TEST PLAN', color: 'from-emerald-500/20 to-teal-500/10 border-emerald-500/30', badge: 'bg-emerald-500/20 text-emerald-300' },
+  { amount: 10, nameKey: 'planGrowthNode', fallbackName: 'Growth Node', tagKey: 'tagMostPopular', fallbackTag: 'MOST POPULAR', color: 'from-cyan-500/25 to-blue-600/15 border-cyan-400/50', badge: 'bg-cyan-500/25 text-cyan-200' },
+  { amount: 25, nameKey: 'planProCluster', fallbackName: 'Pro Cluster', tagKey: 'tagFastRoi', fallbackTag: 'FAST ROI', color: 'from-blue-500/20 to-indigo-500/10 border-blue-400/30', badge: 'bg-blue-500/20 text-blue-300' },
+  { amount: 50, nameKey: 'planTeslaVip', fallbackName: 'Tesla VIP Rig', tagKey: 'tagVip', fallbackTag: 'VIP', color: 'from-purple-500/20 to-fuchsia-500/10 border-purple-400/40', badge: 'bg-purple-500/25 text-purple-200' },
+  { amount: 100, nameKey: 'planWhaleFarm', fallbackName: 'Whale Farm', tagKey: 'tagMaxYield', fallbackTag: 'MAX YIELD', color: 'from-amber-500/20 to-orange-500/10 border-amber-400/40', badge: 'bg-amber-500/25 text-amber-200' },
+] as const;
 
 export const UpgradePage: React.FC<UpgradePageProps> = ({
   usdBalance,
@@ -112,9 +112,9 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-white font-extrabold text-xs">{plan.name}</span>
+                      <span className="text-white font-extrabold text-xs">{(t as any)[plan.nameKey] || plan.fallbackName}</span>
                       <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${plan.badge}`}>
-                        {plan.tag}
+                        {(t as any)[plan.tagKey] || plan.fallbackTag}
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-300 mt-0.5 flex items-center gap-2">

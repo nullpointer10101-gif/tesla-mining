@@ -16,40 +16,50 @@ interface ChristmasCampaignModalProps {
 const XMAS_PLANS = [
   {
     amount: 50,
-    title: '🎄 Santa Starter',
-    tag: 'ENTRY',
+    titleKey: 'xmasPlanStarter',
+    fallbackTitle: '🎄 Santa Starter',
+    tagKey: 'xmasTagEntry',
+    fallbackTag: 'ENTRY',
     badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
     cardClass: 'from-emerald-950/75 via-[#0c1d18] to-slate-950/95 border-emerald-500/40',
   },
   {
     amount: 100,
-    title: '🦌 Reindeer Node',
-    tag: '🔥 POPULAR',
+    titleKey: 'xmasPlanReindeer',
+    fallbackTitle: '🦌 Reindeer Node',
+    tagKey: 'xmasTagPopular',
+    fallbackTag: '🔥 POPULAR',
     badgeClass: 'bg-amber-400/25 text-amber-200 border-amber-300/60',
     cardClass: 'from-red-950/85 via-[#240a12] to-slate-950/95 border-amber-400/60',
   },
   {
     amount: 250,
-    title: '🛷 Sleigh Cluster',
-    tag: '2X IN 7D',
+    titleKey: 'xmasPlanSleigh',
+    fallbackTitle: '🛷 Sleigh Cluster',
+    tagKey: 'xmasTag2x7d',
+    fallbackTag: '2X IN 7D',
     badgeClass: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/45',
     cardClass: 'from-rose-950/75 via-[#1c0c19] to-slate-950/95 border-rose-400/45',
   },
   {
     amount: 500,
-    title: '🌟 North Pole VIP',
-    tag: 'VIP TIER',
+    titleKey: 'xmasPlanNorthPole',
+    fallbackTitle: '🌟 North Pole VIP',
+    tagKey: 'xmasTagVip',
+    fallbackTag: 'VIP TIER',
     badgeClass: 'bg-purple-500/25 text-purple-200 border-purple-400/50',
     cardClass: 'from-red-950/80 via-[#1b0b24] to-emerald-950/75 border-purple-400/50',
   },
   {
     amount: 1000,
-    title: '👑 Santa Whale Vault',
-    tag: '💎 MAX ROI',
+    titleKey: 'xmasPlanWhale',
+    fallbackTitle: '👑 Santa Whale Vault',
+    tagKey: 'xmasTagMax',
+    fallbackTag: '💎 MAX ROI',
     badgeClass: 'bg-amber-300/25 text-amber-100 border-amber-300/70',
     cardClass: 'from-amber-950/80 via-red-950/80 to-slate-950/95 border-amber-300/70',
   },
-];
+] as const;
 
 const SUPPORTED_CURRENCIES = ['USDT (All Chains)', 'TON / GRAM', 'BNB', 'TRX', 'ETH / Base USDC', 'SOL'];
 
@@ -262,13 +272,13 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-white font-extrabold text-xs">{plan.title}</span>
+                          <span className="text-white font-extrabold text-xs">{(t as any)[plan.titleKey] || plan.fallbackTitle}</span>
                           <span className={`text-[8.5px] font-black px-1.5 py-0.5 rounded-full border ${plan.badgeClass}`}>
-                            {plan.tag}
+                            {(t as any)[plan.tagKey] || plan.fallbackTag}
                           </span>
                         </div>
                         <div className="text-[10.5px] text-slate-300 mt-0.5">
-                          Invest <span className="text-white font-bold">${plan.amount}</span> →{' '}
+                          {t.xmasInvestLabel || 'Invest'} <span className="text-white font-bold">${plan.amount}</span> →{' '}
                           <span className="text-emerald-400 font-extrabold">+${profit.toFixed(0)}</span> (~${dailyProfit}/d)
                         </div>
                         <div className="text-[9px] text-amber-200/80 font-semibold flex items-center gap-1 mt-0.5">

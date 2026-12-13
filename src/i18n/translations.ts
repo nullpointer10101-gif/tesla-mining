@@ -147,6 +147,73 @@ export interface TranslationDictionary {
   xmasInvestBtn?: string;
   xmasInstantVerify?: string;
   xmasFloatingRoi?: string;
+
+  // Plan Names & Tags
+  planStarterRig?: string;
+  planGrowthNode?: string;
+  planProCluster?: string;
+  planTeslaVip?: string;
+  planWhaleFarm?: string;
+  tagTestPlan?: string;
+  tagMostPopular?: string;
+  tagFastRoi?: string;
+  tagVip?: string;
+  tagMaxYield?: string;
+
+  // Christmas Plan Names & Tags
+  xmasPlanStarter?: string;
+  xmasPlanReindeer?: string;
+  xmasPlanSleigh?: string;
+  xmasPlanNorthPole?: string;
+  xmasPlanWhale?: string;
+  xmasTagEntry?: string;
+  xmasTagPopular?: string;
+  xmasTag2x7d?: string;
+  xmasTagVip?: string;
+  xmasTagMax?: string;
+  xmasInvestLabel?: string;
+
+  // Earn / Referral Page
+  inviteAndCrates?: string;
+  bonusesTab?: string;
+  teamLabel?: string;
+  verifiedLabel?: string;
+  hashBonusLabel?: string;
+  earnedLabel?: string;
+  usdCashLabel?: string;
+  yourPersonalInviteLink?: string;
+  powerPerFriend?: string;
+  inviteUnlockCrates?: string;
+  yourReferralsByLevel?: string;
+  partnerNode?: string;
+  commissionLabel?: string;
+  paidMiner?: string;
+  activeNode?: string;
+  noPartnersYet?: string;
+  shareInvitePrompt?: string;
+  earnRewardsTitle?: string;
+  earnRewardsBoost?: string;
+  botProtectionTitle?: string;
+  botProtectionDesc?: string;
+  firstDepositBonusDesc?: string;
+  ongoingCommissionDesc?: string;
+  level1SpendDesc?: string;
+  level2SpendDesc?: string;
+  level3SpendDesc?: string;
+  rewardsCreditedNote?: string;
+  importantFraudNote?: string;
+
+  // Tasks Page
+  tabPromoter?: string;
+  tabReferralShort?: string;
+  promoterTasksTitle?: string;
+  promoterTasksSub?: string;
+  allPromoterClaimed?: string;
+  allMilestonesClaimed?: string;
+  milestoneProgress?: string;
+  dailyStoryTitle?: string;
+  claimStoryReward?: string;
+  postStoryReward?: string;
 }
 
 const rawTranslations: Record<LanguageCode, TranslationDictionary> = {
@@ -1142,6 +1209,65 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     xmasInvestBtn: 'INVEST',
     xmasInstantVerify: 'Instant On-Chain Verification • Proofs in @TeslaMiningPayouts',
     xmasFloatingRoi: '100% ROI',
+    planStarterRig: 'Starter Rig',
+    planGrowthNode: 'Growth Node',
+    planProCluster: 'Pro Cluster',
+    planTeslaVip: 'Tesla VIP Rig',
+    planWhaleFarm: 'Whale Farm',
+    tagTestPlan: 'TEST PLAN',
+    tagMostPopular: 'MOST POPULAR',
+    tagFastRoi: 'FAST ROI',
+    tagVip: 'VIP',
+    tagMaxYield: 'MAX YIELD',
+    xmasPlanStarter: '🎄 Santa Starter',
+    xmasPlanReindeer: '🦌 Reindeer Node',
+    xmasPlanSleigh: '🛷 Sleigh Cluster',
+    xmasPlanNorthPole: '🌟 North Pole VIP',
+    xmasPlanWhale: '👑 Santa Whale Vault',
+    xmasTagEntry: 'ENTRY',
+    xmasTagPopular: '🔥 POPULAR',
+    xmasTag2x7d: '2X IN 7D',
+    xmasTagVip: 'VIP TIER',
+    xmasTagMax: '💎 MAX ROI',
+    xmasInvestLabel: 'Invest',
+    inviteAndCrates: 'Invite & Crates',
+    bonusesTab: 'Bonuses',
+    teamLabel: 'Team',
+    verifiedLabel: 'Verified',
+    hashBonusLabel: 'Hash Bonus',
+    earnedLabel: 'Earned',
+    usdCashLabel: 'USD Cash',
+    yourPersonalInviteLink: 'Your personal invite link',
+    powerPerFriend: '+250 Power / Friend',
+    inviteUnlockCrates: 'INVITE & UNLOCK CRATES',
+    yourReferralsByLevel: 'Your referrals by level',
+    partnerNode: 'Partner Node',
+    commissionLabel: 'Commission',
+    paidMiner: '💎 Paid Miner',
+    activeNode: 'Active Node',
+    noPartnersYet: 'No partners in this level yet',
+    shareInvitePrompt: 'Share your invite link above to start earning cash & power rewards!',
+    earnRewardsTitle: 'Earn Rewards for Inviting Friends!',
+    earnRewardsBoost: 'Boost your AI Agent power by +250 Power for every partner who joins through your unique link and completes the 1-time channel verification!',
+    botProtectionTitle: 'Bot Protection Notice',
+    botProtectionDesc: 'To dismiss bots and keep rewards legitimate, invited partners are counted and +250 Power is awarded as soon as your friend opens the app, verifies the 2 official channels, and claims their free 500 Power bonus.',
+    firstDepositBonusDesc: 'Get 3,000 Power when your referred friend makes their first deposit — no matter the amount! (external deposits only)',
+    ongoingCommissionDesc: 'Plus, earn ongoing commissions from all spending/deposits made by your referrals within the project:',
+    level1SpendDesc: '15% of the amount spent by your 1st-level referrals',
+    level2SpendDesc: '7% of the amount spent by your 2nd-level referrals',
+    level3SpendDesc: '2% of the amount spent by your 3rd-level referrals',
+    rewardsCreditedNote: '*Rewards are credited instantly to your balance, and you can request a payout at any time.',
+    importantFraudNote: 'Important: To prevent fraud, the bonus for inviting a friend is awarded only after they start the Agent in the app.',
+    tabPromoter: 'Promoter',
+    tabReferralShort: 'Referral',
+    promoterTasksTitle: 'Promoter Tasks',
+    promoterTasksSub: 'Join verified channels to claim bonus Power',
+    allPromoterClaimed: 'All Promoter Tasks Claimed',
+    allMilestonesClaimed: 'All Referral Milestones Claimed',
+    milestoneProgress: 'Milestone Progress',
+    dailyStoryTitle: 'Daily Telegram Story',
+    claimStoryReward: 'Claim $0.03 USDT Reward 💸',
+    postStoryReward: 'Post Story & Earn $0.03 USDT 🚀',
   },
   ru: {
     investPlansTitle: 'Инвестиционные планы майнинга',
@@ -1174,6 +1300,65 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     xmasInvestBtn: 'ИНВЕСТИРОВАТЬ',
     xmasInstantVerify: 'Мгновенная проверка в блокчейне • @TeslaMiningPayouts',
     xmasFloatingRoi: '100% ROI',
+    planStarterRig: 'Стартовый риг',
+    planGrowthNode: 'Нода роста',
+    planProCluster: 'Про кластер',
+    planTeslaVip: 'Tesla VIP риг',
+    planWhaleFarm: 'Ферма кита',
+    tagTestPlan: 'ТЕСТ ПЛАН',
+    tagMostPopular: 'ПОПУЛЯРНЫЙ',
+    tagFastRoi: 'БЫСТРЫЙ ROI',
+    tagVip: 'VIP',
+    tagMaxYield: 'МАКС ДОХОД',
+    xmasPlanStarter: '🎄 Старт Санты',
+    xmasPlanReindeer: '🦌 Нода Оленя',
+    xmasPlanSleigh: '🛷 Кластер Саней',
+    xmasPlanNorthPole: '🌟 Северный VIP',
+    xmasPlanWhale: '👑 Сейф Санты',
+    xmasTagEntry: 'СТАРТ',
+    xmasTagPopular: '🔥 ХИТ',
+    xmasTag2x7d: '2X ЗА 7Д',
+    xmasTagVip: 'VIP',
+    xmasTagMax: '💎 МАКС',
+    xmasInvestLabel: 'Вклад',
+    inviteAndCrates: 'Пригласить и Боксы',
+    bonusesTab: 'Бонусы',
+    teamLabel: 'Команда',
+    verifiedLabel: 'Проверено',
+    hashBonusLabel: 'Хеш бонус',
+    earnedLabel: 'Заработано',
+    usdCashLabel: 'USD Баланс',
+    yourPersonalInviteLink: 'Ваша персональная ссылка',
+    powerPerFriend: '+250 Силы / Друг',
+    inviteUnlockCrates: 'ПРИГЛАСИТЬ И ОТКРЫТЬ БОКСЫ',
+    yourReferralsByLevel: 'Ваши рефералы по уровням',
+    partnerNode: 'Партнёр',
+    commissionLabel: 'Комиссия',
+    paidMiner: '💎 Депозит',
+    activeNode: 'Активен',
+    noPartnersYet: 'Пока нет партнёров на этом уровне',
+    shareInvitePrompt: 'Поделитесь ссылкой выше, чтобы получать бонусы и доход!',
+    earnRewardsTitle: 'Получайте награды за друзей!',
+    earnRewardsBoost: 'Увеличьте мощность AI-агента на +250 Силы за каждого партнёра, который перейдёт по ссылке и пройдёт проверку каналов!',
+    botProtectionTitle: 'Защита от ботов',
+    botProtectionDesc: 'Чтобы исключить ботов, бонус +250 Силы начисляется сразу после того, как друг откроет приложение, подпишется на 2 официальных канала и заберёт свой бонус 500 Силы.',
+    firstDepositBonusDesc: 'Получите +3,000 Силы за первый депозит приглашённого друга на любую сумму (внешние депозиты)!',
+    ongoingCommissionDesc: 'Также получайте постоянную комиссию со всех трат и депозитов ваших рефералов:',
+    level1SpendDesc: '15% от суммы депозитов рефералов 1-го уровня',
+    level2SpendDesc: '7% от суммы депозитов рефералов 2-го уровня',
+    level3SpendDesc: '2% от суммы депозитов рефералов 3-го уровня',
+    rewardsCreditedNote: '*Награды зачисляются мгновенно на баланс и доступны к выводу.',
+    importantFraudNote: 'Важно: бонус за приглашение друга начисляется только после запуска Агента в приложении.',
+    tabPromoter: 'Промоутер',
+    tabReferralShort: 'Рефералы',
+    promoterTasksTitle: 'Промо-задания',
+    promoterTasksSub: 'Подписывайтесь на каналы и получайте бонус Силы',
+    allPromoterClaimed: 'Все промо-задания выполнены',
+    allMilestonesClaimed: 'Все этапы рефералов получены',
+    milestoneProgress: 'Прогресс этапов',
+    dailyStoryTitle: 'Ежедневная сторис',
+    claimStoryReward: 'Забрать $0.03 USDT 💸',
+    postStoryReward: 'Опубликовать сторис (+$0.03 USDT) 🚀',
   },
   ar: {
     investPlansTitle: 'خطط استثمار التعدين',
@@ -1206,6 +1391,65 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     xmasInvestBtn: 'استثمر',
     xmasInstantVerify: 'تحقق فوري على البلوكشين • الإثباتات في @TeslaMiningPayouts',
     xmasFloatingRoi: '100% عائد',
+    planStarterRig: 'جهاز البداية',
+    planGrowthNode: 'عقدة النمو',
+    planProCluster: 'مجموعة برو',
+    planTeslaVip: 'جهاز تسلا VIP',
+    planWhaleFarm: 'مزرعة الحيتان',
+    tagTestPlan: 'خطة تجربة',
+    tagMostPopular: 'الأكثر طلباً',
+    tagFastRoi: 'عائد سريع',
+    tagVip: 'VIP',
+    tagMaxYield: 'أعلى عائد',
+    xmasPlanStarter: '🎄 بداية سانتا',
+    xmasPlanReindeer: '🦌 عقدة الرنة',
+    xmasPlanSleigh: '🛷 مجموعة الزلاجة',
+    xmasPlanNorthPole: '🌟 القطب الشمالي VIP',
+    xmasPlanWhale: '👑 خزنة سانتا الكبرى',
+    xmasTagEntry: 'بداية',
+    xmasTagPopular: '🔥 شائع',
+    xmasTag2x7d: '2X في 7 أيام',
+    xmasTagVip: 'VIP',
+    xmasTagMax: '💎 أقصى عائد',
+    xmasInvestLabel: 'استثمر',
+    inviteAndCrates: 'الدعوة والصناديق',
+    bonusesTab: 'المكافآت',
+    teamLabel: 'الفريق',
+    verifiedLabel: 'موثق',
+    hashBonusLabel: 'مكافأة القوة',
+    earnedLabel: 'الأرباح',
+    usdCashLabel: 'رصيد USD',
+    yourPersonalInviteLink: 'رابط الدعوة الخاص بك',
+    powerPerFriend: '+250 قوة / صديق',
+    inviteUnlockCrates: 'ادعُ وافتح الصناديق',
+    yourReferralsByLevel: 'إحالاتك حسب المستوى',
+    partnerNode: 'الشريك',
+    commissionLabel: 'العمولة',
+    paidMiner: '💎 مستثمر',
+    activeNode: 'نشط',
+    noPartnersYet: 'لا يوجد شركاء في هذا المستوى بعد',
+    shareInvitePrompt: 'شارك رابط الدعوة أعلاه لبدء كسب المكافآت والقوة!',
+    earnRewardsTitle: 'اربح مكافآت عند دعوة الأصدقاء!',
+    earnRewardsBoost: 'زد قوة التعدين بمقدار +250 قوة لكل شريك ينضم عبر رابطك ويكمل التحقق من القنوات!',
+    botProtectionTitle: 'تنبيه الحماية من البوتات',
+    botProtectionDesc: 'لضمان نزاهة المكافآت، يتم احتساب الشريك ومنح +250 قوة بمجرد فتح صديقك للتطبيق والتحقق من القناتين الرسميتين واستلام مكافأة 500 قوة.',
+    firstDepositBonusDesc: 'احصل على 3,000 قوة عند قيام صديقك بأول إيداع مهما كان المبلغ! (الإيداعات الخارجية فقط)',
+    ongoingCommissionDesc: 'بالإضافة إلى عمولة مستمرة على جميع إيداعات وإنفاق إحالاتك:',
+    level1SpendDesc: '15% من مبلغ إحالات المستوى الأول',
+    level2SpendDesc: '7% من مبلغ إحالات المستوى الثاني',
+    level3SpendDesc: '2% من مبلغ إحالات المستوى الثالث',
+    rewardsCreditedNote: '*تُضاف المكافآت فوراً إلى رصيدك ويمكنك طلب السحب في أي وقت.',
+    importantFraudNote: 'مهم: لمنع الاحتيال، تُمنح مكافأة دعوة الصديق فقط بعد تشغيل المعدّن داخل التطبيق.',
+    tabPromoter: 'المروّج',
+    tabReferralShort: 'الإحالة',
+    promoterTasksTitle: 'مهام الترويج',
+    promoterTasksSub: 'انضم للقنوات الموثقة واحصل على قوة إضافية',
+    allPromoterClaimed: 'تم استلام جميع مهام الترويج',
+    allMilestonesClaimed: 'تم استلام جميع مراحل الإحالة',
+    milestoneProgress: 'تقدم المراحل',
+    dailyStoryTitle: 'قصة تيليجرام اليومية',
+    claimStoryReward: 'استلام $0.03 USDT 💸',
+    postStoryReward: 'انشر القصة واربح $0.03 USDT 🚀',
   },
   de: { investPlansTitle: 'Mining-Investmentpläne', investNowBtn: 'INVESTIEREN', xmasBadge: '7-Tage Weihnachtsevent • 100% ROI (2X)', xmasTitle: 'Santa Claus 100% ROI Tresor', xmasFcfs: 'Beeilung • Nur für die ersten 30.000 Nutzer (FCFS)', xmasFullPayout7d: 'Volle Auszahlung in 7 Tagen', xmasDays: 'TAGE', xmasHrs: 'STD', xmasMin: 'MIN', xmasSec: 'SEK', xmasView: 'ANSEHEN' },
   nl: { investPlansTitle: 'Mining Investeringsplannen', investNowBtn: 'INVESTEER', xmasBadge: '7-Daags Kerstevent • 100% ROI (2X)', xmasTitle: 'Santa Claus 100% ROI Kluis', xmasFcfs: 'Snel • Alleen voor de eerste 30.000 gebruikers', xmasFullPayout7d: 'Volledige uitbetaling in 7 dagen', xmasDays: 'DAGEN', xmasHrs: 'UUR', xmasMin: 'MIN', xmasSec: 'SEC', xmasView: 'BEKIJK' },
