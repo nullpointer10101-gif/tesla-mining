@@ -200,25 +200,9 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
     api.getUser().then((user) => {
       const uid = getActiveTelegramId();
-      const roundMigrated = typeof window !== 'undefined' && localStorage.getItem(`tesla_promoter_r2_${uid}`) === 'done';
-      if (typeof window !== 'undefined' && !roundMigrated) {
-        localStorage.removeItem(`tesla_claimed_tasks_${uid}`);
-        localStorage.removeItem('tesla_claimed_tasks');
-        localStorage.removeItem(`tesla_tasks_state_${uid}`);
-        localStorage.removeItem('tesla_tasks_state');
-        localStorage.setItem(`tesla_promoter_r2_${uid}`, 'done');
-        setClaimedTaskIds(new Set());
-        setTasksState({});
-      }
       const claimedIds = new Set<string>();
       if (user?.claimedTasks && Array.isArray(user.claimedTasks)) {
-        user.claimedTasks.forEach((tid: string) => {
-          if (tid.endsWith('_r2')) {
-            claimedIds.add(tid.slice(0, -3));
-          } else if (tid.startsWith('task_invite_') || tid.startsWith('task_topup_') || tid.startsWith('task_reinvest_')) {
-            claimedIds.add(tid);
-          }
-        });
+        user.claimedTasks.forEach((tid: string) => claimedIds.add(tid));
       }
       if (user?.claimedChannelBonus) {
         claimedIds.add('task_tg_payouts');
@@ -323,6 +307,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
   const handleClaim = (taskId: string, reward: string, rewardPower: number = 0) => {
     const uid = getActiveTelegramId();
+    const isPromoter = promoterTasksList.some(p => p.id === taskId);
+    const localClaimKey = isPromoter ? `${taskId}_r2` : taskId;
     playFeedback('coin');
     confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
     toast.success(`Claimed ${reward}!`, { icon: '🎉' });
@@ -337,10 +323,9 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     // Permanently record in claimedTaskIds and localStorage
     setClaimedTaskIds(prev => {
       const next = new Set(prev);
-      next.add(taskId);
-      if (taskId === 'task_tg_payouts' || taskId === 'task_join_tg') {
+      next.add(localClaimKey);
+      if (taskId === 'task_tg_payouts') {
         next.add('task_tg_payouts');
-        next.add('task_join_tg');
       }
       if (typeof window !== 'undefined') {
         localStorage.setItem(`tesla_claimed_tasks_${uid}`, JSON.stringify(Array.from(next)));
@@ -359,9 +344,10 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     setTasksState((prev) => {
       const updated = {
         ...prev,
-        [taskId]: { completed: true, claimed: true },
+        [localClaimKey]: { completed: true, claimed: true },
+        ...(isPromoter ? { [taskId]: { completed: false, claimed: false } } : {}),
       };
-      if (taskId === 'task_tg_payouts' || taskId === 'task_join_tg') {
+      if (taskId === 'task_tg_payouts') {
         updated['task_tg_payouts'] = { completed: true, claimed: true };
         updated['task_join_tg'] = { completed: true, claimed: true };
       }
@@ -1540,7 +1526,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                         </div>
 
                         <div className="shrink-0">
-                          {(t.claimed || claimedTaskIds.has(t.id) || state.claimed) ? (
+                          {(t.claimed || claimedTaskIds.has(`${t.id}_r2`) || tasksState[`${t.id}_r2`]?.claimed) ? (
                             <span className="px-3 py-1.5 rounded-xl text-[11px] font-black uppercase text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-1">
                               <Check className="w-3.5 h-3.5" /> Claimed
                             </span>
