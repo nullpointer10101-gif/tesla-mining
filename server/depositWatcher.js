@@ -6,7 +6,7 @@ import { sendDepositNotification, sendAdminDepositNotification } from './bot.js'
 // Status and telemetry for Deposit Watcher
 export const watcherState = {
   isRunning: false,
-  pollIntervalMs: 30000,
+  pollIntervalMs: 120000, // 2 min idle polling (boosts to 30s for 5 min when a user is actively depositing)
   lastScanTimestamp: null,
   totalScansCompleted: 0,
   totalAutoDetected: 0,
@@ -15,6 +15,11 @@ export const watcherState = {
   activeNetworks: ['TON', 'BSC_BEP20', 'TRON_TRC20', 'SOLANA', 'BASE'],
   recentLogs: [],
 };
+let lastDepositActivityAt = 0;
+
+export function notifyDepositActivity() {
+  lastDepositActivityAt = Date.now();
+}
 
 // Real-time TON / GRAM USD market rate with 5-minute cache
 let cachedTonPrice = 1.25;
@@ -1609,10 +1614,16 @@ export function startDepositWatcher() {
     scanAllChains();
   }, 5000);
 
-  // Background recurring polling
+  // Background recurring polling: 30s when a user recently opened Deposit, 2m when idle (saves ~75% Render bandwidth)
   pollTimer = setInterval(() => {
-    scanAllChains();
-  }, watcherState.pollIntervalMs);
+    const now = Date.now();
+    const isActiveWindow = lastDepositActivityAt > 0 && (now - lastDepositActivityAt) < 5 * 60 * 1000;
+    const lastScanMs = watcherState.lastScanTimestamp ? new Date(watcherState.lastScanTimestamp).getTime() : 0;
+    const minInterval = isActiveWindow ? 30000 : watcherState.pollIntervalMs;
+    if (!lastScanMs || (now - lastScanMs) >= minInterval - 1000) {
+      scanAllChains();
+    }
+  }, 30000);
 }
 
 export function stopDepositWatcher() {

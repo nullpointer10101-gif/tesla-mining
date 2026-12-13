@@ -53,6 +53,7 @@ import {
   autoVerifyTxHash,
   creditUserDeposit,
   registerDepositIntent,
+  notifyDepositActivity,
   verifyDepositOnDemand,
 } from './depositWatcher.js';
 import { PREBUILT_TEMPLATES } from './templates.js';
@@ -79,11 +80,12 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.use(cors());
-app.use(compression());
+app.use(compression({ threshold: 256, level: 6 }));
 app.use(express.json());
 
-// 1. Config endpoint
+// 1. Config endpoint (cached 5 min on client/CDN to save Render bandwidth)
 app.get('/api/config', (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
   const math = getEffectiveMath();
   res.json({
     math,
@@ -91,8 +93,9 @@ app.get('/api/config', (req, res) => {
   });
 });
 
-// 1b. Public System Status (Maintenance & Announcements)
+// 1b. Public System Status (cached 60s to reduce polling egress)
 app.get('/api/system/status', (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
   res.json({
     maintenance: db.maintenance || { active: false, message: '' },
     announcement: db.announcement || { active: false, message: '', type: 'info', link: '' },
@@ -728,6 +731,7 @@ app.post('/api/deposit/simulate', (req, res) => {
 
 // 9. Deposit history
 app.get('/api/deposit/history/:telegramId', (req, res) => {
+  notifyDepositActivity();
   const { telegramId } = req.params;
   const tid = String(telegramId);
   const list = (db.deposits || []).filter(d => String(d.telegramId || d.telegram_id) === tid);
@@ -4122,12 +4126,12 @@ app.get('/api/admin/referral-campaign/export', requireAdminAuth, (req, res) => {
 app.listen(PORT, () => {
   console.log(`Tesla Mining Farm Backend running on http://localhost:${PORT}`);
   // Continuous database sync: Pull newly registered users from Supabase every 3 minutes
-  // Passive sync: Pull newly registered users from Supabase every 60 minutes
+  // Passive sync: Pull newly registered users from Supabase every 6 hours (on-demand ensureUser handles active users)
   setInterval(async () => {
     try {
       await initSupabaseSync();
     } catch (_) {}
-  }, 60 * 60 * 1000);
+  }, 6 * 60 * 60 * 1000);
 
   // Start Telegram bot long-polling
   startBot();
@@ -4147,7 +4151,7 @@ app.listen(PORT, () => {
     } catch (e) {
       // background watcher non-blocking
     }
-  }, 60000);
+  }, 180000);
 
   // Background Worker: Check and trigger scheduled Telegram broadcasts
   setInterval(async () => {

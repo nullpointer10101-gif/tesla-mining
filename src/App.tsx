@@ -69,11 +69,11 @@ export const App: React.FC = () => {
   useEffect(() => {
     // Check immediately on mount
     checkSystemStatus();
-    // Then re-check every 60 seconds; skip when tab is hidden
+    // Then re-check every 5 minutes; skip when tab is hidden (saves Render bandwidth)
     const interval = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       checkSystemStatus();
-    }, 60000);
+    }, 300000);
     return () => clearInterval(interval);
   }, [checkSystemStatus]);
 
