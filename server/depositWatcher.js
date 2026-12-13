@@ -6,7 +6,7 @@ import { sendDepositNotification, sendAdminDepositNotification } from './bot.js'
 // Status and telemetry for Deposit Watcher
 export const watcherState = {
   isRunning: false,
-  pollIntervalMs: 120000, // 2 min idle polling (boosts to 30s for 5 min when a user is actively depositing)
+  pollIntervalMs: 180000, // 3 min idle polling (boosts to 30s for 5 min when a user is actively depositing)
   lastScanTimestamp: null,
   totalScansCompleted: 0,
   totalAutoDetected: 0,

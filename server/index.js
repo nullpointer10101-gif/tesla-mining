@@ -859,6 +859,7 @@ app.get('/api/tasks/:telegramId', async (req, res) => {
 
 // 12.1 Public Tasks list (show all active tasks to all users)
 app.get('/api/tasks', async (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=300');
   const tgId = req.query.telegramId;
   const activeTasks = (db.tasks || []).filter(
     t => t.active !== false && !isBannedTask(t) && (!t.maxClicks || t.maxClicks <= 0 || (t.clicks || 0) < t.maxClicks)
@@ -1121,6 +1122,7 @@ const DAILY_STORY_TEMPLATES = [
 
 // Get templates & active campaign settings
 app.get('/api/story/templates', (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
   const storySettings = db.settings?.dailyStory || {
     enabled: true,
     rewardUsd: 0.03,
@@ -1468,6 +1470,7 @@ app.get('/api/referrals/:telegramId', async (req, res) => {
   // Return 20s cached referral tree for ultra-fast repeated tab switches
   const cachedEntry = referralTreeCache.get(myId);
   if (cachedEntry && (Date.now() - cachedEntry.ts) < 20000) {
+    res.setHeader('Cache-Control', 'private, max-age=20');
     return res.json(cachedEntry.data);
   }
 
