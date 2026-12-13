@@ -418,6 +418,27 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     setAdLoading(true);
 
     try {
+      // 0. Try MiniAds SDK first (blockId: mb-f4a3833d2e)
+      const MiniAdsSdk = (window as any)?.MiniAds;
+      if (MiniAdsSdk && typeof MiniAdsSdk.init === 'function') {
+        try {
+          const ad = MiniAdsSdk.init({ blockId: 'mb-f4a3833d2e' });
+          const miniRes = await ad.show();
+          if (miniRes?.done) {
+            setAdLoading(false);
+            await claimReward();
+            return;
+          }
+        } catch (miniErr: any) {
+          if (miniErr?.state === 'closed') {
+            setAdLoading(false);
+            toast.error('⚠️ Ad was closed before completing. Watch full ad to earn power.');
+            return;
+          }
+          console.warn('[MiniAds] Fallback to Adexium:', miniErr?.state || miniErr);
+        }
+      }
+
       // 1. Clear Adexium throttle caps & stale debug session from localStorage
       try {
         for (let i = localStorage.length - 1; i >= 0; i--) {
