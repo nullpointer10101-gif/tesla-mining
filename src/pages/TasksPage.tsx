@@ -148,6 +148,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
   useEffect(() => {
     loadStoryStatus();
+    getOrInitMiniAds().catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -402,7 +403,43 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     }
   };
 
-  // Watch Daily Ad: Pushes aggressively to fetch & show real Adexium ads across formats
+  // Preload & cache MiniAds SDK instance (blockId: mb-f4a3833d2e)
+  const getOrInitMiniAds = async (): Promise<any> => {
+    if (typeof window === 'undefined') return null;
+    const win = window as any;
+    if (win.__miniAdsAd && typeof win.__miniAdsAd.show === 'function') {
+      return win.__miniAdsAd;
+    }
+
+    if (!win.MiniAds || typeof win.MiniAds.init !== 'function') {
+      await new Promise<void>((resolve) => {
+        const existing = document.querySelector('script[src*="app.miniempire.app/mads/sdk.js"]') as HTMLScriptElement | null;
+        if (existing && win.MiniAds) {
+          resolve();
+          return;
+        }
+        const timer = setTimeout(resolve, 5000);
+        const script = existing || document.createElement('script');
+        if (!existing) {
+          script.src = 'https://app.miniempire.app/mads/sdk.js';
+          script.async = true;
+          document.head.appendChild(script);
+        }
+        script.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+        script.addEventListener('error', () => { clearTimeout(timer); resolve(); }, { once: true });
+      });
+    }
+
+    if (win.MiniAds && typeof win.MiniAds.init === 'function') {
+      if (!win.__miniAdsAd) {
+        win.__miniAdsAd = win.MiniAds.init({ blockId: 'mb-f4a3833d2e' });
+      }
+      return win.__miniAdsAd;
+    }
+    return null;
+  };
+
+  // Watch Daily Ad: Try MiniAds first, fallback to Adexium on no_fill/error/busy/missing SDK
   const handleWatchAd = async () => {
     if (dailyAds.count >= dailyAds.maxDaily || dailyAds.remaining <= 0) {
       toast.error(`Daily limit reached! You have completed all ${dailyAds.maxDaily} ads today. Resets at 00:00 UTC.`, { icon: '🛑' });
@@ -419,16 +456,24 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
     try {
       // 0. Try MiniAds SDK first (blockId: mb-f4a3833d2e)
-      const MiniAdsSdk = (window as any)?.MiniAds;
-      if (MiniAdsSdk && typeof MiniAdsSdk.init === 'function') {
+      const miniAd = await getOrInitMiniAds();
+      if (miniAd && typeof miniAd.show === 'function') {
         try {
-          const ad = MiniAdsSdk.init({ blockId: 'mb-f4a3833d2e' });
-          const miniRes = await ad.show();
-          if (miniRes?.done) {
+          const miniRes: any = await Promise.race([
+            miniAd.show(),
+            new Promise((_, reject) => setTimeout(() => reject({ state: 'error', reason: 'timeout' }), 45000)),
+          ]);
+          if (miniRes?.done === true) {
             setAdLoading(false);
             await claimReward();
             return;
           }
+          if (miniRes?.state === 'closed') {
+            setAdLoading(false);
+            toast.error('⚠️ Ad was closed before completing. Watch full ad to earn power.');
+            return;
+          }
+          console.warn('[MiniAds] Ad not completed, falling back to Adexium:', miniRes);
         } catch (miniErr: any) {
           if (miniErr?.state === 'closed') {
             setAdLoading(false);
