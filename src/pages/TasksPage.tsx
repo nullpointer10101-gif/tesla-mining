@@ -404,7 +404,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     }
   };
 
-  // Watch Daily Ad: Try MiniAds first, fallback to Adexium on no_fill/error/busy/missing SDK
+  // Watch Daily Ad: Try Adexium first, fallback to MiniAds (Empire) if Adexium is unavailable
   const handleWatchAd = async () => {
     if (dailyAds.count >= dailyAds.maxDaily || dailyAds.remaining <= 0) {
       toast.error(`Daily limit reached! You have completed all ${dailyAds.maxDaily} ads today. Resets at 00:00 UTC.`, { icon: '🛑' });
@@ -420,20 +420,6 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     setAdLoading(true);
 
     try {
-      // 0. Try MiniAds SDK first (blockId: mb-f4a3833d2e)
-      const miniResult = await showMiniAdsAd(45000);
-      if (miniResult.completed) {
-        setAdLoading(false);
-        await claimReward();
-        return;
-      }
-      if (miniResult.closed) {
-        setAdLoading(false);
-        toast.error('⚠️ Ad was closed before completing. Watch full ad to earn power.');
-        return;
-      }
-      console.warn('[MiniAds] Fallback to Adexium:', miniResult.reason, miniResult.description || '');
-
       // 1. Clear Adexium throttle caps & stale debug session from localStorage
       try {
         for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -567,7 +553,20 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
         widget.displayAd(ads, chosenFormat || ads[0].adFormat || 'interstitial');
       } else {
-        // 6. Real ad requested across formats, but no advertiser inventory filled at this moment
+        // 6. Adexium had no-fill across all formats — fallback to MiniAds (Mini Empire)
+        console.warn('[Adexium] No-fill across all formats, falling back to MiniAds');
+        const miniResult = await showMiniAdsAd(45000);
+        if (miniResult.completed) {
+          setAdLoading(false);
+          await claimReward();
+          return;
+        }
+        if (miniResult.closed) {
+          setAdLoading(false);
+          toast.error('⚠️ Ad was closed before completing. Watch full ad to earn power.', { icon: '⚠️' });
+          return;
+        }
+        console.warn('[MiniAds] Fallback also no-fill/error:', miniResult.reason, miniResult.description || '');
         setAdLoading(false);
         setAdPlaying(false);
         (window as any).__adexiumActiveAd = false;

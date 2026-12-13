@@ -1,9 +1,9 @@
 /**
- * Auto Ad Monetization Engine (MiniAds Primary + Adexium Backup)
+ * Auto Ad Monetization Engine (Adexium Primary + MiniAds Backup)
  * Handles:
  * 1. Startup ad (fires 2.5s after app loads, retries if no-fill until 1st ad shows)
  * 2. Periodic ad every 2 minutes (120 seconds)
- * 3. Anti-spam guardrails (cooldown checks, active lock, visibility check, Adexium fallback on MiniAds no-fill)
+ * 3. Anti-spam guardrails (cooldown checks, active lock, visibility check, MiniAds fallback on Adexium no-fill)
  */
 
 import { getOrInitMiniAds, showMiniAdsAd } from './miniAds';
@@ -106,8 +106,76 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
     return false;
   }
 
-  // 0. Try MiniAds (Mini Empire) first!
+  // 1. Try Adexium FIRST
+  const widget = getAdexiumWidget();
+  if (widget && typeof widget.requestAd === 'function') {
+    try {
+      if (widget.afV2?.clearShowState) {
+        widget.afV2.clearShowState(widget.user?.wid);
+      }
+    } catch (_) {}
+
+    try {
+      let ads: any = null;
+      let chosenFormat = 'interstitial';
+
+      // Attempt 1: Standard Interstitial (give DSPs 8s to respond)
+      try {
+        const p1 = widget.requestAd('interstitial', false);
+        const t1 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 8000));
+        const res1 = await Promise.race([p1, t1]);
+        if (Array.isArray(res1) && res1.length > 0) {
+          ads = res1;
+          chosenFormat = 'interstitial';
+        }
+      } catch (_) {}
+
+      // Attempt 2: If no interstitial, clear showState and try Video
+      if (!ads || ads.length === 0) {
+        try {
+          if (widget.afV2?.clearShowState) {
+            widget.afV2.clearShowState(widget.user?.wid);
+          }
+          const p2 = widget.requestAd('video', false);
+          const t2 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 8000));
+          const res2 = await Promise.race([p2, t2]);
+          if (Array.isArray(res2) && res2.length > 0) {
+            ads = res2;
+            chosenFormat = 'video';
+          }
+        } catch (_) {}
+      }
+
+      if (ads && Array.isArray(ads) && ads.length > 0) {
+        isAdCurrentlyShowing = true;
+        (window as any).__adexiumActiveAd = true;
+        lastAdShownAt = Date.now();
+
+        const cleanup = () => {
+          isAdCurrentlyShowing = false;
+          (window as any).__adexiumActiveAd = false;
+          lastAdShownAt = Date.now();
+          try { widget.afV2?.clearShowState(widget.user?.wid); } catch (_) {}
+          if (typeof unsubClosed === 'function') unsubClosed();
+          if (typeof unsubComplete === 'function') unsubComplete();
+        };
+
+        const unsubClosed = widget.on('adClosed', cleanup);
+        const unsubComplete = widget.on('adPlaybackCompleted', cleanup);
+
+        widget.displayAd(ads, chosenFormat || ads[0].adFormat || 'interstitial');
+        return true;
+      }
+    } catch (err) {
+      isAdCurrentlyShowing = false;
+      (window as any).__adexiumActiveAd = false;
+      try { widget.afV2?.clearShowState(widget.user?.wid); } catch (_) {}
+    }
+  }
+
+  // 2. Fallback to MiniAds (Mini Empire) if Adexium has no-fill / unavailable
   try {
+    console.warn('[AutoAd] Adexium unavailable/no-fill, falling back to MiniAds');
     isAdCurrentlyShowing = true;
     (window as any).__adexiumActiveAd = true;
     const miniResult = await showMiniAdsAd(45000);
@@ -117,78 +185,9 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
       lastAdShownAt = Date.now();
       return true;
     }
-    console.warn('[AutoAd] MiniAds fallback to Adexium:', miniResult.reason);
   } catch (_) {
     isAdCurrentlyShowing = false;
     (window as any).__adexiumActiveAd = false;
-  }
-
-  const widget = getAdexiumWidget();
-  if (!widget || typeof widget.requestAd !== 'function') {
-    return false;
-  }
-
-  try {
-    if (widget.afV2?.clearShowState) {
-      widget.afV2.clearShowState(widget.user?.wid);
-    }
-  } catch (_) {}
-
-  try {
-    let ads: any = null;
-    let chosenFormat = 'interstitial';
-
-    // Attempt 1: Standard Interstitial (give DSPs 8s to respond)
-    try {
-      const p1 = widget.requestAd('interstitial', false);
-      const t1 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 8000));
-      const res1 = await Promise.race([p1, t1]);
-      if (Array.isArray(res1) && res1.length > 0) {
-        ads = res1;
-        chosenFormat = 'interstitial';
-      }
-    } catch (_) {}
-
-    // Attempt 2: If no interstitial, clear showState and try Video
-    if (!ads || ads.length === 0) {
-      try {
-        if (widget.afV2?.clearShowState) {
-          widget.afV2.clearShowState(widget.user?.wid);
-        }
-        const p2 = widget.requestAd('video', false);
-        const t2 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 8000));
-        const res2 = await Promise.race([p2, t2]);
-        if (Array.isArray(res2) && res2.length > 0) {
-          ads = res2;
-          chosenFormat = 'video';
-        }
-      } catch (_) {}
-    }
-
-    if (ads && Array.isArray(ads) && ads.length > 0) {
-      isAdCurrentlyShowing = true;
-      (window as any).__adexiumActiveAd = true;
-      lastAdShownAt = Date.now();
-
-      const cleanup = () => {
-        isAdCurrentlyShowing = false;
-        (window as any).__adexiumActiveAd = false;
-        lastAdShownAt = Date.now();
-        try { widget.afV2?.clearShowState(widget.user?.wid); } catch (_) {}
-        if (typeof unsubClosed === 'function') unsubClosed();
-        if (typeof unsubComplete === 'function') unsubComplete();
-      };
-
-      const unsubClosed = widget.on('adClosed', cleanup);
-      const unsubComplete = widget.on('adPlaybackCompleted', cleanup);
-
-      widget.displayAd(ads, chosenFormat || ads[0].adFormat || 'interstitial');
-      return true;
-    }
-  } catch (err) {
-    isAdCurrentlyShowing = false;
-    (window as any).__adexiumActiveAd = false;
-    try { widget.afV2?.clearShowState(widget.user?.wid); } catch (_) {}
   }
 
   return false;
