@@ -712,7 +712,8 @@ export async function reconcileDepositsAndPayouts() {
 
   for (const [tid, userDeps] of Object.entries(depositsByUser)) {
     const totalDepositAmount = Number(userDeps.reduce((sum, d) => sum + (Number(d.amountUsd) || 0), 0).toFixed(4));
-    const user = getUser(tid);
+    const user = await ensureUser(tid);
+    if (isSupabaseConfigured() && user._isPlaceholder && !user._isHydrated) continue;
     const currentDeposited = Number(user.totalDepositedUsd) || 0;
 
     if (currentDeposited < totalDepositAmount) {
@@ -958,6 +959,21 @@ export async function syncUserImmediatelyToSupabase(user) {
 
 // In-flight hydration deduplication map
 const inFlightHydrations = new Map();
+
+// Per-user async mutex to prevent concurrent double-spend / balance race conditions
+const userActionQueues = new Map();
+export function withUserLock(telegramId, fn) {
+  const key = String(telegramId || 'guest');
+  const prev = userActionQueues.get(key) || Promise.resolve();
+  const next = prev.then(fn, fn);
+  userActionQueues.set(key, next);
+  next.finally(() => {
+    if (userActionQueues.get(key) === next) {
+      userActionQueues.delete(key);
+    }
+  });
+  return next;
+}
 
 // Resilient user loader that fetches from Supabase if not yet in memory cache
 export async function ensureUser(telegramId) {

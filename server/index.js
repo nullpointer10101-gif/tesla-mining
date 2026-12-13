@@ -43,6 +43,7 @@ import {
   initSupabaseSync,
   syncUserImmediatelyToSupabase,
   isBannedTask,
+  withUserLock,
 } from './db.js';
 import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, sendAdminDepositNotification, sendAdminCampaignClaimNotification, handleTelegramUpdate, tgRequest, checkAndNotifyExpiredSessions, sendSessionExpiryAlertToUser, formatTelegramHtml, TELEGRAM_MESSAGE_EFFECTS, formatButtonWithCustomEmoji, BUTTON_EMOJI_MAP } from './bot.js';
 import {
@@ -410,6 +411,9 @@ app.post('/api/user/claim-channels', async (req, res) => {
         u => u.referralCode === rawRef || String(u.telegramId) === rawRef
       );
     }
+    if ((!referrer || !referrer._isHydrated) && /^\d{6,12}$/.test(rawRef)) {
+      referrer = await ensureUser(rawRef);
+    }
 
     const actualReferrerId = referrer ? String(referrer.telegramId) : rawRef;
     if (actualReferrerId && actualReferrerId !== String(telegramId)) {
@@ -438,10 +442,11 @@ app.post('/api/user/claim-channels', async (req, res) => {
       }
 
       // Award +250 Power to referrer
-      if (referrer) {
+      if (referrer && !referrer._isPlaceholder) {
         harvestUserTokens(referrer);
         referrer.power = (referrer.power || 100) + AILAB_MATH.REFERRAL_JOIN_POWER;
         saveDb(referrer);
+        await syncUserImmediatelyToSupabase(referrer);
       }
 
       user.referralRewarded = true;
@@ -482,37 +487,39 @@ app.post('/api/power/buy', async (req, res) => {
     return res.status(400).json({ error: 'Invalid USD amount' });
   }
 
-  const user = await ensureUser(telegramId);
-  if (user.usdBalance < amount) {
-    return res.status(400).json({
-      error: `Insufficient USD balance. You have $${user.usdBalance.toFixed(4)}, but need $${amount.toFixed(2)}. Please deposit first.`,
+  return withUserLock(telegramId, async () => {
+    const user = await ensureUser(telegramId);
+    if (user.usdBalance < amount) {
+      return res.status(400).json({
+        error: `Insufficient USD balance. You have $${user.usdBalance.toFixed(4)}, but need $${amount.toFixed(2)}. Please deposit first.`,
+      });
+    }
+
+    // Harvest before increasing power
+    harvestUserTokens(user);
+
+    const powerGained = Math.floor(amount * AILAB_MATH.POWER_PER_USD);
+    user.usdBalance -= amount;
+    user.power += powerGained;
+
+    // Log transaction
+    db.transactions.push({
+      id: `tx_${Date.now()}`,
+      telegramId: user.telegramId,
+      type: 'POWER_PURCHASE',
+      amountUsd: amount,
+      powerGained,
+      timestamp: Date.now(),
     });
-  }
+    saveDb(user);
+    await syncUserImmediatelyToSupabase(user);
 
-  // Harvest before increasing power
-  harvestUserTokens(user);
-
-  const powerGained = Math.floor(amount * AILAB_MATH.POWER_PER_USD);
-  user.usdBalance -= amount;
-  user.power += powerGained;
-
-  // Log transaction
-  db.transactions.push({
-    id: `tx_${Date.now()}`,
-    telegramId: user.telegramId,
-    type: 'POWER_PURCHASE',
-    amountUsd: amount,
-    powerGained,
-    timestamp: Date.now(),
-  });
-  saveDb(user);
-  await syncUserImmediatelyToSupabase(user);
-
-  res.json({
-    success: true,
-    message: `Successfully purchased ${powerGained.toLocaleString()} Power!`,
-    powerGained,
-    user,
+    res.json({
+      success: true,
+      message: `Successfully purchased ${powerGained.toLocaleString()} Power!`,
+      powerGained,
+      user,
+    });
   });
 });
 
@@ -520,91 +527,95 @@ app.post('/api/power/buy', async (req, res) => {
 // Math: 100 Tokens = 0.01 USD (1 Token = 0.0001 USD)
 app.post('/api/tokens/sell', async (req, res) => {
   const { telegramId, tokenAmount } = req.body;
-  const user = await ensureUser(telegramId);
-  harvestUserTokens(user);
+  return withUserLock(telegramId, async () => {
+    const user = await ensureUser(telegramId);
+    harvestUserTokens(user);
 
-  let amount = tokenAmount ? parseFloat(tokenAmount) : user.tokens;
-  if (isNaN(amount) || amount <= 0) {
-    amount = user.tokens;
-  }
+    let amount = tokenAmount ? parseFloat(tokenAmount) : user.tokens;
+    if (isNaN(amount) || amount <= 0) {
+      amount = user.tokens;
+    }
 
-  // Gracefully cap at user's available token balance to prevent client/server clock discrepancy
-  if (amount > user.tokens) {
-    amount = user.tokens;
-  }
+    // Gracefully cap at user's available token balance to prevent client/server clock discrepancy
+    if (amount > user.tokens) {
+      amount = user.tokens;
+    }
 
-  if (amount <= 0) {
-    return res.status(400).json({ error: 'No tokens available to exchange yet' });
-  }
+    if (amount <= 0) {
+      return res.status(400).json({ error: 'No tokens available to exchange yet' });
+    }
 
-  const usdGained = amount * AILAB_MATH.USD_PER_TOKEN;
-  user.tokens -= amount;
-  user.usdBalance += usdGained;
+    const usdGained = amount * AILAB_MATH.USD_PER_TOKEN;
+    user.tokens -= amount;
+    user.usdBalance += usdGained;
 
-  db.transactions.push({
-    id: `tx_${Date.now()}`,
-    telegramId: user.telegramId,
-    type: 'TOKEN_SELL',
-    tokensSold: amount,
-    usdGained,
-    timestamp: Date.now(),
-  });
-  saveDb(user);
-  await syncUserImmediatelyToSupabase(user);
+    db.transactions.push({
+      id: `tx_${Date.now()}`,
+      telegramId: user.telegramId,
+      type: 'TOKEN_SELL',
+      tokensSold: amount,
+      usdGained,
+      timestamp: Date.now(),
+    });
+    saveDb(user);
+    await syncUserImmediatelyToSupabase(user);
 
-  res.json({
-    success: true,
-    message: `Exchanged ${amount.toFixed(5)} tokens for $${usdGained.toFixed(5)} USD!`,
-    usdGained,
-    user,
+    res.json({
+      success: true,
+      message: `Exchanged ${amount.toFixed(5)} tokens for $${usdGained.toFixed(5)} USD!`,
+      usdGained,
+      user,
+    });
   });
 });
 
 // 6. Reinvest USD balance to Power (+5% bonus, 0% commission, min 1 USDT)
 app.post('/api/reinvest', async (req, res) => {
   const { telegramId, amountUsd } = req.body;
-  const user = await ensureUser(telegramId);
-  harvestUserTokens(user);
+  return withUserLock(telegramId, async () => {
+    const user = await ensureUser(telegramId);
+    harvestUserTokens(user);
 
-  const amount = amountUsd ? parseFloat(amountUsd) : user.usdBalance;
-  if (isNaN(amount) || amount < AILAB_MATH.MIN_REINVEST_USD) {
-    return res.status(400).json({
-      error: `Minimum reinvest amount is 1 USDT ($${AILAB_MATH.MIN_REINVEST_USD.toFixed(2)} USD)`,
+    const amount = amountUsd ? parseFloat(amountUsd) : user.usdBalance;
+    if (isNaN(amount) || amount < AILAB_MATH.MIN_REINVEST_USD) {
+      return res.status(400).json({
+        error: `Minimum reinvest amount is 1 USDT ($${AILAB_MATH.MIN_REINVEST_USD.toFixed(2)} USD)`,
+      });
+    }
+
+    if (user.usdBalance < amount) {
+      return res.status(400).json({ error: 'Insufficient USD balance' });
+    }
+
+    // Standard power: 10,000 Power per $1.00 USD
+    // +5% bonus: 10,500 Power per $1.00 USD
+    const basePower = amount * AILAB_MATH.POWER_PER_USD;
+    const bonusPower = Math.floor(basePower * (AILAB_MATH.REINVEST_BONUS_PERCENT / 100));
+    const totalPowerGained = basePower + bonusPower;
+
+    user.usdBalance -= amount;
+    user.power += totalPowerGained;
+    user.totalReinvestedUsd = (user.totalReinvestedUsd || 0) + amount;
+
+    db.transactions.push({
+      id: `tx_${Date.now()}`,
+      telegramId: user.telegramId,
+      type: 'REINVEST',
+      amountUsd: amount,
+      powerGained: totalPowerGained,
+      bonusPower,
+      timestamp: Date.now(),
     });
-  }
+    saveDb(user);
+    await syncUserImmediatelyToSupabase(user);
 
-  if (user.usdBalance < amount) {
-    return res.status(400).json({ error: 'Insufficient USD balance' });
-  }
-
-  // Standard power: 10,000 Power per $1.00 USD
-  // +5% bonus: 10,500 Power per $1.00 USD
-  const basePower = amount * AILAB_MATH.POWER_PER_USD;
-  const bonusPower = Math.floor(basePower * (AILAB_MATH.REINVEST_BONUS_PERCENT / 100));
-  const totalPowerGained = basePower + bonusPower;
-
-  user.usdBalance -= amount;
-  user.power += totalPowerGained;
-  user.totalReinvestedUsd = (user.totalReinvestedUsd || 0) + amount;
-
-  db.transactions.push({
-    id: `tx_${Date.now()}`,
-    telegramId: user.telegramId,
-    type: 'REINVEST',
-    amountUsd: amount,
-    powerGained: totalPowerGained,
-    bonusPower,
-    timestamp: Date.now(),
-  });
-  saveDb(user);
-  await syncUserImmediatelyToSupabase(user);
-
-  res.json({
-    success: true,
-    message: `Reinvested $${amount.toFixed(2)} USD! Received ${totalPowerGained.toLocaleString()} Power (+${bonusPower.toLocaleString()} Bonus Power ✨)`,
-    totalPowerGained,
-    bonusPower,
-    user,
+    res.json({
+      success: true,
+      message: `Reinvested $${amount.toFixed(2)} USD! Received ${totalPowerGained.toLocaleString()} Power (+${bonusPower.toLocaleString()} Bonus Power ✨)`,
+      totalPowerGained,
+      bonusPower,
+      user,
+    });
   });
 });
 
@@ -726,8 +737,9 @@ app.get('/api/deposit/history/:telegramId', (req, res) => {
 // 10. Payout / Withdrawal Request
 app.post('/api/payout/request', async (req, res) => {
   const { telegramId, networkId, address, amountUsd } = req.body;
-  const user = await ensureUser(telegramId);
-  const amount = parseFloat(amountUsd);
+  return withUserLock(telegramId, async () => {
+    const user = await ensureUser(telegramId);
+    const amount = parseFloat(amountUsd);
 
   if (isNaN(amount) || amount < AILAB_MATH.MIN_PAYOUT_USD) {
     return res.status(400).json({ error: `Minimum payout is $${AILAB_MATH.MIN_PAYOUT_USD.toFixed(2)} USD` });
@@ -775,11 +787,12 @@ app.post('/api/payout/request', async (req, res) => {
   await syncUserImmediatelyToSupabase(user);
   syncPayoutToSupabase(payoutRecord);
 
-  res.json({
-    success: true,
-    message: `Payout request of $${amount.toFixed(4)} USD submitted!`,
-    payoutRecord,
-    user,
+    res.json({
+      success: true,
+      message: `Payout request of $${amount.toFixed(4)} USD submitted!`,
+      payoutRecord,
+      user,
+    });
   });
 });
 
