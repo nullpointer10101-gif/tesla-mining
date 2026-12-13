@@ -737,15 +737,15 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           {/* Perks Bar */}
           <div className="relative z-10 grid grid-cols-3 gap-1.5 mt-2.5 pt-2.5 border-t border-white/10 text-center">
             <div className="bg-[#081020]/90 rounded-lg py-1.5 px-1 border border-emerald-500/35 min-w-0">
-              <span className="text-[8.5px] text-slate-400 block font-bold truncate">Instant Bonus</span>
+              <span className="text-[8.5px] text-slate-400 block font-bold truncate">{t.instantBonusLabel || 'Instant Bonus'}</span>
               <span className="text-[10.5px] xs:text-[11px] font-black text-emerald-400 truncate block">+20.00 USDT</span>
             </div>
             <div className="bg-[#081020]/90 rounded-lg py-1.5 px-1 border border-cyan-500/35 min-w-0">
-              <span className="text-[8.5px] text-slate-400 block font-bold truncate">Bonus Status</span>
-              <span className="text-[10.5px] xs:text-[11px] font-black text-cyan-300 truncate block">Direct Withdraw</span>
+              <span className="text-[8.5px] text-slate-400 block font-bold truncate">{t.bonusStatusLabel || 'Bonus Status'}</span>
+              <span className="text-[10.5px] xs:text-[11px] font-black text-cyan-300 truncate block">{t.directWithdrawLabel || 'Direct Withdraw'}</span>
             </div>
             <div className="bg-[#081020]/90 rounded-lg py-1.5 px-1 border border-amber-500/35 min-w-0">
-              <span className="text-[8.5px] text-slate-400 block font-bold truncate">Daily Yield</span>
+              <span className="text-[8.5px] text-slate-400 block font-bold truncate">{t.dailyYield || 'Daily Yield'}</span>
               <span className="text-[10.5px] xs:text-[11px] font-black text-amber-300 truncate block">+5.00 USDT/d</span>
             </div>
           </div>
@@ -754,7 +754,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
             className="relative z-10 mt-2.5 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 text-slate-950 text-center text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 shadow-md"
             style={{ animation: 'vipCtaGlow 2.2s ease-in-out infinite' }}
           >
-            <span>CLAIM 50 USDT VIP OFFER (+20 USDT)</span>
+            <span>{t.claimVipOffer50 || 'CLAIM 50 USDT VIP OFFER (+20 USDT)'}</span>
             <ChevronRight className="w-3.5 h-3.5 shrink-0" />
           </div>
 

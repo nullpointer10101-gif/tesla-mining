@@ -978,15 +978,15 @@ export const TasksPage: React.FC<TasksPageProps> = ({
               {/* Metrics Breakdown */}
               <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#131b33]">
                 <div className="bg-[#0b1021]/80 rounded-xl p-2 text-center border border-[#16213c]">
-                  <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Earned Today</span>
+                  <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">{tr.earnedTodayLabel || 'Earned Today'}</span>
                   <span className="text-emerald-400 font-extrabold font-cyber text-xs">
-                    +{(dailyAds.count * dailyAds.rewardPower).toLocaleString()} Power
+                    +{(dailyAds.count * dailyAds.rewardPower).toLocaleString()} {tr.power || 'Power'}
                   </span>
                 </div>
                 <div className="bg-[#0b1021]/80 rounded-xl p-2 text-center border border-[#16213c]">
-                  <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Daily Max</span>
+                  <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">{tr.dailyMaxLabel || 'Daily Max'}</span>
                   <span className="text-yellow-300 font-extrabold font-cyber text-xs">
-                    +{(dailyAds.maxDaily * dailyAds.rewardPower).toLocaleString()} Power
+                    +{(dailyAds.maxDaily * dailyAds.rewardPower).toLocaleString()} {tr.power || 'Power'}
                   </span>
                 </div>
               </div>
@@ -1016,7 +1016,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                   className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-600/70 to-yellow-600/70 border border-yellow-400/50 text-white font-extrabold text-xs flex items-center justify-center gap-2 cursor-wait shadow-lg"
                 >
                   <RefreshCw className="w-4 h-4 animate-spin text-white" />
-                  <span>Connecting Adexium Ad...</span>
+                  <span>{tr.connectingAdLabel || 'Connecting Adexium Ad...'}</span>
                 </button>
               ) : adPlaying ? (
                 <button
@@ -1024,7 +1024,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                   className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-purple-600 via-pink-600 to-purple-600 border border-purple-400/60 text-white font-black text-xs flex items-center justify-center gap-2 animate-pulse shadow-lg"
                 >
                   <Clock className="w-4 h-4 text-yellow-300 animate-spin" />
-                  <span>Watching Ad... (Watch full 15s to claim reward)</span>
+                  <span>{tr.watchingAdLabel || 'Watching Ad... (Watch full 15s to claim reward)'}</span>
                 </button>
               ) : cooldownRemaining > 0 ? (
                 <button
@@ -1071,9 +1071,9 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#141d33] border border-purple-500/40 text-purple-300 hover:text-white text-xs font-bold active:scale-95 transition-all cursor-pointer shadow-sm"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Back to Channels</span>
+                    <span>{tr.backToChannelsLabel || 'Back to Channels'}</span>
                   </button>
-                  <span className="text-[11px] text-slate-400 font-bold">List Your Channel</span>
+                  <span className="text-[11px] text-slate-400 font-bold">{tr.listYourChannelLabel || 'List Your Channel'}</span>
                 </div>
 
                 {promoteStep === 'info' && (

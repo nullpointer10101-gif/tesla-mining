@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import { triggerHaptic } from '../utils/telegram';
+import { useLanguage } from '../i18n/LanguageContext';
 import toast from 'react-hot-toast';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -118,6 +119,7 @@ export const DopamineReferralCrates: React.FC<Props> = ({
   onRewardClaimed,
   compact = false,
 }) => {
+  const { t } = useLanguage();
   // ── state ──────────────────────────────────────────────────────────────────
   const [tiers, setTiers]                 = useState<CrateTier[]>(DEFAULT_TIERS);
   const [freshReferrals, setFreshReferrals] = useState(0);
@@ -285,14 +287,14 @@ export const DopamineReferralCrates: React.FC<Props> = ({
           >
             <Zap className="w-3 h-3 text-amber-400" />
             <span className="text-xs font-black text-white">{freshReferrals}</span>
-            <span className="text-[9px] text-cyan-300 font-bold uppercase">Invites</span>
+            <span className="text-[9px] text-cyan-300 font-bold uppercase">{t.invitesLabel || 'Invites'}</span>
           </div>
         </div>
 
         {/* title */}
         <div className="mb-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-sm font-black text-white tracking-wide">Mystery Crate Roadmap</h2>
+            <h2 className="text-sm font-black text-white tracking-wide">{t.mysteryCrateRoadmap || 'Mystery Crate Roadmap'}</h2>
             <span
               className="text-[9px] font-black px-2 py-0.5 rounded"
               style={{ background: 'linear-gradient(90deg,#f59e0b,#f97316)', color: '#0a0a0a' }}

@@ -239,6 +239,23 @@ export interface TranslationDictionary {
   watchDailySponsoredAd?: string;
   zeroWaitLabel?: string;
   bonusGhsLabel?: string;
+  instantBonusLabel?: string;
+  bonusStatusLabel?: string;
+  directWithdrawLabel?: string;
+  claimVipOffer50?: string;
+  earnedTodayLabel?: string;
+  dailyMaxLabel?: string;
+  connectingAdLabel?: string;
+  watchingAdLabel?: string;
+  backToChannelsLabel?: string;
+  listYourChannelLabel?: string;
+  mysteryCrateRoadmap?: string;
+  invitesLabel?: string;
+  congratulationsLabel?: string;
+  activeHashrateLabel?: string;
+  yieldPerHourLabel?: string;
+  dailyEstimateLabel?: string;
+  sellMinedTokensUsdt?: string;
 }
 
 const rawTranslations: Record<LanguageCode, TranslationDictionary> = {
@@ -1312,6 +1329,23 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     watchDailySponsoredAd: 'Watch Daily Sponsored Ad',
     zeroWaitLabel: 'Zero Wait',
     bonusGhsLabel: 'Bonus GH/s',
+    instantBonusLabel: 'Instant Bonus',
+    bonusStatusLabel: 'Bonus Status',
+    directWithdrawLabel: 'Direct Withdraw',
+    claimVipOffer50: 'CLAIM 50 USDT VIP OFFER (+20 USDT)',
+    earnedTodayLabel: 'Earned Today',
+    dailyMaxLabel: 'Daily Max',
+    connectingAdLabel: 'Connecting Adexium Ad...',
+    watchingAdLabel: 'Watching Ad... (Watch full 15s to claim reward)',
+    backToChannelsLabel: 'Back to Channels',
+    listYourChannelLabel: 'List Your Channel',
+    mysteryCrateRoadmap: 'Mystery Crate Roadmap',
+    invitesLabel: 'Invites',
+    congratulationsLabel: 'CONGRATULATIONS!',
+    activeHashrateLabel: 'Active Hashrate',
+    yieldPerHourLabel: 'Yield / Hour',
+    dailyEstimateLabel: 'Daily Estimate',
+    sellMinedTokensUsdt: 'Sell Mined Tokens to USDT',
   },
   ru: {
     investPlansTitle: 'Инвестиционные планы майнинга',
@@ -1422,6 +1456,23 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     watchDailySponsoredAd: 'Смотреть ежедневную рекламу',
     zeroWaitLabel: 'Без ожидания',
     bonusGhsLabel: 'Бонус GH/s',
+    instantBonusLabel: 'Мгновенный бонус',
+    bonusStatusLabel: 'Статус бонуса',
+    directWithdrawLabel: 'Прямой вывод',
+    claimVipOffer50: 'ПОЛУЧИТЬ VIP 50 USDT (+20 USDT)',
+    earnedTodayLabel: 'Заработано сегодня',
+    dailyMaxLabel: 'Дневной лимит',
+    connectingAdLabel: 'Подключение рекламы...',
+    watchingAdLabel: 'Просмотр... (Смотрите 15 сек для награды)',
+    backToChannelsLabel: 'Назад к каналам',
+    listYourChannelLabel: 'Добавить свой канал',
+    mysteryCrateRoadmap: 'Карта тайных боксов',
+    invitesLabel: 'Приглашения',
+    congratulationsLabel: 'ПОЗДРАВЛЯЕМ!',
+    activeHashrateLabel: 'Активный хешрейт',
+    yieldPerHourLabel: 'Доход / час',
+    dailyEstimateLabel: 'Прогноз в день',
+    sellMinedTokensUsdt: 'Продать токены за USDT',
   },
   ar: {
     investPlansTitle: 'خطط استثمار التعدين',
@@ -1532,6 +1583,23 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     watchDailySponsoredAd: 'شاهد الإعلان اليومي',
     zeroWaitLabel: 'بدون انتظار',
     bonusGhsLabel: 'قوة إضافية GH/s',
+    instantBonusLabel: 'مكافأة فورية',
+    bonusStatusLabel: 'حالة المكافأة',
+    directWithdrawLabel: 'سحب مباشر',
+    claimVipOffer50: 'احصل على عرض 50 USDT VIP (+20 USDT)',
+    earnedTodayLabel: 'أرباح اليوم',
+    dailyMaxLabel: 'الحد الأقصى اليومي',
+    connectingAdLabel: 'جاري تحميل الإعلان...',
+    watchingAdLabel: 'مشاهدة الإعلان... (شاهد 15 ثانية للاستلام)',
+    backToChannelsLabel: 'العودة للقنوات',
+    listYourChannelLabel: 'أضف قناتك',
+    mysteryCrateRoadmap: 'خريطة الصناديق السرية',
+    invitesLabel: 'الدعوات',
+    congratulationsLabel: 'تهانينا!',
+    activeHashrateLabel: 'معدل التعدين النشط',
+    yieldPerHourLabel: 'العائد / ساعة',
+    dailyEstimateLabel: 'التقدير اليومي',
+    sellMinedTokensUsdt: 'بيع الرموز مقابل USDT',
   },
   de: {
     investPlansTitle: 'Mining-Investmentpläne',
@@ -1579,6 +1647,10 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     officialPayoutsChannel: '1. Offizieller Auszahlungskanal', vipChannelRequest: '2. VIP-Kanal (Anfrage senden)', privateChannelTap: 'Privater Kanal • Tippen zum Anfragen', joinBtn: 'Beitreten', requestBtn: 'Anfragen',
     withdrawAmountUsd: 'Auszahlungsbetrag (USD):', chooseWalletDevice: 'Wallet auf Gerät wählen', openSystemWalletPicker: 'System-Wallet-Auswahl öffnen', connectedWeb3Wallet: 'Verbundenes Web3-Wallet',
     yourBalanceLabel: 'Dein Guthaben', watchDailySponsoredAd: 'Tägliche Werbung ansehen', zeroWaitLabel: 'Keine Wartezeit', bonusGhsLabel: 'Bonus GH/s',
+    instantBonusLabel: 'Sofort-Bonus', bonusStatusLabel: 'Bonus-Status', directWithdrawLabel: 'Direkt-Auszahlung', claimVipOffer50: '50 USDT VIP ANGEBOT (+20 USDT)',
+    earnedTodayLabel: 'Heute verdient', dailyMaxLabel: 'Tageslimit', connectingAdLabel: 'Werbung wird geladen...', watchingAdLabel: 'Werbung läuft... (15s ansehen)',
+    backToChannelsLabel: 'Zurück zu Kanälen', listYourChannelLabel: 'Kanal eintragen', mysteryCrateRoadmap: 'Mystery-Boxen-Pfad', invitesLabel: 'Einladungen',
+    congratulationsLabel: 'GLÜCKWUNSCH!', activeHashrateLabel: 'Aktive Hashrate', yieldPerHourLabel: 'Ertrag / Stunde', dailyEstimateLabel: 'Tagesprognose', sellMinedTokensUsdt: 'Token in USDT tauschen',
   },
   nl: {
     investPlansTitle: 'Mining Investeringsplannen', currentRateLabel: 'Jouw huidige snelheid:', customAmountUsd: 'Eigen bedrag (USD):',
@@ -1610,6 +1682,10 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     officialPayoutsChannel: '1. Officieel Uitbetalingskanaal', vipChannelRequest: '2. VIP Kanaal (Verzoek sturen)', privateChannelTap: 'Privékanaal • Tik om te vragen', joinBtn: 'Volgen', requestBtn: 'Aanvragen',
     withdrawAmountUsd: 'Opnamebedrag (USD):', chooseWalletDevice: 'Kies Wallet op Apparaat', openSystemWalletPicker: 'Open Systeem Wallet Kiezer', connectedWeb3Wallet: 'Verbonden Web3 Wallet',
     yourBalanceLabel: 'Jouw Saldo', watchDailySponsoredAd: 'Bekijk Dagelijkse Advertentie', zeroWaitLabel: 'Geen Wachttijd', bonusGhsLabel: 'Bonus GH/s',
+    instantBonusLabel: 'Directe Bonus', bonusStatusLabel: 'Bonusstatus', directWithdrawLabel: 'Direct Opnemen', claimVipOffer50: 'CLAIM 50 USDT VIP AANBOD (+20 USDT)',
+    earnedTodayLabel: 'Vandaag Verdiend', dailyMaxLabel: 'Daglimiet', connectingAdLabel: 'Advertentie laden...', watchingAdLabel: 'Advertentie kijken... (15s)',
+    backToChannelsLabel: 'Terug naar Kanalen', listYourChannelLabel: 'Kanaal Toevoegen', mysteryCrateRoadmap: 'Mysteriekist Route', invitesLabel: 'Uitnodigingen',
+    congratulationsLabel: 'GEFELICITEERD!', activeHashrateLabel: 'Actieve Hashrate', yieldPerHourLabel: 'Opbrengst / Uur', dailyEstimateLabel: 'Dagelijkse Schatting', sellMinedTokensUsdt: 'Verkoop Tokens voor USDT',
   },
   fr: {
     investPlansTitle: 'Plans d’Investissement Mining', currentRateLabel: 'Votre puissance actuelle :', customAmountUsd: 'Montant personnalisé (USD) :',
@@ -1641,6 +1717,10 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     officialPayoutsChannel: '1. Canal Officiel des Paiements', vipChannelRequest: '2. Canal VIP (Demander l’accès)', privateChannelTap: 'Canal Privé • Appuyer pour demander', joinBtn: 'Rejoindre', requestBtn: 'Demander',
     withdrawAmountUsd: 'Montant du retrait (USD) :', chooseWalletDevice: 'Choisir le portefeuille', openSystemWalletPicker: 'Ouvrir le sélecteur de portefeuille', connectedWeb3Wallet: 'Portefeuille Web3 connecté',
     yourBalanceLabel: 'Votre Solde', watchDailySponsoredAd: 'Voir la pub quotidienne', zeroWaitLabel: 'Sans attente', bonusGhsLabel: 'Bonus GH/s',
+    instantBonusLabel: 'Bonus Instantané', bonusStatusLabel: 'Statut Bonus', directWithdrawLabel: 'Retrait Direct', claimVipOffer50: 'OFFRE VIP 50 USDT (+20 USDT)',
+    earnedTodayLabel: 'Gagné Aujourd’hui', dailyMaxLabel: 'Max Quotidien', connectingAdLabel: 'Chargement de la pub...', watchingAdLabel: 'Visionnage... (15s requis)',
+    backToChannelsLabel: 'Retour aux Canaux', listYourChannelLabel: 'Ajouter un Canal', mysteryCrateRoadmap: 'Feuille de Route Coffres', invitesLabel: 'Invitations',
+    congratulationsLabel: 'FÉLICITATIONS !', activeHashrateLabel: 'Hashrate Actif', yieldPerHourLabel: 'Gain / Heure', dailyEstimateLabel: 'Estimation / Jour', sellMinedTokensUsdt: 'Vendre les Tokens en USDT',
   },
   id: {
     investPlansTitle: 'Paket Investasi Mining', currentRateLabel: 'Kecepatan Anda:', customAmountUsd: 'Jumlah Kustom (USD):',
@@ -1672,6 +1752,10 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     officialPayoutsChannel: '1. Channel Pembayaran Resmi', vipChannelRequest: '2. Channel VIP (Kirim Permintaan)', privateChannelTap: 'Channel Privat • Ketuk untuk minta', joinBtn: 'Gabung', requestBtn: 'Minta',
     withdrawAmountUsd: 'Jumlah Penarikan (USD):', chooseWalletDevice: 'Pilih Dompet di Perangkat', openSystemWalletPicker: 'Buka Pemilih Dompet Sistem', connectedWeb3Wallet: 'Dompet Web3 Terhubung',
     yourBalanceLabel: 'Saldo Anda', watchDailySponsoredAd: 'Tonton Iklan Harian', zeroWaitLabel: 'Tanpa Tunggu', bonusGhsLabel: 'Bonus GH/s',
+    instantBonusLabel: 'Bonus Instan', bonusStatusLabel: 'Status Bonus', directWithdrawLabel: 'Tarik Langsung', claimVipOffer50: 'KLAIM PENAWARAN VIP 50 USDT (+20)',
+    earnedTodayLabel: 'Didapat Hari Ini', dailyMaxLabel: 'Maks Harian', connectingAdLabel: 'Menghubungkan Iklan...', watchingAdLabel: 'Menonton Iklan... (15 dtk)',
+    backToChannelsLabel: 'Kembali ke Channel', listYourChannelLabel: 'Daftarkan Channel', mysteryCrateRoadmap: 'Peta Peti Misteri', invitesLabel: 'Undangan',
+    congratulationsLabel: 'SELAMAT!', activeHashrateLabel: 'Hashrate Aktif', yieldPerHourLabel: 'Hasil / Jam', dailyEstimateLabel: 'Estimasi Harian', sellMinedTokensUsdt: 'Jual Token ke USDT',
   },
   pt: {
     investPlansTitle: 'Planos de Investimento Mining', currentRateLabel: 'Sua taxa atual:', customAmountUsd: 'Valor personalizado (USD):',
@@ -1703,6 +1787,10 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     officialPayoutsChannel: '1. Canal Oficial de Pagamentos', vipChannelRequest: '2. Canal VIP (Solicitar acesso)', privateChannelTap: 'Canal Privado • Toque para solicitar', joinBtn: 'Entrar', requestBtn: 'Solicitar',
     withdrawAmountUsd: 'Valor do saque (USD):', chooseWalletDevice: 'Escolher Carteira no Dispositivo', openSystemWalletPicker: 'Abrir Seletor de Carteira', connectedWeb3Wallet: 'Carteira Web3 Conectada',
     yourBalanceLabel: 'Seu Saldo', watchDailySponsoredAd: 'Assistir Anúncio Diário', zeroWaitLabel: 'Sem Espera', bonusGhsLabel: 'Bônus GH/s',
+    instantBonusLabel: 'Bônus Instantâneo', bonusStatusLabel: 'Status Bônus', directWithdrawLabel: 'Saque Direto', claimVipOffer50: 'RESGATAR OFERTA VIP 50 USDT (+20)',
+    earnedTodayLabel: 'Ganho Hoje', dailyMaxLabel: 'Máximo Diário', connectingAdLabel: 'Conectando anúncio...', watchingAdLabel: 'Assistindo anúncio... (15s)',
+    backToChannelsLabel: 'Voltar aos Canais', listYourChannelLabel: 'Divulgar Canal', mysteryCrateRoadmap: 'Rota das Caixas Misteriosas', invitesLabel: 'Convites',
+    congratulationsLabel: 'PARABÉNS!', activeHashrateLabel: 'Hashrate Ativo', yieldPerHourLabel: 'Rendimento / Hora', dailyEstimateLabel: 'Estimativa Diária', sellMinedTokensUsdt: 'Vender Tokens por USDT',
   },
   it: {
     investPlansTitle: 'Piani di Investimento Mining', currentRateLabel: 'La tua potenza attuale:', customAmountUsd: 'Importo personalizzato (USD):',
@@ -1734,6 +1822,10 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     officialPayoutsChannel: '1. Canale Ufficiale Pagamenti', vipChannelRequest: '2. Canale VIP (Invia Richiesta)', privateChannelTap: 'Canale Privato • Tocca per chiedere', joinBtn: 'Unisciti', requestBtn: 'Richiedi',
     withdrawAmountUsd: 'Importo prelievo (USD):', chooseWalletDevice: 'Scegli Wallet sul Dispositivo', openSystemWalletPicker: 'Apri Selettore Wallet di Sistema', connectedWeb3Wallet: 'Wallet Web3 Connesso',
     yourBalanceLabel: 'Il tuo Saldo', watchDailySponsoredAd: 'Guarda Annuncio Giornaliero', zeroWaitLabel: 'Zero Attesa', bonusGhsLabel: 'Bonus GH/s',
+    instantBonusLabel: 'Bonus Istantaneo', bonusStatusLabel: 'Stato Bonus', directWithdrawLabel: 'Prelievo Diretto', claimVipOffer50: 'RICHIEDI OFFERTA VIP 50 USDT (+20)',
+    earnedTodayLabel: 'Guadagnato Oggi', dailyMaxLabel: 'Max Giornaliero', connectingAdLabel: 'Connessione annuncio...', watchingAdLabel: 'Visione in corso... (15s)',
+    backToChannelsLabel: 'Torna ai Canali', listYourChannelLabel: 'Promuovi Canale', mysteryCrateRoadmap: 'Percorso Casse Misteriose', invitesLabel: 'Inviti',
+    congratulationsLabel: 'CONGRATULAZIONI!', activeHashrateLabel: 'Hashrate Attivo', yieldPerHourLabel: 'Resa / Ora', dailyEstimateLabel: 'Stima Giornaliera', sellMinedTokensUsdt: 'Vendi Token in USDT',
   },
   pl: {
     investPlansTitle: 'Plany Inwestycyjne Mining', currentRateLabel: 'Twoja obecna moc:', customAmountUsd: 'Własna kwota (USD):',
@@ -1765,6 +1857,10 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     officialPayoutsChannel: '1. Oficjalny Kanał Wypłat', vipChannelRequest: '2. Kanał VIP (Wyślij prośbę)', privateChannelTap: 'Kanał Prywatny • Dotknij, aby poprosić', joinBtn: 'Dołącz', requestBtn: 'Poproś',
     withdrawAmountUsd: 'Kwota wypłaty (USD):', chooseWalletDevice: 'Wybierz Portfel na Urządzeniu', openSystemWalletPicker: 'Otwórz Wybór Portfela', connectedWeb3Wallet: 'Połączony Portfel Web3',
     yourBalanceLabel: 'Twoje Saldo', watchDailySponsoredAd: 'Obejrzyj Reklamę Dzienną', zeroWaitLabel: 'Bez czekania', bonusGhsLabel: 'Bonus GH/s',
+    instantBonusLabel: 'Natychmiastowy Bonus', bonusStatusLabel: 'Status Bonusu', directWithdrawLabel: 'Bezpośrednia Wypłata', claimVipOffer50: 'ODBIERZ OFERTĘ VIP 50 USDT (+20)',
+    earnedTodayLabel: 'Zarobiono Dziś', dailyMaxLabel: 'Limit Dzienny', connectingAdLabel: 'Łączenie reklamy...', watchingAdLabel: 'Oglądanie reklamy... (15s)',
+    backToChannelsLabel: 'Powrót do Kanałów', listYourChannelLabel: 'Dodaj Kanał', mysteryCrateRoadmap: 'Mapa Tajnych Skrzynek', invitesLabel: 'Zaproszenia',
+    congratulationsLabel: 'GRATULACJE!', activeHashrateLabel: 'Aktywny Hashrate', yieldPerHourLabel: 'Zysk / Godzina', dailyEstimateLabel: 'Szacunek Dzienny', sellMinedTokensUsdt: 'Sprzedaj Tokeny za USDT',
   },
   es: {
     investPlansTitle: 'Planes de Inversión Mining', currentRateLabel: 'Tu tasa actual:', customAmountUsd: 'Monto personalizado (USD):',
@@ -1796,6 +1892,10 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     officialPayoutsChannel: '1. Canal Oficial de Pagos', vipChannelRequest: '2. Canal VIP (Enviar Solicitud)', privateChannelTap: 'Canal Privado • Toca para solicitar', joinBtn: 'Unirse', requestBtn: 'Solicitar',
     withdrawAmountUsd: 'Monto a retirar (USD):', chooseWalletDevice: 'Elegir Billetera en Dispositivo', openSystemWalletPicker: 'Abrir Selector de Billetera', connectedWeb3Wallet: 'Billetera Web3 Conectada',
     yourBalanceLabel: 'Tu Saldo', watchDailySponsoredAd: 'Ver Anuncio Diario', zeroWaitLabel: 'Sin Espera', bonusGhsLabel: 'Bono GH/s',
+    instantBonusLabel: 'Bono Instantáneo', bonusStatusLabel: 'Estado Bono', directWithdrawLabel: 'Retiro Directo', claimVipOffer50: 'RECLAMAR OFERTA VIP 50 USDT (+20)',
+    earnedTodayLabel: 'Ganado Hoy', dailyMaxLabel: 'Máximo Diario', connectingAdLabel: 'Conectando anuncio...', watchingAdLabel: 'Viendo anuncio... (15s)',
+    backToChannelsLabel: 'Volver a Canales', listYourChannelLabel: 'Anunciar Canal', mysteryCrateRoadmap: 'Ruta de Cajas Misteriosas', invitesLabel: 'Invitaciones',
+    congratulationsLabel: '¡FELICIDADES!', activeHashrateLabel: 'Hashrate Activo', yieldPerHourLabel: 'Rendimiento / Hora', dailyEstimateLabel: 'Estimación Diaria', sellMinedTokensUsdt: 'Vender Tokens por USDT',
   },
   tr: {
     investPlansTitle: 'Madencilik Yatırım Planları', currentRateLabel: 'Mevcut Hızınız:', customAmountUsd: 'Özel Tutar (USD):',
@@ -1827,6 +1927,10 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     officialPayoutsChannel: '1. Resmi Ödeme Kanalı', vipChannelRequest: '2. VIP Kanal (İstek Gönder)', privateChannelTap: 'Özel Kanal • İstek için dokun', joinBtn: 'Katıl', requestBtn: 'İstek',
     withdrawAmountUsd: 'Çekim Tutarı (USD):', chooseWalletDevice: 'Cihazdaki Cüzdanı Seçin', openSystemWalletPicker: 'Sistem Cüzdan Seçiciyi Aç', connectedWeb3Wallet: 'Bağlı Web3 Cüzdanı',
     yourBalanceLabel: 'Bakiyeniz', watchDailySponsoredAd: 'Günlük Sponsorlu Reklamı İzle', zeroWaitLabel: 'Bekleme Yok', bonusGhsLabel: 'Bonus GH/s',
+    instantBonusLabel: 'Anında Bonus', bonusStatusLabel: 'Bonus Durumu', directWithdrawLabel: 'Doğrudan Çekim', claimVipOffer50: '50 USDT VIP TEKLİFİNİ AL (+20 USDT)',
+    earnedTodayLabel: 'Bugün Kazanılan', dailyMaxLabel: 'Günlük Limit', connectingAdLabel: 'Reklam bağlanıyor...', watchingAdLabel: 'Reklam izleniyor... (15sn)',
+    backToChannelsLabel: 'Kanallara Dön', listYourChannelLabel: 'Kanalını Ekle', mysteryCrateRoadmap: 'Gizemli Sandık Haritası', invitesLabel: 'Davetler',
+    congratulationsLabel: 'TEBRİKLER!', activeHashrateLabel: 'Aktif Hashrate', yieldPerHourLabel: 'Saatlik Getiri', dailyEstimateLabel: 'Günlük Tahmin', sellMinedTokensUsdt: 'Tokenleri USDT’ye Çevir',
   },
 };
 

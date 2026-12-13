@@ -1,12 +1,14 @@
 import React from 'react';
 import { useGame } from '../context/GameContext';
 import { Play, Sparkles, Zap, ArrowRightLeft, ShieldCheck, AlertCircle } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface AgentCoreProps {
   onOpenSwap: () => void;
 }
 
 export const AgentCore: React.FC<AgentCoreProps> = ({ onOpenSwap }) => {
+  const { t } = useLanguage();
   const {
     state,
     totalHashrateGh,
@@ -176,14 +178,14 @@ export const AgentCore: React.FC<AgentCoreProps> = ({ onOpenSwap }) => {
         {/* Hourly and Daily Estimates */}
         <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-800/80">
           <div className="bg-slate-950/60 rounded-xl p-2 border border-slate-800/50">
-            <span className="text-[10px] text-slate-400 uppercase block">Yield / Hour</span>
+            <span className="text-[10px] text-slate-400 uppercase block">{t.yieldPerHourLabel || 'Yield / Hour'}</span>
             <span className="text-xs font-bold text-white font-mono">
               +{Math.floor(tokensPerHour).toLocaleString()}{' '}
               <span className="text-[10px] text-cyan-400">(${(usdtPerHour).toFixed(3)})</span>
             </span>
           </div>
           <div className="bg-slate-950/60 rounded-xl p-2 border border-slate-800/50">
-            <span className="text-[10px] text-slate-400 uppercase block">Daily Estimate</span>
+            <span className="text-[10px] text-slate-400 uppercase block">{t.dailyEstimateLabel || 'Daily Estimate'}</span>
             <span className="text-xs font-bold text-emerald-400 font-mono">
               +{(Math.floor(tokensPerHour * 24)).toLocaleString()}{' '}
               <span className="text-[10px] text-emerald-300">(${(usdtPerHour * 24).toFixed(2)})</span>
@@ -223,7 +225,7 @@ export const AgentCore: React.FC<AgentCoreProps> = ({ onOpenSwap }) => {
           className="w-full py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
         >
           <ArrowRightLeft className="w-3.5 h-3.5 text-cyan-400" />
-          <span>Sell Mined Tokens to USDT</span>
+          <span>{t.sellMinedTokensUsdt || 'Sell Mined Tokens to USDT'}</span>
         </button>
       </div>
     </div>
