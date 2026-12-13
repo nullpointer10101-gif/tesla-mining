@@ -41,7 +41,8 @@ export const App: React.FC = () => {
   // Only accessible via secure standalone login or by authorized admin ID
   const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false);
 
-  // System Status: Maintenance & Announcements
+  // System Status: Maintenance, Announcements & Backend Reachability
+  const [backendOffline, setBackendOffline] = useState<boolean>(false);
   const [systemStatus, setSystemStatus] = useState<{
     maintenance?: { active: boolean; message: string };
     announcement?: { active: boolean; message: string; type?: string; link?: string };
@@ -52,17 +53,19 @@ export const App: React.FC = () => {
     },
   });
 
-  // Track system status silently — NEVER block users from app/deposits on brief cold boots
+  // Track system status — show Under Maintenance if backend is unreachable/suspended
   const checkSystemStatus = useCallback(async () => {
     try {
       const data = await api.getSystemStatus();
-      if (data) {
+      if (data && typeof data === 'object' && 'maintenance' in data) {
+        setBackendOffline(false);
         setSystemStatus(data);
+      } else {
+        setBackendOffline(true);
       }
     } catch (e) {
-      console.warn('System status check (silently retrying in background):', e);
-      // Auto-retry in background after 5s without blocking user
-      setTimeout(() => checkSystemStatus(), 5000);
+      console.warn('System status check failed (showing maintenance gate):', e);
+      setBackendOffline(true);
     }
   }, []);
 
@@ -86,7 +89,7 @@ export const App: React.FC = () => {
       if (res?.stats && typeof res.stats.availableToClaimCount === 'number') {
         setRushAvailableCount(res.stats.availableToClaimCount);
       }
-    }).catch(() => {});
+    }).catch(() => { });
   }, []);
 
   const handleTabChange = (tab: TabType) => {
@@ -94,7 +97,7 @@ export const App: React.FC = () => {
     setTab(tab);
     try {
       playFeedback('tab');
-    } catch (_) {}
+    } catch (_) { }
   };
 
   // Clean production state with persistent local cache to prevent 0 balance / 100 power flash on boot
@@ -104,7 +107,7 @@ export const App: React.FC = () => {
         const uid = getActiveTelegramId();
         const raw = localStorage.getItem(`tesla_user_cache_${uid}`);
         if (raw) return JSON.parse(raw);
-      } catch (e) {}
+      } catch (e) { }
     }
     return null;
   };
@@ -136,6 +139,11 @@ export const App: React.FC = () => {
   const refreshUserData = useCallback(async () => {
     try {
       const data = await api.getUser();
+      if (data && typeof data === 'object' && ('telegramId' in data || 'usdBalance' in data)) {
+        setBackendOffline(false);
+      } else if (!data || typeof data !== 'object') {
+        setBackendOffline(true);
+      }
       if (data && !data._isPlaceholder && !data.retryable) {
         setUsdBalance(data.usdBalance ?? 0.0);
         const incomingTokens = Number(data.totalTokens ?? data.tokens ?? 0.0);
@@ -153,8 +161,8 @@ export const App: React.FC = () => {
         setTotalReinvestedUsd(data.totalReinvestedUsd ?? 0);
         const uid = data.telegramId || getActiveTelegramId();
         const hasClaimed = Boolean(
-          data.claimedChannelBonus || 
-          (data.power && data.power > 100) || 
+          data.claimedChannelBonus ||
+          (data.power && data.power > 100) ||
           (data.totalDepositedUsd && data.totalDepositedUsd > 0) ||
           localStorage.getItem(`tesla_channel_bonus_claimed_${uid}`) === 'true' ||
           localStorage.getItem('tesla_channel_bonus_claimed') === 'true'
@@ -184,12 +192,11 @@ export const App: React.FC = () => {
             totalReinvestedUsd: data.totalReinvestedUsd ?? 0,
             claimedChannelBonus: hasClaimed,
           }));
-        } catch (_) {}
+        } catch (_) { }
       }
     } catch (e) {
       console.warn('Backend sync error:', e);
-      // Auto-retry once quickly if server was sleeping on Render cold boot
-      setTimeout(() => refreshUserData(), 3000);
+      setBackendOffline(true);
     }
   }, []);
 
@@ -212,7 +219,7 @@ export const App: React.FC = () => {
           localStorage.setItem(`tesla_cache_referrals_${uid}`, JSON.stringify(refs));
         }
       }),
-    ]).catch(() => {});
+    ]).catch(() => { });
 
     // Bandwidth saver: poll every 35s, pause when backgrounded
     const interval = setInterval(() => {
@@ -248,7 +255,7 @@ export const App: React.FC = () => {
             isAgentActive: true,
             agentExpiresAt: expiresAt,
           }));
-        } catch (_) {}
+        } catch (_) { }
         refreshUserData();
       } catch (e) {
         if (triesLeft > 0) {
@@ -270,8 +277,8 @@ export const App: React.FC = () => {
     window.location.hash === '#admin'
   );
 
-  // Shows ONLY when admin has explicitly turned ON maintenance mode in Admin Panel
-  const showMaintenance = !isAdminDirectRoute && !isAdminOpen && Boolean(systemStatus.maintenance?.active);
+  // Shows when admin turned ON maintenance mode OR when backend is offline/suspended
+  const showMaintenance = !isAdminDirectRoute && !isAdminOpen && (Boolean(systemStatus.maintenance?.active) || backendOffline);
 
   if (showMaintenance) {
     return (
@@ -303,8 +310,18 @@ export const App: React.FC = () => {
             </p>
           </div>
 
-          {/* Support line */}
+          {/* Support & Retry */}
           <div className="w-full border-t border-white/5 pt-4 flex flex-col gap-3">
+            <button
+              onClick={() => {
+                checkSystemStatus();
+                refreshUserData();
+              }}
+              className="w-full py-3 px-4 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
+            >
+              <span>🔄</span>
+              <span>Retry Connection</span>
+            </button>
             <p className="text-xs text-zinc-500">
               For support, contact us on Telegram:
             </p>
@@ -412,9 +429,8 @@ export const App: React.FC = () => {
         {/* 2b. (Maintenance handled as full-screen gate above App render — see showMaintenance) */}
 
         {/* 3. Main View Port - Adapts dynamically: seamless single-screen on standard screens, smooth scrolling on compact devices */}
-        <main className={`flex-1 min-h-0 w-full flex flex-col relative overscroll-contain ${
-          currentTab === 'ai' ? 'overflow-y-auto sm:overflow-hidden px-0 py-0 scrollbar-none' : 'overflow-y-auto px-2 xs:px-3 sm:px-3.5 py-1.5 pb-24 sm:pb-28 scroll-smooth'
-        }`}>
+        <main className={`flex-1 min-h-0 w-full flex flex-col relative overscroll-contain ${currentTab === 'ai' ? 'overflow-y-auto sm:overflow-hidden px-0 py-0 scrollbar-none' : 'overflow-y-auto px-2 xs:px-3 sm:px-3.5 py-1.5 pb-24 sm:pb-28 scroll-smooth'
+          }`}>
           {currentTab === 'upgrade' && (
             <UpgradePage
               usdBalance={usdBalance}
