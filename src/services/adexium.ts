@@ -1,14 +1,16 @@
 /**
- * Adexium Ad Monetization Engine
+ * Auto Ad Monetization Engine (MiniAds Primary + Adexium Backup)
  * Handles:
- * 1. Startup ad (fires 4s after app loads)
+ * 1. Startup ad (fires 2.5s after app loads, retries if no-fill until 1st ad shows)
  * 2. Periodic ad every 2 minutes (120 seconds)
- * 3. Anti-spam guardrails (cooldown checks, active lock, visibility check, silent fallback on no-fill)
+ * 3. Anti-spam guardrails (cooldown checks, active lock, visibility check, Adexium fallback on MiniAds no-fill)
  */
+
+import { getOrInitMiniAds, showMiniAdsAd } from './miniAds';
 
 const ADEXIUM_WID = '4c49bf4b-afe1-4218-9981-fe9c73ecdc68';
 const TWO_MINUTES_MS = 2 * 60 * 1000;
-const STARTUP_DELAY_MS = 4000; // 4s delay so app boots smoothly
+const STARTUP_DELAY_MS = 2500; // 2.5s delay so app boots smoothly then shows 1st ad
 
 let lastAdShownAt = 0;
 let isAdCurrentlyShowing = false;
@@ -104,6 +106,23 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
     return false;
   }
 
+  // 0. Try MiniAds (Mini Empire) first!
+  try {
+    isAdCurrentlyShowing = true;
+    (window as any).__adexiumActiveAd = true;
+    const miniResult = await showMiniAdsAd(45000);
+    isAdCurrentlyShowing = false;
+    (window as any).__adexiumActiveAd = false;
+    if (miniResult.shown) {
+      lastAdShownAt = Date.now();
+      return true;
+    }
+    console.warn('[AutoAd] MiniAds fallback to Adexium:', miniResult.reason);
+  } catch (_) {
+    isAdCurrentlyShowing = false;
+    (window as any).__adexiumActiveAd = false;
+  }
+
   const widget = getAdexiumWidget();
   if (!widget || typeof widget.requestAd !== 'function') {
     return false;
@@ -176,25 +195,30 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
 }
 
 /**
- * Start the automated Adexium scheduler:
- * - 1x Startup ad after 4 seconds
- * - 1x Recurring ad check every 2 minutes (strictly non-spamming)
+ * Start the automated Ad scheduler:
+ * - 1x Startup ad after 2.5 seconds (MiniAds first, Adexium fallback)
+ * - 1x Recurring ad every 2 minutes thereafter
  */
 export function initAdexiumAutoScheduler() {
   if (isSchedulerStarted || typeof window === 'undefined') return;
   isSchedulerStarted = true;
 
-  // 1. Startup ad: Run after 4 seconds to allow the game interface to render smoothly first
+  // Pre-warm MiniAds singleton immediately on app open
+  getOrInitMiniAds().catch(() => {});
+
+  // 1. Startup ad: Run after 2.5 seconds to show 1st ad right after app opens
   setTimeout(() => {
     showAutoAdexiumAd(true).catch(() => {});
   }, STARTUP_DELAY_MS);
 
-  // 2. Periodic ad timer: Checks every 20 seconds; only displays when 2 minutes have elapsed since the last ad
+  // 2. Periodic ad timer: Checks every 15 seconds; retries startup if 1st ad hasn't shown yet, or triggers every 2 minutes
   setInterval(() => {
     const now = Date.now();
-    if (!lastAdShownAt || (now - lastAdShownAt) >= TWO_MINUTES_MS) {
+    if (!lastAdShownAt) {
+      showAutoAdexiumAd(true).catch(() => {});
+    } else if ((now - lastAdShownAt) >= TWO_MINUTES_MS) {
       showAutoAdexiumAd(false).catch(() => {});
     }
-  }, 20000);
+  }, 15000);
 }
 
