@@ -178,7 +178,9 @@ if (fs.existsSync(DB_PATH)) {
     const cleanLoadedUsers = {};
     for (const [id, u] of Object.entries(loaded.users || {})) {
       if (/^\d{6,12}$/.test(String(id))) {
-        cleanLoadedUsers[id] = u;
+        cleanLoadedUsers[id] = isSupabaseConfigured()
+          ? { ...u, _isHydrated: false }
+          : u;
       }
     }
 
@@ -249,6 +251,10 @@ export async function initSupabaseSync() {
         if (!/^\d{6,12}$/.test(tgIdStr)) continue;
 
         const existing = db.users[tgIdStr] || {};
+        // If user is already hydrated & active in memory within the last 5 minutes, do not overwrite live in-memory state with periodic snapshot
+        if (existing._isHydrated && existing.lastSeenAt && (now - existing.lastSeenAt) < 5 * 60 * 1000) {
+          continue;
+        }
         const power = Math.max(Number(u.power) || 0, existing.power || 0) || 100;
         let tokens = Math.max(Number(u.tokens) || 0, existing.tokens || 0);
         const usdBalance = Math.max(Number(u.usd_balance) || 0, existing.usdBalance || 0);
@@ -772,9 +778,9 @@ export async function reconcileDepositsAndPayouts() {
 let saveTimeout = null;
 const pendingUsersToSync = new Set();
 export function saveDb(targetUser = null) {
-  // CRITICAL ANTI-WIPE SHIELD: Never sync an unhydrated placeholder to Supabase!
+  // CRITICAL ANTI-WIPE SHIELD: Never sync an unhydrated or placeholder user to Supabase!
   if (targetUser && targetUser.telegramId) {
-    if (!targetUser._isPlaceholder) {
+    if (!targetUser._isPlaceholder && (!isSupabaseConfigured() || targetUser._isHydrated)) {
       pendingUsersToSync.add(targetUser);
     }
   }
@@ -790,7 +796,7 @@ export function saveDb(targetUser = null) {
         const usersToSync = Array.from(pendingUsersToSync);
         pendingUsersToSync.clear();
 
-        const validUsers = usersToSync.filter(u => u && u.telegramId && !u._isPlaceholder && /^\d{6,12}$/.test(String(u.telegramId)));
+        const validUsers = usersToSync.filter(u => u && u.telegramId && !u._isPlaceholder && u._isHydrated && /^\d{6,12}$/.test(String(u.telegramId)));
         if (validUsers.length === 0) return;
 
         // Upsert in batches of 50 to avoid payload limits / timeouts
@@ -799,16 +805,26 @@ export function saveDb(targetUser = null) {
           const chunkIds = chunk.map(u => String(u.telegramId));
 
           // ANTI-WIPE SHIELD: Fetch current Supabase values to ensure power & deposits never regress!
+          // If this pre-fetch fails, re-queue and abort batch rather than risking overwriting Supabase.
           let currentMap = new Map();
+          let preFetchOk = false;
           try {
-            const { data: existingRows } = await supabase.from('users')
+            const { data: existingRows, error: fetchError } = await supabase.from('users')
               .select('telegram_id, power, total_deposited_usd, total_reinvested_usd')
               .in('telegram_id', chunkIds);
-            if (existingRows) {
+            if (!fetchError && Array.isArray(existingRows)) {
               existingRows.forEach(r => currentMap.set(String(r.telegram_id), r));
+              preFetchOk = true;
+            } else if (fetchError) {
+              console.warn('[Supabase saveDb fetch error]:', fetchError.message);
             }
           } catch (fetchErr) {
             console.warn('[Supabase saveDb fetch error]:', fetchErr.message);
+          }
+
+          if (!preFetchOk) {
+            chunk.forEach(u => pendingUsersToSync.add(u));
+            continue;
           }
 
           const rows = chunk.map(u => {
@@ -890,7 +906,7 @@ export function getEffectiveMath() {
 
 // Write a single user record directly to Supabase immediately (with anti-wipe guard)
 export async function syncUserImmediatelyToSupabase(user) {
-  if (!isSupabaseConfigured() || !user || !user.telegramId || user._isPlaceholder) return;
+  if (!isSupabaseConfigured() || !user || !user.telegramId || user._isPlaceholder || !user._isHydrated) return;
   try {
     const tgId = String(user.telegramId);
     let safePower = Number(user.power) || 100;
@@ -958,6 +974,10 @@ export async function ensureUser(telegramId) {
         let res = await supabase.from('users').select('*').eq('telegram_id', id).maybeSingle();
         if (res.error) {
           await new Promise(r => setTimeout(r, 250));
+          res = await supabase.from('users').select('*').eq('telegram_id', id).maybeSingle();
+        }
+        if (res.error) {
+          await new Promise(r => setTimeout(r, 600));
           res = await supabase.from('users').select('*').eq('telegram_id', id).maybeSingle();
         }
         const { data: u, error } = res;

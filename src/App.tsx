@@ -127,7 +127,7 @@ export const App: React.FC = () => {
   const refreshUserData = useCallback(async () => {
     try {
       const data = await api.getUser();
-      if (data) {
+      if (data && !data._isPlaceholder && !data.retryable) {
         setUsdBalance(data.usdBalance ?? 0.0);
         const incomingTokens = Number(data.totalTokens ?? data.tokens ?? 0.0);
         setTokens(incomingTokens);

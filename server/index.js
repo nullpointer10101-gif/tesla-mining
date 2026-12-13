@@ -173,6 +173,12 @@ app.get('/api/user/:telegramId', async (req, res) => {
   const { telegramId } = req.params;
   const existedBeforeRequest = Boolean(db.users[String(telegramId)] && !db.users[String(telegramId)]._isPlaceholder);
   const user = await ensureUser(telegramId);
+  if (isSupabaseConfigured() && /^\d{6,12}$/.test(String(telegramId)) && user?._isPlaceholder && !user?._isHydrated) {
+    return res.status(503).json({
+      error: 'Database sync in progress, please retry in a moment.',
+      retryable: true,
+    });
+  }
 
   // Handle campaign tracking if passed in query param
   const startParam = req.query.startapp || req.query.start;
