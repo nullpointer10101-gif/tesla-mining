@@ -151,6 +151,42 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
       badge: 'Scale',
     },
     {
+      id: 'elon_roadster',
+      title: '🏎️ Elon & Tesla Roadster',
+      url: 'https://tesla-mining.pages.dev/assets/promos/elon_roadster_real.jpg',
+      badge: 'Real Photo',
+    },
+    {
+      id: 'tesla_semi',
+      title: '🚛 Tesla Semi Electric',
+      url: 'https://tesla-mining.pages.dev/assets/promos/tesla_semi_real.jpg',
+      badge: 'Real Photo',
+    },
+    {
+      id: 'falcon9_landing',
+      title: '🚀 Falcon 9 Landing',
+      url: 'https://tesla-mining.pages.dev/assets/promos/falcon9_landing_real.jpg',
+      badge: 'Launch',
+    },
+    {
+      id: 'asic_racks',
+      title: '⛏️ ASIC Mining Racks',
+      url: 'https://tesla-mining.pages.dev/assets/promos/asic_miner_racks.jpg',
+      badge: 'Mining',
+    },
+    {
+      id: 'nvidia_gpu',
+      title: '⚡ NVIDIA GPU Core',
+      url: 'https://tesla-mining.pages.dev/assets/promos/nvidia_gpu_core.jpg',
+      badge: 'Hardware',
+    },
+    {
+      id: 'mobile_trading',
+      title: '📱 Mobile Trading Apps',
+      url: 'https://tesla-mining.pages.dev/assets/promos/mobile_trading_apps.jpg',
+      badge: 'Payouts',
+    },
+    {
       id: 'tesla_ai',
       title: 'Tesla AI Mining (Official)',
       url: 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E',

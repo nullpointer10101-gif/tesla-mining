@@ -3384,6 +3384,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                         { label: '🧠 Supercomputer Cluster', url: 'https://tesla-mining.pages.dev/assets/promos/supercomputer_cluster.png' },
                         { label: '💎 Ethereum Security', url: 'https://tesla-mining.pages.dev/assets/promos/ethereum_security.jpg' },
                         { label: '🛰️ Gigafactory Satellite', url: 'https://tesla-mining.pages.dev/assets/promos/tesla_gigafactory_planet.jpg' },
+                        { label: '🏎️ Elon & Tesla Roadster', url: 'https://tesla-mining.pages.dev/assets/promos/elon_roadster_real.jpg' },
+                        { label: '🚛 Tesla Semi Electric', url: 'https://tesla-mining.pages.dev/assets/promos/tesla_semi_real.jpg' },
+                        { label: '🚀 Falcon 9 Booster Landing', url: 'https://tesla-mining.pages.dev/assets/promos/falcon9_landing_real.jpg' },
+                        { label: '⛏️ ASIC Mining Racks', url: 'https://tesla-mining.pages.dev/assets/promos/asic_miner_racks.jpg' },
+                        { label: '⚡ NVIDIA GPU Core', url: 'https://tesla-mining.pages.dev/assets/promos/nvidia_gpu_core.jpg' },
+                        { label: '📱 Mobile Trading Apps', url: 'https://tesla-mining.pages.dev/assets/promos/mobile_trading_apps.jpg' },
                         { label: '⚡ Official File ID', url: 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E' },
                         { label: '🚫 No Photo', url: '' },
                       ].map((preset) => {
