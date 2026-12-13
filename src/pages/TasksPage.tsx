@@ -783,7 +783,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           }`}
         >
           <Megaphone className="w-3 h-3 xs:w-3.5 xs:h-3.5 shrink-0 hidden xs:block" />
-          <span className="truncate">{t.tabPromoter || 'Promoter'}</span>
+          <span className="truncate">{tr.tabPromoter || 'Promoter'}</span>
           {promoterTasksList.length > 0 && (
             <span className="text-[8px] xs:text-[9px] bg-pink-500/30 px-1 rounded-full text-pink-200 shrink-0">
               {promoterTasksList.length}
@@ -799,7 +799,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           }`}
         >
           <Users className="w-3 h-3 xs:w-3.5 xs:h-3.5 shrink-0 hidden xs:block" />
-          <span className="truncate">{t.tabReferralShort || 'Referral'}</span>
+          <span className="truncate">{tr.tabReferralShort || 'Referral'}</span>
           {activeReferralTasks.length > 0 && (
             <span className="text-[8px] xs:text-[9px] bg-cyan-500/30 px-1 rounded-full text-cyan-200 shrink-0">
               {activeReferralTasks.length}
@@ -915,7 +915,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                 {dailyStory?.status === 'CLAIMABLE' || (dailyStory?.status === 'PENDING' && storyTimeLeft <= 0) ? (
                   <>
                     <Gift className="w-4 h-4 fill-slate-950" />
-                    <span>{t.claimStoryReward || 'Claim $0.03 USDT Reward 💸'}</span>
+                    <span>{tr.claimStoryReward || 'Claim $0.03 USDT Reward 💸'}</span>
                   </>
                 ) : dailyStory?.status === 'PENDING' && storyTimeLeft > 0 ? (
                   <>
@@ -925,7 +925,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                 ) : (
                   <>
                     <Share2 className="w-4 h-4 fill-slate-950" />
-                    <span>{t.postStoryReward || 'Post Story & Earn $0.03 USDT 🚀'}</span>
+                    <span>{tr.postStoryReward || 'Post Story & Earn $0.03 USDT 🚀'}</span>
                   </>
                 )}
               </button>
@@ -1440,8 +1440,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                       <Megaphone className="w-5 h-5 text-pink-300" />
                     </div>
                     <div>
-                      <h3 className="text-white font-extrabold text-xs tracking-wide">{t.promoterTasksTitle || 'Promoter Channels'}</h3>
-                      <p className="text-slate-400 text-[10px]">{t.promoterTasksSub || 'Join verified channels to claim Power'}</p>
+                      <h3 className="text-white font-extrabold text-xs tracking-wide">{tr.promoterTasksTitle || 'Promoter Channels'}</h3>
+                      <p className="text-slate-400 text-[10px]">{tr.promoterTasksSub || 'Join verified channels to claim Power'}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -1467,8 +1467,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                 {promoterTasksList.length === 0 ? (
                   <div className="bg-[#090e1d]/95 border border-[#16213c] rounded-2xl p-6 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
                     <Check className="w-8 h-8 text-emerald-400" />
-                    <span className="font-bold text-white text-sm">{t.allPromoterClaimed || 'All Promoter Tasks Claimed!'}</span>
-                    <span>{t.promoterTasksSub || 'You have joined all current partner channels and claimed your bonus Power!'}</span>
+                    <span className="font-bold text-white text-sm">{tr.allPromoterClaimed || 'All Promoter Tasks Claimed!'}</span>
+                    <span>{tr.promoterTasksSub || 'You have joined all current partner channels and claimed your bonus Power!'}</span>
                   </div>
                 ) : (
                   promoterTasksList.map((t) => {
