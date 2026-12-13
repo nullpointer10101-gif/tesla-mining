@@ -23,7 +23,7 @@ export const ChristmasFloatingButton: React.FC<ChristmasFloatingButtonProps> = (
   const daysLeft = Math.max(1, Math.ceil((CHRISTMAS_CAMPAIGN_END_MS - now) / (1000 * 60 * 60 * 24)));
 
   return (
-    <div className="fixed left-2.5 sm:left-5 top-[41%] -translate-y-1/2 z-40 pointer-events-auto">
+    <div className="fixed right-2.5 sm:right-5 top-[55%] -translate-y-1/2 z-40 pointer-events-auto">
       <style>{`
         @keyframes santaOrbFloat {
           0%, 100% { transform: translateY(0px) scale(1); }
@@ -72,7 +72,7 @@ export const ChristmasFloatingButton: React.FC<ChristmasFloatingButtonProps> = (
         <div className="-mt-2 relative z-10 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#2b070e] via-[#12291c] to-[#2b070e] border border-amber-300/80 shadow-[0_4px_12px_rgba(0,0,0,0.85)] flex items-center gap-0.5">
           <Sparkles className="w-2.5 h-2.5 text-amber-300" />
           <span className="text-[9px] font-black tracking-wide text-amber-200 whitespace-nowrap">
-            50% ROI
+            100% ROI
           </span>
         </div>
       </button>

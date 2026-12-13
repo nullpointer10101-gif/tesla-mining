@@ -310,11 +310,11 @@ export const PREBUILT_TEMPLATES = [
   },
   {
     "id": "christmas_50_roi_7days",
-    "title": "🎅 Christmas 7-Day Event: 50% ROI ($50 – $1,000)",
-    "category": "XMAS 50% ROI",
+    "title": "🎅 Christmas 7-Day Event: 100% ROI ($50 – $1,000)",
+    "category": "XMAS 100% ROI",
     "tagColor": "text-red-400 bg-red-500/10 border-red-500/30",
     "photoUrl": "https://tesla-mining.pages.dev/assets/promos/bitcoin_gold_coin.jpg",
-    "message": "🎅 <b>CHRISTMAS 7-DAY EVENT IS LIVE — 50% ROI!</b> ✨\n\n🎁 Invest <b>$50 to $1,000</b> across all supported crypto networks:\n⚡ <b>$50</b> ➔ <b>$75</b> • <b>$100</b> ➔ <b>$150</b> • <b>$500</b> ➔ <b>$750</b> • <b>$1,000</b> ➔ <b>$1,500</b>\n\n💎 Live payouts in @TeslaMiningPayouts — ends in 7 days 👇",
+    "message": "🎅 <b>CHRISTMAS 7-DAY EVENT IS LIVE — 100% ROI (2X)!</b> ✨\n\n🎁 Invest <b>$50 to $1,000</b> across all supported crypto networks:\n⚡ <b>$50</b> ➔ <b>$100</b> • <b>$100</b> ➔ <b>$200</b> • <b>$500</b> ➔ <b>$1,000</b> • <b>$1,000</b> ➔ <b>$2,000</b>\n\n💎 Live payouts in @TeslaMiningPayouts — FCFS 1st 30k users 👇",
     "button1Text": "🎅 Open Christmas Event ➔",
     "button1Url": "https://tesla-mining.pages.dev/?campaign=christmas",
     "button2Text": "💎 Live TX Proofs",
@@ -324,16 +324,16 @@ export const PREBUILT_TEMPLATES = [
   },
   {
     "id": "christmas_whale_1k_vault",
-    "title": "👑 Santa Whale Vault: $100 – $1,000 (50% ROI)",
+    "title": "👑 Santa Whale Vault: $100 – $1,000 (100% ROI)",
     "category": "XMAS VIP",
     "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
     "photoUrl": "https://tesla-mining.pages.dev/assets/promos/elon_ted_keynote.jpg",
-    "message": "👑 <b>SANTA WHALE VAULT — 7 DAYS ONLY!</b> 🚀\n\n💰 Lock in <b>50% ROI</b> on <b>USDT, TON, ETH, Base, BNB, TRX &amp; SOL</b>:\n🔥 <b>$100</b> ➔ $150 | <b>$250</b> ➔ $375 | <b>$1,000</b> ➔ $1,500\n\n✅ Auto-verified on-chain in seconds 👇",
-    "button1Text": "🚀 Claim 50% ROI Now ➔",
+    "message": "👑 <b>SANTA WHALE VAULT — 7 DAYS ONLY!</b> 🚀\n\n💰 Lock in <b>100% ROI (2X)</b> on <b>USDT, TON, ETH, Base, BNB, TRX &amp; SOL</b>:\n🔥 <b>$100</b> ➔ $200 | <b>$250</b> ➔ $500 | <b>$1,000</b> ➔ $2,000\n\n✅ Auto-verified on-chain in seconds 👇",
+    "button1Text": "🚀 Claim 100% ROI Now ➔",
     "button1Url": "https://tesla-mining.pages.dev/?campaign=christmas",
     "button2Text": "💎 Live TX Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
-    "buttonText": "🚀 Claim 50% ROI Now ➔",
+    "buttonText": "🚀 Claim 100% ROI Now ➔",
     "buttonUrl": "https://tesla-mining.pages.dev/?campaign=christmas"
   }
 ];

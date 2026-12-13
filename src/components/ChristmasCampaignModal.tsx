@@ -30,7 +30,7 @@ const XMAS_PLANS = [
   {
     amount: 250,
     title: '🛷 Sleigh Cluster',
-    tag: '7-DAY +50%',
+    tag: '2X IN 7D',
     badgeClass: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/45',
     cardClass: 'from-rose-950/75 via-[#1c0c19] to-slate-950/95 border-rose-400/45',
   },
@@ -83,7 +83,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
   const mins = Math.floor((remainingMs / (1000 * 60)) % 60);
   const secs = Math.floor((remainingMs / 1000) % 60);
 
-  const profitUsd = Number((selectedAmount * 0.5).toFixed(2));
+  const profitUsd = Number((selectedAmount * 1.0).toFixed(2));
   const totalReturnUsd = Number((selectedAmount + profitUsd).toFixed(2));
 
   const handleInvestNow = async () => {
@@ -169,14 +169,14 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
             <div className="text-center relative z-10">
               <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500/25 to-red-500/25 border border-amber-300/50 text-amber-200 text-[9.5px] font-black uppercase tracking-wider mb-1">
                 <Sparkles className="w-3 h-3 text-amber-300" />
-                7-Day Christmas Event • 50% ROI
+                7-Day Christmas Event • 100% ROI (2X)
               </div>
               <h2 className="text-base sm:text-lg font-black text-white tracking-tight drop-shadow">
-                Santa Claus 50% ROI Vault
+                Santa Claus 100% ROI Vault
               </h2>
               <p className="text-[11px] text-slate-300 mt-0.5">
-                Invest <span className="text-amber-300 font-bold">$50 – $1,000</span> → Earn{' '}
-                <span className="text-emerald-400 font-bold">+50% ROI in 7 Days</span>
+                Invest <span className="text-amber-300 font-bold">$50 – $1,000</span> → Double to{' '}
+                <span className="text-emerald-400 font-bold">+100% ROI in 7 Days</span>
               </p>
             </div>
 
@@ -240,8 +240,8 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
             <div className="space-y-1.5 sm:space-y-2">
               {XMAS_PLANS.map((plan) => {
                 const isSelected = selectedAmount === plan.amount;
-                const ret = plan.amount * 1.5;
-                const profit = plan.amount * 0.5;
+                const ret = plan.amount * 2;
+                const profit = plan.amount * 1.0;
                 const dailyProfit = (profit / 7).toFixed(2);
                 return (
                   <button
@@ -276,7 +276,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
                       </div>
                       <div className="text-right shrink-0 pl-1">
                         <div className="text-amber-300 font-black text-base leading-none">${ret.toLocaleString()}</div>
-                        <div className="text-[9px] font-extrabold text-emerald-400 mt-0.5">+50% / 7D</div>
+                        <div className="text-[9px] font-extrabold text-emerald-400 mt-0.5">+100% / 7D</div>
                       </div>
                     </div>
                   </button>
@@ -291,7 +291,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
                 <div className="text-white font-black text-sm">${selectedAmount}</div>
               </div>
               <div className="border-x border-white/10">
-                <div className="text-[8.5px] text-emerald-400 font-bold uppercase">50% Profit (7D)</div>
+                <div className="text-[8.5px] text-emerald-400 font-bold uppercase">100% Profit (7D)</div>
                 <div className="text-emerald-400 font-black text-sm">+${profitUsd}</div>
               </div>
               <div>
