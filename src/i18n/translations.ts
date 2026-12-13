@@ -214,6 +214,31 @@ export interface TranslationDictionary {
   dailyStoryTitle?: string;
   claimStoryReward?: string;
   postStoryReward?: string;
+
+  // HudTop Settings & Support
+  yourUserIdSupport?: string;
+  copyBtn?: string;
+  enabledLabel?: string;
+  activeSoundLabel?: string;
+  mutedSoundLabel?: string;
+  customerSupport?: string;
+
+  // Channel Verification Modal
+  officialPayoutsChannel?: string;
+  vipChannelRequest?: string;
+  privateChannelTap?: string;
+  joinBtn?: string;
+  requestBtn?: string;
+
+  // Payout & Wallet Picker
+  withdrawAmountUsd?: string;
+  chooseWalletDevice?: string;
+  openSystemWalletPicker?: string;
+  connectedWeb3Wallet?: string;
+  yourBalanceLabel?: string;
+  watchDailySponsoredAd?: string;
+  zeroWaitLabel?: string;
+  bonusGhsLabel?: string;
 }
 
 const rawTranslations: Record<LanguageCode, TranslationDictionary> = {
@@ -1268,6 +1293,25 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     dailyStoryTitle: 'Daily Telegram Story',
     claimStoryReward: 'Claim $0.03 USDT Reward 💸',
     postStoryReward: 'Post Story & Earn $0.03 USDT 🚀',
+    yourUserIdSupport: 'Your User ID (For Support)',
+    copyBtn: 'Copy',
+    enabledLabel: 'Enabled',
+    activeSoundLabel: 'Active 🔊',
+    mutedSoundLabel: 'Muted 🔇',
+    customerSupport: 'Customer Support',
+    officialPayoutsChannel: '1. Official Payouts Channel',
+    vipChannelRequest: '2. VIP Channel (Send Request)',
+    privateChannelTap: 'Private Channel • Tap to Send Request',
+    joinBtn: 'Join',
+    requestBtn: 'Request',
+    withdrawAmountUsd: 'Withdraw Amount (USD):',
+    chooseWalletDevice: 'Choose Wallet on Device',
+    openSystemWalletPicker: 'Open System Wallet Picker (All Apps)',
+    connectedWeb3Wallet: 'Connected Browser Web3 Wallet',
+    yourBalanceLabel: 'Your Balance',
+    watchDailySponsoredAd: 'Watch Daily Sponsored Ad',
+    zeroWaitLabel: 'Zero Wait',
+    bonusGhsLabel: 'Bonus GH/s',
   },
   ru: {
     investPlansTitle: 'Инвестиционные планы майнинга',
@@ -1359,6 +1403,25 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     dailyStoryTitle: 'Ежедневная сторис',
     claimStoryReward: 'Забрать $0.03 USDT 💸',
     postStoryReward: 'Опубликовать сторис (+$0.03 USDT) 🚀',
+    yourUserIdSupport: 'Ваш ID (для поддержки)',
+    copyBtn: 'Копировать',
+    enabledLabel: 'Включено',
+    activeSoundLabel: 'Вкл 🔊',
+    mutedSoundLabel: 'Выкл 🔇',
+    customerSupport: 'Поддержка 24/7',
+    officialPayoutsChannel: '1. Официальный канал выплат',
+    vipChannelRequest: '2. VIP-канал (подать заявку)',
+    privateChannelTap: 'Закрытый канал • Нажмите для заявки',
+    joinBtn: 'Вступить',
+    requestBtn: 'Заявка',
+    withdrawAmountUsd: 'Сумма вывода (USD):',
+    chooseWalletDevice: 'Выберите кошелёк на устройстве',
+    openSystemWalletPicker: 'Открыть выбор кошелька (все приложения)',
+    connectedWeb3Wallet: 'Подключённый Web3-кошелёк браузера',
+    yourBalanceLabel: 'Ваш баланс',
+    watchDailySponsoredAd: 'Смотреть ежедневную рекламу',
+    zeroWaitLabel: 'Без ожидания',
+    bonusGhsLabel: 'Бонус GH/s',
   },
   ar: {
     investPlansTitle: 'خطط استثمار التعدين',
@@ -1450,6 +1513,25 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     dailyStoryTitle: 'قصة تيليجرام اليومية',
     claimStoryReward: 'استلام $0.03 USDT 💸',
     postStoryReward: 'انشر القصة واربح $0.03 USDT 🚀',
+    yourUserIdSupport: 'معرّف المستخدم (للدعم)',
+    copyBtn: 'نسخ',
+    enabledLabel: 'مُفعّل',
+    activeSoundLabel: 'مُفعّل 🔊',
+    mutedSoundLabel: 'صامت 🔇',
+    customerSupport: 'الدعم الفني 24/7',
+    officialPayoutsChannel: '1. قناة السحوبات الرسمية',
+    vipChannelRequest: '2. قناة VIP (أرسل طلباً)',
+    privateChannelTap: 'قناة خاصة • اضغط لإرسال طلب',
+    joinBtn: 'انضمام',
+    requestBtn: 'طلب',
+    withdrawAmountUsd: 'مبلغ السحب (USD):',
+    chooseWalletDevice: 'اختر المحفظة على جهازك',
+    openSystemWalletPicker: 'فتح قائمة المحافظ (كل التطبيقات)',
+    connectedWeb3Wallet: 'محفظة المتصفح المتصلة Web3',
+    yourBalanceLabel: 'رصيدك',
+    watchDailySponsoredAd: 'شاهد الإعلان اليومي',
+    zeroWaitLabel: 'بدون انتظار',
+    bonusGhsLabel: 'قوة إضافية GH/s',
   },
   de: { investPlansTitle: 'Mining-Investmentpläne', investNowBtn: 'INVESTIEREN', xmasBadge: '7-Tage Weihnachtsevent • 100% ROI (2X)', xmasTitle: 'Santa Claus 100% ROI Tresor', xmasFcfs: 'Beeilung • Nur für die ersten 30.000 Nutzer (FCFS)', xmasFullPayout7d: 'Volle Auszahlung in 7 Tagen', xmasDays: 'TAGE', xmasHrs: 'STD', xmasMin: 'MIN', xmasSec: 'SEK', xmasView: 'ANSEHEN' },
   nl: { investPlansTitle: 'Mining Investeringsplannen', investNowBtn: 'INVESTEER', xmasBadge: '7-Daags Kerstevent • 100% ROI (2X)', xmasTitle: 'Santa Claus 100% ROI Kluis', xmasFcfs: 'Snel • Alleen voor de eerste 30.000 gebruikers', xmasFullPayout7d: 'Volledige uitbetaling in 7 dagen', xmasDays: 'DAGEN', xmasHrs: 'UUR', xmasMin: 'MIN', xmasSec: 'SEC', xmasView: 'BEKIJK' },

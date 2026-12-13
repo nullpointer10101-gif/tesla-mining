@@ -872,7 +872,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
 
                       <div>
                         <div className="flex items-center justify-between text-[11px] font-bold text-gray-400 mb-1">
-                          <span>Withdraw Amount (USD):</span>
+                          <span>{t.withdrawAmountUsd || 'Withdraw Amount (USD):'}</span>
                           <span>Max: ${usdBalance.toFixed(4)}</span>
                         </div>
                         <div className="relative">
@@ -1159,7 +1159,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               {/* Balance breakdown */}
               <div className="grid grid-cols-2 gap-1.5 pt-1 text-[9px]">
                 <div className="bg-[#070c1a] rounded-lg px-2 py-1.5 border border-[#1a2340] text-center">
-                  <span className="text-slate-400 block">Your Balance</span>
+                  <span className="text-slate-400 block">{t.yourBalanceLabel || 'Your Balance'}</span>
                   <span className="text-cyan-300 font-black text-xs">${usdBalance.toFixed(2)}</span>
                 </div>
                 <div className="bg-[#070c1a] rounded-lg px-2 py-1.5 border border-[#1a2340] text-center">
@@ -1200,7 +1200,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               <div className="grid grid-cols-3 gap-1.5 text-center">
                 <div className="bg-[#060a16]/90 border border-emerald-500/25 rounded-xl p-2">
                   <div className="text-emerald-400 font-black text-xs">⚡ Instant</div>
-                  <div className="text-[9px] text-slate-400 mt-0.5">Zero Wait</div>
+                  <div className="text-[9px] text-slate-400 mt-0.5">{t.zeroWaitLabel || 'Zero Wait'}</div>
                 </div>
                 <div className="bg-[#060a16]/90 border border-cyan-500/25 rounded-xl p-2">
                   <div className="text-cyan-300 font-black text-xs">+${remainingDepositNeeded.toFixed(2)}</div>
@@ -1212,7 +1212,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                       ? `${(Math.floor(remainingDepositNeeded * 10000) / 1000).toFixed(1)}K`
                       : Math.floor(remainingDepositNeeded * 10000)}
                   </div>
-                  <div className="text-[9px] text-slate-400 mt-0.5">Bonus GH/s</div>
+                  <div className="text-[9px] text-slate-400 mt-0.5">{t.bonusGhsLabel || 'Bonus GH/s'}</div>
                 </div>
               </div>
 
@@ -1264,7 +1264,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 className="w-full py-2.5 rounded-xl font-bold text-white text-[11px] transition-all cursor-pointer bg-gradient-to-r from-cyan-600/80 to-blue-600/80 hover:from-cyan-500 hover:to-blue-500 border border-cyan-500/40 active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-sm"
               >
                 <Tv className="w-3.5 h-3.5 text-cyan-200" />
-                <span>Watch Daily Sponsored Ad</span>
+                <span>{t.watchDailySponsoredAd || 'Watch Daily Sponsored Ad'}</span>
               </button>
 
               <p className="text-[8.5px] text-slate-600 text-center leading-snug">
@@ -1290,7 +1290,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
           >
             <div className="flex items-center justify-between pb-2 border-b border-[#16213c]">
               <div className="text-left min-w-0">
-                <h3 className="text-sm font-black text-white">Choose Wallet on Device</h3>
+                <h3 className="text-sm font-black text-white">{t.chooseWalletDevice || 'Choose Wallet on Device'}</h3>
                 <p className="text-[10px] text-slate-400 truncate">
                   {walletPickerNet.name} • {depositAmount} USDT • Auto-fills Tesla Mining address
                 </p>
@@ -1331,7 +1331,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
             >
               <span className="flex items-center gap-2">
                 <Zap className="w-4 h-4 shrink-0" />
-                <span>Open System Wallet Picker (All Apps)</span>
+                <span>{t.openSystemWalletPicker || 'Open System Wallet Picker (All Apps)'}</span>
               </span>
               <ChevronRight className="w-4 h-4 shrink-0" />
             </button>
@@ -1342,7 +1342,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 onClick={() => launchWalletOption(walletPickerNet, 'injected')}
                 className="w-full py-2.5 px-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-black text-xs flex items-center justify-between active:scale-[0.98] cursor-pointer"
               >
-                <span>Connected Browser Web3 Wallet</span>
+                <span>{t.connectedWeb3Wallet || 'Connected Browser Web3 Wallet'}</span>
                 <ChevronRight className="w-4 h-4 shrink-0" />
               </button>
             )}

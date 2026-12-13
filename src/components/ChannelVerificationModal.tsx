@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ExternalLink, CheckCircle2, Zap, Shield, Sparkles, Send } from 'lucide-react';
 import { api } from '../services/api';
 import { TelegramService, getActiveTelegramId } from '../services/telegram';
+import { useLanguage } from '../i18n/LanguageContext';
 import toast from 'react-hot-toast';
 
 interface ChannelVerificationModalProps {
@@ -13,6 +14,7 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
   isOpen,
   onClaimSuccess,
 }) => {
+  const { t } = useLanguage();
   const [clickedChannel1, setClickedChannel1] = useState(false);
   const [clickedChannel2, setClickedChannel2] = useState(false);
   const [isClaiming, setIsClaiming] = useState(false);
@@ -107,7 +109,7 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
               </div>
               <div>
                 <div className="text-xs font-bold text-white flex items-center gap-1">
-                  1. Official Payouts Channel
+                  {t.officialPayoutsChannel || '1. Official Payouts Channel'}
                 </div>
                 <div className="text-[10px] text-zinc-400">
                   @TeslaMiningPayouts
@@ -120,7 +122,7 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
                 <CheckCircle2 className="w-5 h-5 text-emerald-400" />
               ) : (
                 <div className="flex items-center gap-1 text-[11px] font-bold text-red-400 group-hover:text-red-300">
-                  <span>Join</span>
+                  <span>{t.joinBtn || 'Join'}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </div>
               )}
@@ -145,10 +147,10 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
               </div>
               <div>
                 <div className="text-xs font-bold text-white flex items-center gap-1">
-                  2. VIP Channel (Send Request)
+                  {t.vipChannelRequest || '2. VIP Channel (Send Request)'}
                 </div>
                 <div className="text-[10px] text-amber-400/90">
-                  Private Channel • Tap to Send Request
+                  {t.privateChannelTap || 'Private Channel • Tap to Send Request'}
                 </div>
               </div>
             </div>
@@ -158,7 +160,7 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
                 <CheckCircle2 className="w-5 h-5 text-emerald-400" />
               ) : (
                 <div className="flex items-center gap-1 text-[11px] font-bold text-amber-400 group-hover:text-amber-300">
-                  <span>Request</span>
+                  <span>{t.requestBtn || 'Request'}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </div>
               )}

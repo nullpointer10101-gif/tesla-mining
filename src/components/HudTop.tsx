@@ -253,7 +253,7 @@ export const HudTop: React.FC<HudTopProps> = ({
               >
                 <div className="min-w-0">
                   <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                    Your User ID (For Support)
+                    {t.yourUserIdSupport || 'Your User ID (For Support)'}
                   </span>
                   <span className="font-mono text-sm font-black text-cyan-300 select-all truncate block">
                     {activeUserId}
@@ -261,21 +261,21 @@ export const HudTop: React.FC<HudTopProps> = ({
                 </div>
                 <span className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-[10px] font-bold flex items-center gap-1 shrink-0">
                   {copiedId ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedId ? 'Copied' : 'Copy'}</span>
+                  <span>{copiedId ? (t.copied || 'Copied') : (t.copyBtn || 'Copy')}</span>
                 </span>
               </button>
 
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.04]">
-                <span>Haptic Vibration</span>
-                <span className="text-emerald-400 font-bold">Enabled</span>
+                <span>{t.hapticFeedback || 'Haptic Vibration'}</span>
+                <span className="text-emerald-400 font-bold">{t.enabledLabel || 'Enabled'}</span>
               </div>
               <div
                 onClick={handleToggleSound}
                 className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.04] cursor-pointer hover:bg-white/[0.08] transition-all"
               >
-                <span>Sound FX</span>
+                <span>{t.soundEffects || 'Sound FX'}</span>
                 <span className={`font-bold px-2 py-0.5 rounded text-[11px] ${isSoundOn ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/20 text-red-400 border border-red-500/30'}`}>
-                  {isSoundOn ? 'Active 🔊' : 'Muted 🔇'}
+                  {isSoundOn ? (t.activeSoundLabel || 'Active 🔊') : (t.mutedSoundLabel || 'Muted 🔇')}
                 </span>
               </div>
 
@@ -290,7 +290,7 @@ export const HudTop: React.FC<HudTopProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <Headphones className="w-4 h-4 text-cyan-400" />
-                  <span className="text-white font-medium">Customer Support</span>
+                  <span className="text-white font-medium">{t.customerSupport || 'Customer Support'}</span>
                 </div>
                 <span className="font-mono text-[10px] text-cyan-300 font-bold bg-cyan-500/20 px-2 py-0.5 rounded">
                   @TeslaOfficalSupport
