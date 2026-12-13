@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Zap, CreditCard, Sparkles } from 'lucide-react';
+import { Zap, CreditCard, Sparkles, TrendingUp, ShieldCheck, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 import { api } from '../services/api';
@@ -14,6 +14,14 @@ interface UpgradePageProps {
   onOpenDeposit: () => void;
 }
 
+const INVEST_PLANS = [
+  { amount: 5, name: 'Starter Rig', tag: 'TEST PLAN', color: 'from-emerald-500/20 to-teal-500/10 border-emerald-500/30', badge: 'bg-emerald-500/20 text-emerald-300' },
+  { amount: 10, name: 'Growth Node', tag: 'MOST POPULAR', color: 'from-cyan-500/25 to-blue-600/15 border-cyan-400/50', badge: 'bg-cyan-500/25 text-cyan-200' },
+  { amount: 25, name: 'Pro Cluster', tag: 'FAST ROI', color: 'from-blue-500/20 to-indigo-500/10 border-blue-400/30', badge: 'bg-blue-500/20 text-blue-300' },
+  { amount: 50, name: 'Tesla VIP Rig', tag: 'VIP', color: 'from-purple-500/20 to-fuchsia-500/10 border-purple-400/40', badge: 'bg-purple-500/25 text-purple-200' },
+  { amount: 100, name: 'Whale Farm', tag: 'MAX YIELD', color: 'from-amber-500/20 to-orange-500/10 border-amber-400/40', badge: 'bg-amber-500/25 text-amber-200' },
+];
+
 export const UpgradePage: React.FC<UpgradePageProps> = ({
   usdBalance,
   power,
@@ -21,36 +29,33 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
   onOpenDeposit,
 }) => {
   const { t } = useLanguage();
-  const [usdAmount, setUsdAmount] = useState<number>(5);
+  const [usdAmount, setUsdAmount] = useState<number>(10);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Exact Math:
-  // 1 USD = 10,000 Power
-  // 30,000 Power ($3.00 deposit) = 3,000 Tokens daily = $0.30 / day = 10.0% profit per day
+  // Exact Math: 1 USD = 10,000 Power, 10% daily yield
   const receivedPower = Math.floor(usdAmount * 10000);
   const dailyTokens = Math.floor(receivedPower * (3000 / 30000));
   const dailyUsd = dailyTokens / 10000;
-  const profitRate = '10.0%';
-
-  const quickPicks = [5, 10, 25, 50, 100];
+  const monthlyUsd = dailyUsd * 30;
+  const currentDailyUsd = (power * 0.1) / 10000;
+  const canPayFromBalance = usdBalance >= usdAmount && usdAmount >= 5;
 
   const handlePickAmount = (amt: number) => {
     playFeedback('select');
+    triggerHaptic('selection');
     setUsdAmount(amt);
   };
 
-  const handleBuyPower = async () => {
+  const handlePrimaryAction = async () => {
     if (usdAmount < 5) {
       triggerHaptic('error');
-      toast.error('Minimum power upgrade is 5 USDT');
+      toast.error('Minimum investment plan is $5 USDT');
       return;
     }
 
-    if (usdBalance < usdAmount) {
-      triggerHaptic('warning');
-      toast.error(
-        `${t.insufficientBalance || 'Insufficient balance'} ($${usdBalance.toFixed(4)}). ${t.pleaseDeposit || 'Please deposit'} $${(usdAmount - usdBalance).toFixed(2)}.`
-      );
+    if (!canPayFromBalance) {
+      playFeedback('select');
+      triggerHaptic('medium');
       onOpenDeposit();
       return;
     }
@@ -71,128 +76,148 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
   };
 
   return (
-    <div className="w-full max-w-sm sm:max-w-md mx-auto px-0.5 xs:px-1 py-1 flex flex-col items-center select-none">
-      {/* 1. Header Title */}
-      <h1 className="text-xl font-extrabold text-white text-center mb-3.5 tracking-wide drop-shadow-sm font-sans">
-        {t.powerStore || 'Power Store'}
-      </h1>
+    <div className="w-full max-w-sm sm:max-w-md mx-auto px-0.5 xs:px-1 py-1 flex flex-col items-center select-none space-y-3">
+      {/* 1. Header + Live Miner Yield Pill */}
+      <div className="w-full text-center">
+        <h1 className="text-xl font-extrabold text-white tracking-wide drop-shadow-sm font-sans">
+          {t.powerStore || 'Mining Investment Plans'}
+        </h1>
+        <p className="text-[11px] text-slate-400 mt-0.5">
+          Your Current Rate: <span className="text-cyan-300 font-bold">{power.toLocaleString()} GH/s</span> ({'$'}{currentDailyUsd.toFixed(2)}/day)
+        </p>
+      </div>
 
-      {/* 2. Main Card */}
-      <div className="w-full max-w-sm sm:max-w-md bg-[#090e1d] border border-[#16213c] rounded-3xl p-4 shadow-2xl relative overflow-hidden">
+      {/* 2. Investment Plans Selector Cards */}
+      <div className="w-full grid grid-cols-1 gap-2">
+        {INVEST_PLANS.map((plan) => {
+          const isSelected = usdAmount === plan.amount;
+          const planPower = plan.amount * 10000;
+          const planDaily = plan.amount * 0.1;
+          const planMonthly = planDaily * 30;
+          return (
+            <button
+              key={plan.amount}
+              onClick={() => handlePickAmount(plan.amount)}
+              className={`w-full text-left rounded-2xl p-3 border transition-all cursor-pointer active:scale-[0.99] bg-gradient-to-r ${plan.color} ${
+                isSelected
+                  ? 'ring-2 ring-cyan-400 shadow-[0_0_18px_rgba(34,211,238,0.2)]'
+                  : 'opacity-85 hover:opacity-100'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-[#090e1d]/90 border border-white/10 flex flex-col items-center justify-center shrink-0">
+                    <span className="text-white font-black text-sm leading-none">${plan.amount}</span>
+                    <span className="text-[8px] text-slate-400 font-bold">USDT</span>
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-white font-extrabold text-xs">{plan.name}</span>
+                      <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${plan.badge}`}>
+                        {plan.tag}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-300 mt-0.5 flex items-center gap-2">
+                      <span className="text-purple-300 font-bold">{planPower.toLocaleString()} GH/s</span>
+                      <span className="text-slate-500">•</span>
+                      <span className="text-emerald-400 font-bold">10%/day</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-emerald-400 font-black text-sm">+${planDaily.toFixed(2)}<span className="text-[10px] font-semibold text-slate-400">/d</span></div>
+                  <div className="text-[10px] text-slate-300 font-semibold">${planMonthly.toFixed(0)} / 30d</div>
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
-        {/* Input Section */}
-        <div className="text-center mb-3.5">
-          <label className="block text-slate-300 font-bold text-xs tracking-wide mb-2">
-            {t.enterAmount || 'Choose the USD amount:'}
-          </label>
-          <div className="relative max-w-[220px] mx-auto">
+      {/* 3. Custom Amount & Live ROI Breakdown Card */}
+      <div className="w-full bg-[#090e1d] border border-[#16213c] rounded-3xl p-4 shadow-2xl relative overflow-hidden">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <span className="text-slate-300 font-bold text-xs">Custom Amount (USD):</span>
+          <div className="relative w-32">
             <input
               type="number"
               min="5"
               max="5000"
               value={usdAmount || ''}
               onChange={(e) => setUsdAmount(Math.max(0, Number(e.target.value)))}
-              className="w-full bg-[#060914] border border-[#18233f] focus:border-cyan-400 text-white font-black text-2xl text-center py-2 px-3 rounded-2xl shadow-inner outline-none font-cyber tracking-wider transition-colors"
+              className="w-full bg-[#060914] border border-[#18233f] focus:border-cyan-400 text-white font-black text-lg text-center py-1.5 pr-10 pl-2 rounded-xl outline-none font-cyber"
             />
-            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">
+            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-[10px]">
               USDT
             </span>
           </div>
+        </div>
 
-          {/* Quick Amount Selector Pills */}
-          <div className="grid grid-cols-5 gap-1.5 mt-3">
-            {quickPicks.map((amt) => (
-              <button
-                key={amt}
-                onClick={() => handlePickAmount(amt)}
-                className={`text-[11px] px-1 py-2 rounded-xl font-bold transition-all cursor-pointer active:scale-95 ${
-                  usdAmount === amt
-                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-sm border border-cyan-400/40'
-                    : 'bg-[#0f172a] text-slate-400 hover:text-white border border-[#1c2948]'
-                }`}
-              >
-                {amt} <span className="text-[8.5px] opacity-80">USDT</span>
-              </button>
-            ))}
+        <div className="space-y-2 text-xs pt-2.5 border-t border-[#141d34]">
+          <div className="flex items-center justify-between">
+            <span className="text-slate-400 flex items-center gap-1.5">
+              <Zap className="w-3.5 h-3.5 text-purple-400" /> Hashrate Added
+            </span>
+            <span className="text-purple-300 font-extrabold">+{receivedPower.toLocaleString()} GH/s</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-slate-400 flex items-center gap-1.5">
+              <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> Daily / 30-Day Return
+            </span>
+            <span className="text-emerald-400 font-extrabold">
+              +${dailyUsd.toFixed(2)}/day (${monthlyUsd.toFixed(2)}/mo)
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-slate-400 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-cyan-400" /> Contract Duration
+            </span>
+            <span className="text-cyan-300 font-bold">Lifetime • Break-even 10d</span>
           </div>
         </div>
 
-        {/* Receive Stats Section */}
-        <div className="text-center mt-3 pt-3 border-t border-[#141d34]">
-          <p className="text-slate-300 font-extrabold text-xs mb-2.5 text-left">
-            {t.youWillReceive || 'You will receive:'}
-          </p>
-
-          <div className="space-y-2 text-left text-xs px-1">
-            {/* 1. Power Output */}
-            <div className="flex items-center justify-between pb-2 border-b border-[#141d34]">
-              <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-purple-400" />
-                <span className="text-purple-300 font-extrabold text-sm">
-                  {receivedPower.toLocaleString()} {t.power || 'Power'}
-                </span>
-              </div>
-              <span className="text-[11px] text-slate-400 font-medium font-cyber">10,000 / $1</span>
-            </div>
-
-            {/* 2. Tokens Daily */}
-            <div className="flex items-center justify-between pb-2 border-b border-[#141d34]">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-cyan-400" />
-                <span className="text-cyan-200 font-bold">
-                  {dailyTokens.toLocaleString()} {t.tokens || 'Tokens'} / d
-                </span>
-              </div>
-              <span className="text-[11px] text-slate-400 font-cyber">≈ ${dailyUsd >= 0.01 ? dailyUsd.toFixed(2) : dailyUsd.toFixed(4)}/d</span>
-            </div>
-
-            {/* 3. Profit per day */}
-            <div className="flex items-center justify-between pb-1">
-              <span className="text-emerald-400 font-bold flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" /> {profitRate} {t.dailyYield || 'Profit per day'}
-              </span>
-              <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                100% Passive
-              </span>
-            </div>
-          </div>
-
-          <p className="text-slate-500 text-[10px] italic mt-2.5 text-center">
-            *Purchased power stays on the account forever
-          </p>
-        </div>
-
-        {/* Big 3D Tactile Buy Button */}
+        {/* Big 3D Action Button */}
         <div className="mt-4">
           <button
-            onClick={handleBuyPower}
+            onClick={handlePrimaryAction}
             disabled={isSubmitting || usdAmount < 5}
-            className="w-full py-3.5 rounded-2xl font-black text-white text-sm tracking-wider uppercase transition-all duration-150 cursor-pointer border border-cyan-400/40 active:translate-y-0.5 disabled:opacity-50"
+            className="w-full py-3.5 rounded-2xl font-black text-white text-sm tracking-wider uppercase transition-all duration-150 cursor-pointer border border-cyan-400/40 active:translate-y-0.5 disabled:opacity-50 flex items-center justify-center gap-2"
             style={{
-              background: 'linear-gradient(180deg, #38bdf8 0%, #0284c7 50%, #0369a1 100%)',
+              background: canPayFromBalance
+                ? 'linear-gradient(180deg, #10b981 0%, #059669 100%)'
+                : 'linear-gradient(180deg, #38bdf8 0%, #0284c7 50%, #0369a1 100%)',
               boxShadow: '0 4px 14px rgba(14,165,233,0.4)',
             }}
           >
-            <span className="drop-shadow-sm">
+            <span>
               {isSubmitting
                 ? 'PROCESSING...'
-                : `${t.buyPower || 'BUY POWER'} ($${usdAmount})`}
+                : canPayFromBalance
+                ? `ACTIVATE $${usdAmount} PLAN FROM BALANCE`
+                : `INVEST $${usdAmount} NOW`}
             </span>
+            <ArrowRight className="w-4 h-4" />
           </button>
+          {!canPayFromBalance && (
+            <p className="text-[10px] text-slate-400 text-center mt-2 flex items-center justify-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              Auto-verifies on TON, USDT (BEP20/TRC20), Base, ETH & Solana
+            </p>
+          )}
         </div>
       </div>
 
-      {/* Deposit Top-up Card Banner */}
-      <div className="w-full max-w-sm sm:max-w-md mt-3 bg-[#090e1d]/90 border border-[#16213c] rounded-2xl p-3 flex items-center justify-between shadow-lg">
+      {/* 4. Quick Deposit Banner */}
+      <div className="w-full bg-[#090e1d]/90 border border-[#16213c] rounded-2xl p-3 flex items-center justify-between shadow-lg">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0">
             <CreditCard className="w-4 h-4" />
           </div>
           <div>
             <h4 className="text-white font-extrabold text-xs">
-              {t.depositTitle || 'Need to add funds?'}
+              {t.depositTitle || 'Direct Crypto Deposit'}
             </h4>
-            <p className="text-slate-400 text-[10px]">Deposit BNB, TRX, TON, USDT</p>
+            <p className="text-slate-400 text-[10px]">TON • USDT • BNB • Base • ETH • SOL</p>
           </div>
         </div>
         <button
