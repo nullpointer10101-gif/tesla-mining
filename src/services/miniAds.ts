@@ -11,6 +11,7 @@ export interface MiniAdsShowResult {
   completed: boolean;
   closed: boolean;
   reason?: string;
+  description?: string;
 }
 
 /**
@@ -86,16 +87,18 @@ export async function showMiniAdsAd(timeoutMs = 45000): Promise<MiniAdsShowResul
       completed: false,
       closed: false,
       reason: res?.state || 'not_completed',
+      description: res?.description,
     };
   } catch (err: any) {
     if (err?.state === 'closed') {
-      return { shown: true, completed: false, closed: true, reason: 'closed' };
+      return { shown: true, completed: false, closed: true, reason: 'closed', description: err?.description };
     }
     return {
       shown: false,
       completed: false,
       closed: false,
       reason: err?.state || err?.message || 'error',
+      description: err?.description,
     };
   }
 }

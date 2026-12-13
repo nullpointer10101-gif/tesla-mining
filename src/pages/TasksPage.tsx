@@ -432,7 +432,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         toast.error('⚠️ Ad was closed before completing. Watch full ad to earn power.');
         return;
       }
-      console.warn('[MiniAds] Fallback to Adexium:', miniResult.reason);
+      console.warn('[MiniAds] Fallback to Adexium:', miniResult.reason, miniResult.description || '');
 
       // 1. Clear Adexium throttle caps & stale debug session from localStorage
       try {
