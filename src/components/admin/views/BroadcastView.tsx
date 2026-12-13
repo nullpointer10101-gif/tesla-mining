@@ -115,6 +115,42 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
       badge: 'Datacenter',
     },
     {
+      id: 'gigafactory_aerial',
+      title: '🏭 Tesla Gigafactory',
+      url: 'https://tesla-mining.pages.dev/assets/promos/tesla_gigafactory_aerial.jpg',
+      badge: 'Facility',
+    },
+    {
+      id: 'cybertruck_foundation',
+      title: '🚙 Tesla Cybertruck',
+      url: 'https://tesla-mining.pages.dev/assets/promos/tesla_cybertruck_foundation.jpg',
+      badge: 'Real Photo',
+    },
+    {
+      id: 'supercharger_night',
+      title: '⚡ Tesla Supercharger',
+      url: 'https://tesla-mining.pages.dev/assets/promos/tesla_supercharger_night.jpg',
+      badge: 'Power',
+    },
+    {
+      id: 'supercomputer_cluster',
+      title: '🧠 Supercomputer Cluster',
+      url: 'https://tesla-mining.pages.dev/assets/promos/supercomputer_cluster.png',
+      badge: 'Compute',
+    },
+    {
+      id: 'ethereum_security',
+      title: '💎 Ethereum Security',
+      url: 'https://tesla-mining.pages.dev/assets/promos/ethereum_security.jpg',
+      badge: 'Multi-Chain',
+    },
+    {
+      id: 'gigafactory_planet',
+      title: '🛰️ Gigafactory Satellite',
+      url: 'https://tesla-mining.pages.dev/assets/promos/tesla_gigafactory_planet.jpg',
+      badge: 'Scale',
+    },
+    {
       id: 'tesla_ai',
       title: 'Tesla AI Mining (Official)',
       url: 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E',
