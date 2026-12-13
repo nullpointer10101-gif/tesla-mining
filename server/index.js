@@ -4253,7 +4253,7 @@ app.listen(PORT, () => {
     try {
       const pingUrl = process.env.RENDER_EXTERNAL_URL 
         ? `${process.env.RENDER_EXTERNAL_URL}/api/ping`
-        : 'https://tesla-mining2.onrender.com/api/ping';
+        : 'https://tesla-mining4.onrender.com/api/ping';
       await fetch(pingUrl).catch(() => {});
     } catch (e) {
       // background pinger non-blocking
