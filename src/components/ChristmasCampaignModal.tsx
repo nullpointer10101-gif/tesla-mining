@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { X, Sparkles, ShieldCheck, ArrowRight, Coins, CheckCircle2, Flame, Gift } from 'lucide-react';
+import { X, Sparkles, ShieldCheck, ArrowRight, Coins, CheckCircle2, Flame, Gift, ExternalLink, Clock } from 'lucide-react';
 import { CHRISTMAS_CAMPAIGN_END_MS } from './ChristmasFloatingButton';
 import { triggerHaptic } from '../utils/telegram';
+import { TelegramService } from '../services/telegram';
 import { playFeedback } from '../services/sound';
 import { api } from '../services/api';
 
@@ -186,13 +187,13 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
             <div className="text-center relative z-10">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500/25 to-red-500/25 border border-amber-300/50 text-amber-200 text-[10px] font-black uppercase tracking-wider mb-1">
                 <Sparkles className="w-3 h-3 text-amber-300" />
-                7-Day Christmas Special • 50% ROI
+                7-Day Christmas Special • 50% ROI in 7 Days
               </div>
               <h2 className="text-lg font-black text-white tracking-tight drop-shadow">
                 Tesla Christmas 50% ROI Vault
               </h2>
               <p className="text-[11px] text-slate-300 mt-0.5">
-                Invest <span className="text-amber-300 font-bold">$50 – $1,000</span> in any crypto &amp; get <span className="text-emerald-400 font-bold">+50% Return</span>
+                Invest <span className="text-amber-300 font-bold">$50 – $1,000</span> → Earn <span className="text-emerald-400 font-bold">+50% ROI in 7 Days</span>
               </p>
             </div>
 
@@ -221,17 +222,42 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
 
           {/* Scrollable Body */}
           <div className="p-3.5 space-y-2.5 overflow-y-auto">
-            {/* Live Social Proof & Scarcity Bar */}
-            <div className="bg-emerald-950/35 border border-emerald-500/30 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
-                <span className="text-[10px] font-semibold text-emerald-200 truncate">
+            {/* Live Telegram Payout Proof Banner */}
+            <button
+              type="button"
+              onClick={() => TelegramService.openTelegramLink('https://t.me/TeslaMiningPayouts')}
+              className="w-full text-left bg-gradient-to-r from-emerald-950/75 via-teal-950/60 to-emerald-950/75 hover:from-emerald-900/80 hover:to-teal-900/70 border border-emerald-400/45 rounded-2xl px-3 py-2 flex items-center justify-between gap-2 transition-all cursor-pointer shadow-[0_0_16px_rgba(16,185,129,0.18)]"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+                  <span className="text-[10px] font-black text-emerald-300 uppercase tracking-wide">
+                    Live Payout Proofs • @TeslaMiningPayouts
+                  </span>
+                </div>
+                <div className="text-[10px] font-semibold text-emerald-100/90 truncate mt-0.5">
                   {LIVE_FEED[feedIdx]}
-                </span>
+                </div>
               </div>
-              <span className="text-[9px] font-black text-amber-300 shrink-0 flex items-center gap-0.5">
-                <Flame className="w-3 h-3 text-orange-400" /> 78% FULL
+              <span className="shrink-0 px-2 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9px] font-black flex items-center gap-1">
+                PROOFS <ExternalLink className="w-2.5 h-2.5" />
               </span>
+            </button>
+
+            {/* Hurry! FCFS First 30,000 Users Progress Bar */}
+            <div className="bg-gradient-to-r from-red-950/60 via-amber-950/40 to-red-950/60 border border-amber-400/40 rounded-2xl px-3 py-2">
+              <div className="flex items-center justify-between text-[10px] font-black mb-1">
+                <span className="text-amber-200 flex items-center gap-1">
+                  <Flame className="w-3.5 h-3.5 text-orange-400" /> HURRY! FCFS — 1ST 30,000 USERS ONLY
+                </span>
+                <span className="text-rose-300">23,418 / 30,000</span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-black/60 overflow-hidden border border-white/10">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500"
+                  style={{ width: '78%' }}
+                />
+              </div>
             </div>
 
             {/* Investment Plans */}
@@ -240,6 +266,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
                 const isSelected = selectedAmount === plan.amount;
                 const ret = plan.amount * 1.5;
                 const profit = plan.amount * 0.5;
+                const dailyProfit = (profit / 7).toFixed(2);
                 return (
                   <button
                     key={plan.amount}
@@ -265,13 +292,16 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
                           <span className="text-[9px] font-bold text-rose-300">• {plan.slots}</span>
                         </div>
                         <div className="text-[11px] text-slate-300 mt-0.5">
-                          Invest <span className="text-white font-bold">${plan.amount}</span> → Profit{' '}
-                          <span className="text-emerald-400 font-extrabold">+${profit.toFixed(0)}</span>
+                          Invest <span className="text-white font-bold">${plan.amount}</span> →{' '}
+                          <span className="text-emerald-400 font-extrabold">+${profit.toFixed(0)}</span> (~${dailyProfit}/day)
+                        </div>
+                        <div className="text-[9.5px] text-amber-200/80 font-semibold flex items-center gap-1 mt-0.5">
+                          <Clock className="w-2.5 h-2.5 text-amber-300" /> Full Return in 7 Days
                         </div>
                       </div>
                       <div className="text-right shrink-0">
                         <div className="text-amber-300 font-black text-base leading-none">${ret.toLocaleString()}</div>
-                        <div className="text-[9px] font-extrabold text-emerald-400 mt-0.5">+50% ROI</div>
+                        <div className="text-[9px] font-extrabold text-emerald-400 mt-0.5">+50% / 7D</div>
                       </div>
                     </div>
                   </button>
@@ -286,11 +316,11 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
                 <div className="text-white font-black text-sm">${selectedAmount}</div>
               </div>
               <div className="border-x border-white/10">
-                <div className="text-[9px] text-emerald-400 font-bold uppercase">+50% Profit</div>
+                <div className="text-[9px] text-emerald-400 font-bold uppercase">50% Profit (7D)</div>
                 <div className="text-emerald-400 font-black text-sm">+${profitUsd}</div>
               </div>
               <div>
-                <div className="text-[9px] text-amber-300 font-bold uppercase">Total Return</div>
+                <div className="text-[9px] text-amber-300 font-bold uppercase">7-Day Return</div>
                 <div className="text-amber-300 font-black text-sm">${totalReturnUsd.toLocaleString()}</div>
               </div>
             </div>
