@@ -261,12 +261,15 @@ app.get('/api/user/:telegramId', async (req, res) => {
       }
     }
   }
+  const now = Date.now();
+  if (user.isAgentActive && user.agentExpiresAt && now >= user.agentExpiresAt) {
+    harvestUserTokens(user);
+  }
   const math = getEffectiveMath();
   const pendingTokens = calculateLiveTokens(user);
 
   const dailyTokens = user.power * (math.DAILY_TOKENS_PER_POWER || (3000 / 30000));
   const dailyUsd = dailyTokens * math.USD_PER_TOKEN;
-  const now = Date.now();
   const sessionDurationMs = math.SESSION_DURATION_MS;
   const isAgentMining = Boolean(user.isAgentActive && user.agentExpiresAt && user.agentExpiresAt > now);
   const agentExpiresAt = isAgentMining ? user.agentExpiresAt : 0;

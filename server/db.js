@@ -1006,10 +1006,36 @@ export async function ensureUser(telegramId) {
           const power = Math.max(Number(u.power) || 0, Number(existing.power) || 0) || 100;
           const totalDepositedUsd = Math.max(Number(u.total_deposited_usd) || 0, Number(existing.totalDepositedUsd) || 0);
           const usdBalance = Math.max(Number(u.usd_balance) || 0, Number(existing.usdBalance) || 0);
-          const tokens = Math.max(Number(u.tokens) || 0, Number(existing.tokens) || 0);
+          let tokens = Math.max(Number(u.tokens) || 0, Number(existing.tokens) || 0);
           const totalWithdrawnUsd = Math.max(Number(u.total_withdrawn_usd) || 0, Number(existing.totalWithdrawnUsd) || 0);
           const totalReinvestedUsd = Math.max(Number(u.total_reinvested_usd) || 0, Number(existing.totalReinvestedUsd) || 0);
           const verifiedDepositNow = totalDepositedUsd;
+
+          let agentStartedAt = Math.max(Number(u.agent_started_at) || 0, Number(existing.agentStartedAt) || 0);
+          let agentExpiresAt = Math.max(Number(u.agent_expires_at) || 0, Number(existing.agentExpiresAt) || 0);
+          let lastHarvestAt = Math.max(Number(u.last_harvest_at) || 0, Number(existing.lastHarvestAt) || 0) || now;
+          let isAgentActive = Boolean((u.is_agent_active || existing.isAgentActive) && agentExpiresAt && agentExpiresAt > now);
+          let harvestedExpired = false;
+
+          // Harvest any uncollected tokens from an expired 6h mining session before clearing active state
+          if (agentExpiresAt && agentExpiresAt <= now) {
+            const effectiveEnd = Math.min(now, agentExpiresAt);
+            if (effectiveEnd > lastHarvestAt) {
+              const elapsedSeconds = Math.max(0, (effectiveEnd - lastHarvestAt) / 1000);
+              const math = getEffectiveMath();
+              const dailyTokensPerPower = math.DAILY_TOKENS_PER_POWER || (3000 / 30000);
+              const tokensPerSecPerPower = dailyTokensPerPower / 86400;
+              tokens += elapsedSeconds * power * tokensPerSecPerPower;
+              harvestedExpired = true;
+            }
+            isAgentActive = false;
+            agentExpiresAt = 0;
+            agentStartedAt = 0;
+            lastHarvestAt = now;
+          } else if (!agentExpiresAt) {
+            isAgentActive = false;
+            agentExpiresAt = 0;
+          }
 
           // Hydrate permanently claimed tasks from Supabase transactions so restarts never reset claims
           let dbClaimedTaskIds = [];
@@ -1034,10 +1060,10 @@ export async function ensureUser(telegramId) {
             usdBalance,
             tokens,
             power,
-            isAgentActive: Boolean((u.is_agent_active || existing.isAgentActive) && ((u.agent_expires_at && Number(u.agent_expires_at) > now) || (existing.agentExpiresAt && Number(existing.agentExpiresAt) > now))),
-            agentStartedAt: Math.max(Number(u.agent_started_at) || 0, Number(existing.agentStartedAt) || 0),
-            agentExpiresAt: Math.max(Number(u.agent_expires_at) || 0, Number(existing.agentExpiresAt) || 0),
-            lastHarvestAt: Math.max(Number(u.last_harvest_at) || 0, Number(existing.lastHarvestAt) || 0) || now,
+            isAgentActive,
+            agentStartedAt,
+            agentExpiresAt,
+            lastHarvestAt,
             totalDepositedUsd,
             totalWithdrawnUsd,
             totalReinvestedUsd,
@@ -1066,6 +1092,17 @@ export async function ensureUser(telegramId) {
             _isHydrated: true,
             _isPlaceholder: false,
           };
+          if (
+            harvestedExpired ||
+            power > (Number(u.power) || 0) ||
+            tokens > (Number(u.tokens) || 0) ||
+            usdBalance > (Number(u.usd_balance) || 0) ||
+            totalReinvestedUsd > (Number(u.total_reinvested_usd) || 0) ||
+            totalDepositedUsd > (Number(u.total_deposited_usd) || 0) ||
+            isAgentActive !== Boolean(u.is_agent_active)
+          ) {
+            saveDb(db.users[id]);
+          }
           return db.users[id];
         }
       } else {
