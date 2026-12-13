@@ -94,6 +94,10 @@ app.get('/api/config', (req, res) => {
 });
 
 // 1b. Public System Status (cached 60s to reduce polling egress)
+app.get('/api/ping', (req, res) => {
+  res.json({ ok: true });
+});
+
 app.get('/api/system/status', (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
   res.json({
@@ -4244,12 +4248,12 @@ app.listen(PORT, () => {
     } catch (e) {}
   }, 60000);
 
-  // Keep-Alive Self-Ping: Prevents Render free tier from spinning down
+  // Keep-Alive Self-Ping: Prevents Render free tier from spinning down (uses tiny /api/ping to save bandwidth)
   setInterval(async () => {
     try {
       const pingUrl = process.env.RENDER_EXTERNAL_URL 
-        ? `${process.env.RENDER_EXTERNAL_URL}/api/system/status`
-        : 'https://tesla-mining.onrender.com/api/system/status';
+        ? `${process.env.RENDER_EXTERNAL_URL}/api/ping`
+        : 'https://tesla-mining2.onrender.com/api/ping';
       await fetch(pingUrl).catch(() => {});
     } catch (e) {
       // background pinger non-blocking
