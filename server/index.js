@@ -815,6 +815,19 @@ app.get('/api/payout/history/:telegramId', (req, res) => {
 });
 
 // 12. Tasks - Only actual external deposit money shows in Top Up task, filter out claimed tasks
+const PROMOTER_ROUND_SUFFIX = '_r2';
+const isPromoterTaskObj = (t) => Boolean(
+  t &&
+  t.category !== 'referral' &&
+  t.category !== 'deposit' &&
+  !String(t.id || '').startsWith('task_invite_') &&
+  !String(t.id || '').startsWith('task_ref_') &&
+  t.id !== 'task_topup_5' &&
+  t.id !== 'task_reinvest_5' &&
+  (t.link || t.category === 'promoter' || t.category === 'follow' || t.category === 'social')
+);
+const getTaskClaimKey = (t) => (isPromoterTaskObj(t) ? `${t.id}${PROMOTER_ROUND_SUFFIX}` : String(t.id));
+
 app.get('/api/tasks/:telegramId', async (req, res) => {
   const { telegramId } = req.params;
   const user = await ensureUser(telegramId);
@@ -825,7 +838,7 @@ app.get('/api/tasks/:telegramId', async (req, res) => {
   const dynamicTasks = (db.tasks || [])
     .filter(t => t.active !== false && !isBannedTask(t) && (!t.maxClicks || t.maxClicks <= 0 || (t.clicks || 0) < t.maxClicks))
     .map(t => {
-      const isClaimed = claimed.includes(t.id);
+      const isClaimed = claimed.includes(getTaskClaimKey(t));
       if (t.id === 'task_topup_5') {
         const current = Math.min(t.target, actualDeposited);
         return {
@@ -870,7 +883,7 @@ app.get('/api/tasks', async (req, res) => {
   if (tgId) {
     const user = await ensureUser(tgId);
     const claimed = user.claimedTasks || [];
-    return res.json(activeTasks.map(t => ({ ...t, claimed: claimed.includes(t.id) })));
+    return res.json(activeTasks.map(t => ({ ...t, claimed: claimed.includes(getTaskClaimKey(t)) })));
   }
   res.json(activeTasks);
 });
@@ -935,8 +948,11 @@ app.post('/api/tasks/claim', async (req, res) => {
     const user = await ensureUser(telegramId);
     if (!user.claimedTasks) user.claimedTasks = [];
 
+    const isPromoter = isPromoterTaskObj(task);
+    const claimKey = getTaskClaimKey(task);
+
     // Double-check Supabase transactions table to prevent duplicate claims after server restarts
-    const taskTxId = `tx_task_${tid}_${uid}`;
+    const taskTxId = `tx_task_${claimKey}_${uid}`;
     let alreadyInSupabase = false;
     if (isSupabaseConfigured()) {
       try {
@@ -947,13 +963,13 @@ app.post('/api/tasks/claim', async (req, res) => {
           .maybeSingle();
         if (existingTx) {
           alreadyInSupabase = true;
-          if (!user.claimedTasks.includes(tid)) user.claimedTasks.push(tid);
+          if (!user.claimedTasks.includes(claimKey)) user.claimedTasks.push(claimKey);
         }
       } catch (_) {}
     }
 
-    if (user.claimedTasks.includes(tid) || alreadyInSupabase || (Array.isArray(task.deliveredUsers) && task.deliveredUsers.includes(uid))) {
-      if (!user.claimedTasks.includes(tid)) user.claimedTasks.push(tid);
+    if (user.claimedTasks.includes(claimKey) || alreadyInSupabase || (!isPromoter && Array.isArray(task.deliveredUsers) && task.deliveredUsers.includes(uid))) {
+      if (!user.claimedTasks.includes(claimKey)) user.claimedTasks.push(claimKey);
       try {
         recordQualifyingPromoterTask({ telegramId, task });
       } catch (_) {}
@@ -965,7 +981,7 @@ app.post('/api/tasks/claim', async (req, res) => {
       });
     }
 
-    user.claimedTasks.push(tid);
+    user.claimedTasks.push(claimKey);
     if (officialReward > 0) {
       user.power = (user.power || 100) + officialReward;
     }
@@ -985,7 +1001,7 @@ app.post('/api/tasks/claim', async (req, res) => {
         await supabase.from('transactions').upsert([{
           id: taskTxId,
           telegram_id: uid,
-          type: `TASK_CLAIM:${tid}`,
+          type: `TASK_CLAIM:${claimKey}`,
           power_gained: officialReward,
           amount_usd: 0,
           tokens_sold: 0,

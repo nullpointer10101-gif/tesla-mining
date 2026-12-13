@@ -200,13 +200,28 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
     api.getUser().then((user) => {
       const uid = getActiveTelegramId();
+      const roundMigrated = typeof window !== 'undefined' && localStorage.getItem(`tesla_promoter_r2_${uid}`) === 'done';
+      if (typeof window !== 'undefined' && !roundMigrated) {
+        localStorage.removeItem(`tesla_claimed_tasks_${uid}`);
+        localStorage.removeItem('tesla_claimed_tasks');
+        localStorage.removeItem(`tesla_tasks_state_${uid}`);
+        localStorage.removeItem('tesla_tasks_state');
+        localStorage.setItem(`tesla_promoter_r2_${uid}`, 'done');
+        setClaimedTaskIds(new Set());
+        setTasksState({});
+      }
       const claimedIds = new Set<string>();
       if (user?.claimedTasks && Array.isArray(user.claimedTasks)) {
-        user.claimedTasks.forEach((tid: string) => claimedIds.add(tid));
+        user.claimedTasks.forEach((tid: string) => {
+          if (tid.endsWith('_r2')) {
+            claimedIds.add(tid.slice(0, -3));
+          } else if (tid.startsWith('task_invite_') || tid.startsWith('task_topup_') || tid.startsWith('task_reinvest_')) {
+            claimedIds.add(tid);
+          }
+        });
       }
       if (user?.claimedChannelBonus) {
         claimedIds.add('task_tg_payouts');
-        claimedIds.add('task_join_tg');
       }
       setClaimedTaskIds(prev => {
         const next = new Set([...prev, ...claimedIds]);
