@@ -31,9 +31,17 @@ function detectInitialLanguage(): LanguageCode {
   return 'en';
 }
 
+const LANG_PROMPT_KEY = 'neuronfarm_lang_prompt_v1';
+
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<LanguageCode>(() => detectInitialLanguage());
-  const [isLanguageModalOpen, setIsLanguageModalOpen] = useState(false);
+  const [isLanguageModalOpen, setIsLanguageModalOpenState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(LANG_PROMPT_KEY) !== 'done';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     try {
@@ -44,8 +52,22 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [language]);
 
+  const markPromptDone = () => {
+    try {
+      localStorage.setItem(LANG_PROMPT_KEY, 'done');
+    } catch {
+      // localStorage may fail in restricted iframes
+    }
+  };
+
+  const setIsLanguageModalOpen = (open: boolean) => {
+    if (!open) markPromptDone();
+    setIsLanguageModalOpenState(open);
+  };
+
   const setLanguage = (code: LanguageCode) => {
     setLanguageState(code);
+    markPromptDone();
     try {
       localStorage.setItem('neuronfarm_lang', code);
     } catch {
