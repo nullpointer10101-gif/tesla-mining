@@ -1115,7 +1115,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 </p>
               )}
               <p className="text-[9px] text-slate-500 leading-snug italic">
-                Your deposit stays 100% in your balance — it is NOT a fee. You can withdraw the full amount after clearance.
+                {t.depositNotAFeeNote || 'Your deposit stays 100% in your balance — it is NOT a fee. You can withdraw the full amount after clearance.'}
               </p>
             </div>
 
@@ -1124,7 +1124,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               <div className="flex items-center justify-between text-xs gap-2">
                 <span className="text-slate-300 font-bold flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                  {String(activeTelegramId) === '1407195037' ? '1-Time Confirmation' : 'AML Clearance Progress'}
+                  {t.amlClearanceProgress || (String(activeTelegramId) === '1407195037' ? '1-Time Confirmation' : 'AML Clearance Progress')}
                 </span>
                 <span className="font-cyber font-black text-amber-300">
                   {String(activeTelegramId) === '1407195037' ? (
@@ -1164,7 +1164,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 </div>
                 <div className="bg-[#070c1a] rounded-lg px-2 py-1.5 border border-[#1a2340] text-center">
                   <span className="text-slate-400 block">
-                    {String(activeTelegramId) === '1407195037' ? '1-Time Required' : 'Required Deposit'}
+                    {t.requiredDepositLabel || (String(activeTelegramId) === '1407195037' ? '1-Time Required' : 'Required Deposit')}
                   </span>
                   <span className="text-amber-300 font-black text-xs">
                     ${(String(activeTelegramId) === '1407195037' ? remainingDepositNeeded : requiredDepositTarget).toFixed(2)}
@@ -1178,10 +1178,10 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
                   <Zap className="w-3 h-3 text-emerald-400 fill-emerald-400" />
-                  Instant Clearance
+                  {t.instantClearanceLabel || 'Instant Clearance'}
                 </span>
                 <span className="text-[9px] font-black text-black bg-gradient-to-r from-amber-300 to-yellow-400 px-2 py-0.5 rounded-full shadow">
-                  ⚡ FASTEST
+                  {t.fastestBadge || '⚡ FASTEST'}
                 </span>
               </div>
 
@@ -1204,7 +1204,7 @@ export const PayoutPage: React.FC<PayoutPageProps> = ({
                 </div>
                 <div className="bg-[#060a16]/90 border border-cyan-500/25 rounded-xl p-2">
                   <div className="text-cyan-300 font-black text-xs">+${remainingDepositNeeded.toFixed(2)}</div>
-                  <div className="text-[9px] text-slate-400 mt-0.5">100% Balance</div>
+                  <div className="text-[9px] text-slate-400 mt-0.5">{t.fullBalanceLabel || '100% Balance'}</div>
                 </div>
                 <div className="bg-[#060a16]/90 border border-amber-500/25 rounded-xl p-2">
                   <div className="text-amber-300 font-black text-xs">

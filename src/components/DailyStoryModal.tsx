@@ -19,6 +19,7 @@ import confetti from 'canvas-confetti';
 import { api } from '../services/api';
 import { TelegramService, triggerHaptic } from '../services/telegram';
 import { playFeedback } from '../services/sound';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export interface StoryTemplate {
   id: string;
@@ -78,6 +79,7 @@ export const DailyStoryModal: React.FC<DailyStoryModalProps> = ({
   ]);
 
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('story_flash_deal');
+  const { t } = useLanguage();
   const [storyStatus, setStoryStatus] = useState<any>(null);
   const [timeRemainingSeconds, setTimeRemainingSeconds] = useState<number>(0);
   const [isStarting, setIsStarting] = useState<boolean>(false);
@@ -434,7 +436,7 @@ export const DailyStoryModal: React.FC<DailyStoryModalProps> = ({
             <div className="mt-2 p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-[10.5px] text-cyan-200 flex items-start gap-2 leading-relaxed">
               <span className="text-sm shrink-0">💡</span>
               <div>
-                <strong className="text-white">How viewers open the bot:</strong> In Telegram, tapping the photo pauses/skips. Viewers open your bot by tapping the blue <strong className="text-amber-300 underline">@teslaFarmbot</strong> link in the caption at the bottom, or the on-screen link sticker!
+                {t.howViewersOpenBot || 'How viewers open the bot: Viewers tap the blue @teslaFarmbot link in your story caption or link sticker.'}
               </div>
             </div>
           </div>
@@ -443,7 +445,7 @@ export const DailyStoryModal: React.FC<DailyStoryModalProps> = ({
           <div className="p-3 rounded-2xl bg-[#141824] border border-[#202738] text-[11px] space-y-2">
             <div className="font-bold text-slate-300 flex items-center gap-1.5">
               <Info className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-              <span>How to Claim $0.03 USDT Every Day:</span>
+              <span>{t.howToClaimStoryTitle || 'How to Claim $0.03 USDT Every Day:'}</span>
             </div>
             <ul className="space-y-1.5 text-slate-400 pl-4 list-decimal text-[10px] leading-relaxed">
               <li>Tap <strong className="text-white">1-Click Share to Story</strong> to open Telegram Story Creator.</li>

@@ -265,6 +265,17 @@ export interface TranslationDictionary {
   gramEarnedLabel?: string;
   noFriendsInvitedYet?: string;
   noClaimsSubmittedYet?: string;
+
+  // AML Clearance & Daily Story
+  whyIsThisRequired?: string;
+  amlClearanceProgress?: string;
+  requiredDepositLabel?: string;
+  instantClearanceLabel?: string;
+  fastestBadge?: string;
+  fullBalanceLabel?: string;
+  depositNotAFeeNote?: string;
+  howToClaimStoryTitle?: string;
+  howViewersOpenBot?: string;
 }
 
 const rawTranslations: Record<LanguageCode, TranslationDictionary> = {
@@ -1362,6 +1373,15 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     gramEarnedLabel: 'GRAM Earned',
     noFriendsInvitedYet: 'No Friends Invited Yet',
     noClaimsSubmittedYet: 'No Claims Submitted Yet',
+    whyIsThisRequired: 'Why is this required?',
+    amlClearanceProgress: 'AML Clearance Progress',
+    requiredDepositLabel: 'Required Deposit',
+    instantClearanceLabel: 'Instant Clearance',
+    fastestBadge: '⚡ FASTEST',
+    fullBalanceLabel: '100% Balance',
+    depositNotAFeeNote: 'Your deposit stays 100% in your balance — it is NOT a fee. You can withdraw the full amount after clearance.',
+    howToClaimStoryTitle: 'How to Claim $0.03 USDT Every Day:',
+    howViewersOpenBot: 'How viewers open the bot: Viewers tap the blue @teslaFarmbot link in your story caption or link sticker.',
   },
   ru: {
     investPlansTitle: 'Инвестиционные планы майнинга',
@@ -1496,6 +1516,15 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     gramEarnedLabel: 'Заработано GRAM',
     noFriendsInvitedYet: 'Друзей пока нет',
     noClaimsSubmittedYet: 'Заявок пока нет',
+    whyIsThisRequired: 'Зачем это нужно?',
+    amlClearanceProgress: 'Прогресс проверки AML',
+    requiredDepositLabel: 'Нужный депозит',
+    instantClearanceLabel: 'Мгновенная проверка',
+    fastestBadge: '⚡ БЫСТРЕЕ ВСЕГО',
+    fullBalanceLabel: '100% Баланс',
+    depositNotAFeeNote: 'Ваш депозит полностью остаётся на вашем балансе — это НЕ комиссия. Вы сможете вывести всю сумму после проверки.',
+    howToClaimStoryTitle: 'Как получать $0.03 USDT каждый день:',
+    howViewersOpenBot: 'Как зрители открывают бота: они нажимают на синюю ссылку @teslaFarmbot в описании или стикере.',
   },
   ar: {
     investPlansTitle: 'خطط استثمار التعدين',
@@ -1630,6 +1659,15 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     gramEarnedLabel: 'GRAM المكتسبة',
     noFriendsInvitedYet: 'لم تتم دعوة أصدقاء بعد',
     noClaimsSubmittedYet: 'لا توجد مطالبات بعد',
+    whyIsThisRequired: 'لماذا هذا مطلوب؟',
+    amlClearanceProgress: 'تقدم التحقق AML',
+    requiredDepositLabel: 'الإيداع المطلوب',
+    instantClearanceLabel: 'تفعيل فوري',
+    fastestBadge: '⚡ الأسرع',
+    fullBalanceLabel: '100% بالرصيد',
+    depositNotAFeeNote: 'يبقى إيداعك بالكامل في رصيدك — وليس رسوماً. يمكنك سحب المبلغ كاملاً بعد التحقق.',
+    howToClaimStoryTitle: 'كيف تحصل على $0.03 USDT يومياً:',
+    howViewersOpenBot: 'كيف يفتح المشاهدون البوت: يضغطون على رابط @teslaFarmbot في وصف القصة أو الملصق.',
   },
   de: {
     investPlansTitle: 'Mining-Investmentpläne',
@@ -1683,6 +1721,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     congratulationsLabel: 'GLÜCKWUNSCH!', activeHashrateLabel: 'Aktive Hashrate', yieldPerHourLabel: 'Ertrag / Stunde', dailyEstimateLabel: 'Tagesprognose', sellMinedTokensUsdt: 'Token in USDT tauschen',
     oneTimeVerification: 'Einmalige Prüfung', unlock500PowerTitle: '+500 Power freischalten', join2ChannelsDesc: 'Tritt den 2 offiziellen Kanälen bei, um deinen Account zu aktivieren und 500 Power gratis zu erhalten!',
     validFriendsLabel: 'Gültige Freunde', gramEarnedLabel: 'GRAM verdient', noFriendsInvitedYet: 'Noch keine Freunde eingeladen', noClaimsSubmittedYet: 'Noch keine Anträge',
+    whyIsThisRequired: 'Warum ist das nötig?', amlClearanceProgress: 'AML-Prüfungsfortschritt', requiredDepositLabel: 'Erforderliche Einzahlung', instantClearanceLabel: 'Sofort-Freigabe', fastestBadge: '⚡ AM SCHNELLSTEN', fullBalanceLabel: '100% Guthaben',
+    depositNotAFeeNote: 'Deine Einzahlung bleibt zu 100% in deinem Guthaben – keine Gebühr!', howToClaimStoryTitle: 'So erhältst du täglich $0.03 USDT:', howViewersOpenBot: 'Zuschauer öffnen den Bot über den @teslaFarmbot Link in deiner Story.',
   },
   nl: {
     investPlansTitle: 'Mining Investeringsplannen', currentRateLabel: 'Jouw huidige snelheid:', customAmountUsd: 'Eigen bedrag (USD):',
@@ -1720,6 +1760,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     congratulationsLabel: 'GEFELICITEERD!', activeHashrateLabel: 'Actieve Hashrate', yieldPerHourLabel: 'Opbrengst / Uur', dailyEstimateLabel: 'Dagelijkse Schatting', sellMinedTokensUsdt: 'Verkoop Tokens voor USDT',
     oneTimeVerification: 'Eenmalige Verificatie', unlock500PowerTitle: 'Ontgrendel +500 Power', join2ChannelsDesc: 'Volg de 2 officiële kanalen hieronder om je account te activeren en 500 gratis Power te ontvangen!',
     validFriendsLabel: 'Geldige Vrienden', gramEarnedLabel: 'GRAM Verdiend', noFriendsInvitedYet: 'Nog Geen Vrienden Uitgenodigd', noClaimsSubmittedYet: 'Nog Geen Claims',
+    whyIsThisRequired: 'Waarom is dit vereist?', amlClearanceProgress: 'AML Verificatie Voortgang', requiredDepositLabel: 'Vereiste Storting', instantClearanceLabel: 'Directe Vrijgave', fastestBadge: '⚡ SNELSTE', fullBalanceLabel: '100% Saldo',
+    depositNotAFeeNote: 'Je storting blijft 100% in je saldo — het is GEEN vergoeding!', howToClaimStoryTitle: 'Zo claim je dagelijks $0.03 USDT:', howViewersOpenBot: 'Kijkers openen de bot via de @teslaFarmbot link in je story.',
   },
   fr: {
     investPlansTitle: 'Plans d’Investissement Mining', currentRateLabel: 'Votre puissance actuelle :', customAmountUsd: 'Montant personnalisé (USD) :',
@@ -1757,6 +1799,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     congratulationsLabel: 'FÉLICITATIONS !', activeHashrateLabel: 'Hashrate Actif', yieldPerHourLabel: 'Gain / Heure', dailyEstimateLabel: 'Estimation / Jour', sellMinedTokensUsdt: 'Vendre les Tokens en USDT',
     oneTimeVerification: 'Vérification Unique', unlock500PowerTitle: 'Débloquer +500 Power', join2ChannelsDesc: 'Rejoignez nos 2 canaux officiels ci-dessous pour activer votre compte et recevoir 500 Power gratuits !',
     validFriendsLabel: 'Amis Valides', gramEarnedLabel: 'GRAM Gagnés', noFriendsInvitedYet: 'Aucun ami invité', noClaimsSubmittedYet: 'Aucune demande',
+    whyIsThisRequired: 'Pourquoi est-ce requis ?', amlClearanceProgress: 'Progression AML', requiredDepositLabel: 'Dépôt Requis', instantClearanceLabel: 'Validation Instantanée', fastestBadge: '⚡ PLUS RAPIDE', fullBalanceLabel: '100% Solde',
+    depositNotAFeeNote: 'Votre dépôt reste à 100% dans votre solde — ce n’est PAS des frais !', howToClaimStoryTitle: 'Comment réclamer $0.03 USDT par jour :', howViewersOpenBot: 'Les spectateurs ouvrent le bot via le lien @teslaFarmbot de votre story.',
   },
   id: {
     investPlansTitle: 'Paket Investasi Mining', currentRateLabel: 'Kecepatan Anda:', customAmountUsd: 'Jumlah Kustom (USD):',
@@ -1794,6 +1838,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     congratulationsLabel: 'SELAMAT!', activeHashrateLabel: 'Hashrate Aktif', yieldPerHourLabel: 'Hasil / Jam', dailyEstimateLabel: 'Estimasi Harian', sellMinedTokensUsdt: 'Jual Token ke USDT',
     oneTimeVerification: 'Verifikasi 1 Kali', unlock500PowerTitle: 'Buka +500 Power', join2ChannelsDesc: 'Gabung 2 channel resmi di bawah ini untuk mengaktifkan akun dan klaim bonus 500 Power gratis!',
     validFriendsLabel: 'Teman Valid', gramEarnedLabel: 'GRAM Didapat', noFriendsInvitedYet: 'Belum Ada Teman Diundang', noClaimsSubmittedYet: 'Belum Ada Klaim',
+    whyIsThisRequired: 'Mengapa ini diperlukan?', amlClearanceProgress: 'Progres Verifikasi AML', requiredDepositLabel: 'Deposit Diperlukan', instantClearanceLabel: 'Verifikasi Instan', fastestBadge: '⚡ TERCEPAT', fullBalanceLabel: '100% Saldo',
+    depositNotAFeeNote: 'Deposit Anda tetap 100% di saldo — BUKAN biaya!', howToClaimStoryTitle: 'Cara Klaim $0.03 USDT Setiap Hari:', howViewersOpenBot: 'Penonton membuka bot melalui tautan @teslaFarmbot di story Anda.',
   },
   pt: {
     investPlansTitle: 'Planos de Investimento Mining', currentRateLabel: 'Sua taxa atual:', customAmountUsd: 'Valor personalizado (USD):',
@@ -1831,6 +1877,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     congratulationsLabel: 'PARABÉNS!', activeHashrateLabel: 'Hashrate Ativo', yieldPerHourLabel: 'Rendimento / Hora', dailyEstimateLabel: 'Estimativa Diária', sellMinedTokensUsdt: 'Vender Tokens por USDT',
     oneTimeVerification: 'Verificação Única', unlock500PowerTitle: 'Desbloquear +500 Power', join2ChannelsDesc: 'Entre nos 2 canais oficiais abaixo para ativar sua conta e ganhar 500 Power grátis!',
     validFriendsLabel: 'Amigos Válidos', gramEarnedLabel: 'GRAM Ganhos', noFriendsInvitedYet: 'Nenhum Amigo Convidado', noClaimsSubmittedYet: 'Nenhum Resgate Enviado',
+    whyIsThisRequired: 'Por que isso é necessário?', amlClearanceProgress: 'Progresso AML', requiredDepositLabel: 'Depósito Necessário', instantClearanceLabel: 'Liberação Instantânea', fastestBadge: '⚡ MAIS RÁPIDO', fullBalanceLabel: '100% Saldo',
+    depositNotAFeeNote: 'Seu depósito fica 100% no seu saldo — NÃO é uma taxa!', howToClaimStoryTitle: 'Como ganhar $0.03 USDT todos os dias:', howViewersOpenBot: 'Quem assistir abre o bot pelo link @teslaFarmbot no seu story.',
   },
   it: {
     investPlansTitle: 'Piani di Investimento Mining', currentRateLabel: 'La tua potenza attuale:', customAmountUsd: 'Importo personalizzato (USD):',
@@ -1868,6 +1916,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     congratulationsLabel: 'CONGRATULAZIONI!', activeHashrateLabel: 'Hashrate Attivo', yieldPerHourLabel: 'Resa / Ora', dailyEstimateLabel: 'Stima Giornaliera', sellMinedTokensUsdt: 'Vendi Token in USDT',
     oneTimeVerification: 'Verifica Unica', unlock500PowerTitle: 'Sblocca +500 Power', join2ChannelsDesc: 'Unisciti ai 2 canali ufficiali qui sotto per attivare il tuo account e ricevere 500 Power gratis!',
     validFriendsLabel: 'Amici Validi', gramEarnedLabel: 'GRAM Guadagnati', noFriendsInvitedYet: 'Nessun Amico Invitato', noClaimsSubmittedYet: 'Nessuna Richiesta',
+    whyIsThisRequired: 'Perché è richiesto?', amlClearanceProgress: 'Progresso Verifica AML', requiredDepositLabel: 'Deposito Richiesto', instantClearanceLabel: 'Verifica Istantanea', fastestBadge: '⚡ PIÙ VELOCE', fullBalanceLabel: '100% Saldo',
+    depositNotAFeeNote: 'Il tuo deposito resta al 100% nel tuo saldo — NON è una commissione!', howToClaimStoryTitle: 'Come ottenere $0.03 USDT ogni giorno:', howViewersOpenBot: 'Gli utenti aprono il bot dal link @teslaFarmbot nella tua storia.',
   },
   pl: {
     investPlansTitle: 'Plany Inwestycyjne Mining', currentRateLabel: 'Twoja obecna moc:', customAmountUsd: 'Własna kwota (USD):',
@@ -1905,6 +1955,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     congratulationsLabel: 'GRATULACJE!', activeHashrateLabel: 'Aktywny Hashrate', yieldPerHourLabel: 'Zysk / Godzina', dailyEstimateLabel: 'Szacunek Dzienny', sellMinedTokensUsdt: 'Sprzedaj Tokeny za USDT',
     oneTimeVerification: 'Jednorazowa Weryfikacja', unlock500PowerTitle: 'Odblokuj +500 Mocy', join2ChannelsDesc: 'Dołącz do 2 oficjalnych kanałów poniżej, aby aktywować konto i odebrać 500 Mocy za darmo!',
     validFriendsLabel: 'Ważni Znajomi', gramEarnedLabel: 'Zdobyte GRAM', noFriendsInvitedYet: 'Brak Zaproszonych Znajomych', noClaimsSubmittedYet: 'Brak Wypłat',
+    whyIsThisRequired: 'Dlaczego to wymagane?', amlClearanceProgress: 'Postęp Weryfikacji AML', requiredDepositLabel: 'Wymagany Depozyt', instantClearanceLabel: 'Natychmiastowa Weryfikacja', fastestBadge: '⚡ NAJSZYBSZE', fullBalanceLabel: '100% Salda',
+    depositNotAFeeNote: 'Twój depozyt w 100% zostaje na saldzie — to NIE jest opłata!', howToClaimStoryTitle: 'Jak odbierać $0.03 USDT codziennie:', howViewersOpenBot: 'Widzowie otwierają bota przez link @teslaFarmbot w relacji.',
   },
   es: {
     investPlansTitle: 'Planes de Inversión Mining', currentRateLabel: 'Tu tasa actual:', customAmountUsd: 'Monto personalizado (USD):',
@@ -1942,6 +1994,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     congratulationsLabel: '¡FELICIDADES!', activeHashrateLabel: 'Hashrate Activo', yieldPerHourLabel: 'Rendimiento / Hora', dailyEstimateLabel: 'Estimación Diaria', sellMinedTokensUsdt: 'Vender Tokens por USDT',
     oneTimeVerification: 'Verificación Única', unlock500PowerTitle: 'Desbloquear +500 Poder', join2ChannelsDesc: '¡Únete a nuestros 2 canales oficiales abajo para activar tu cuenta y recibir 500 Poder gratis!',
     validFriendsLabel: 'Amigos Válidos', gramEarnedLabel: 'GRAM Ganados', noFriendsInvitedYet: 'Aún Sin Amigos Invitados', noClaimsSubmittedYet: 'Sin Solicitudes',
+    whyIsThisRequired: '¿Por qué es necesario?', amlClearanceProgress: 'Progreso AML', requiredDepositLabel: 'Depósito Requerido', instantClearanceLabel: 'Verificación Instantánea', fastestBadge: '⚡ MÁS RÁPIDO', fullBalanceLabel: '100% Saldo',
+    depositNotAFeeNote: '¡Tu depósito permanece 100% en tu saldo — NO es una tarifa!', howToClaimStoryTitle: 'Cómo reclamar $0.03 USDT cada día:', howViewersOpenBot: 'Los usuarios abren el bot desde el enlace @teslaFarmbot en tu historia.',
   },
   tr: {
     investPlansTitle: 'Madencilik Yatırım Planları', currentRateLabel: 'Mevcut Hızınız:', customAmountUsd: 'Özel Tutar (USD):',
@@ -1979,6 +2033,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     congratulationsLabel: 'TEBRİKLER!', activeHashrateLabel: 'Aktif Hashrate', yieldPerHourLabel: 'Saatlik Getiri', dailyEstimateLabel: 'Günlük Tahmin', sellMinedTokensUsdt: 'Tokenleri USDT’ye Çevir',
     oneTimeVerification: 'Tek Seferlik Doğrulama', unlock500PowerTitle: '+500 Güç Kilidini Aç', join2ChannelsDesc: 'Hesabınızı etkinleştirmek ve ücretsiz 500 Güç bonusunu almak için aşağıdaki 2 resmi kanala katılın!',
     validFriendsLabel: 'Geçerli Arkadaşlar', gramEarnedLabel: 'Kazanılan GRAM', noFriendsInvitedYet: 'Henüz Arkadaş Davet Edilmedi', noClaimsSubmittedYet: 'Henüz Talep Yok',
+    whyIsThisRequired: 'Neden gerekli?', amlClearanceProgress: 'AML Doğrulama İlerlemesi', requiredDepositLabel: 'Gerekli Yatırım', instantClearanceLabel: 'Anında Onay', fastestBadge: '⚡ EN HIZLI', fullBalanceLabel: '%100 Bakiye',
+    depositNotAFeeNote: 'Yatırımınız %100 bakiyenizde kalır — kesinlikle ücret DEĞİLDİR!', howToClaimStoryTitle: 'Her Gün $0.03 USDT Nasıl Alınır:', howViewersOpenBot: 'İzleyiciler hikayenizdeki @teslaFarmbot bağlantısına tıklayarak botu açar.',
   },
 };
 
