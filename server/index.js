@@ -302,8 +302,8 @@ app.get('/api/user/:telegramId', async (req, res) => {
     dailyAds: {
       date: adStats.date,
       count: adStats.count || 0,
-      maxDaily: 30,
-      remaining: Math.max(0, 30 - (adStats.count || 0)),
+      maxDaily: 40,
+      remaining: Math.max(0, 40 - (adStats.count || 0)),
       rewardPower: 25,
       lastWatchedAt: adStats.lastWatchedAt || 0,
       cooldownRemaining: Math.max(0, Math.ceil((7000 - (Date.now() - (adStats.lastWatchedAt || 0))) / 1000)),
@@ -1008,7 +1008,7 @@ app.post('/api/tasks/claim', async (req, res) => {
   }
 });
 
-// 12.3 Watch Daily Ad & Earn Power (+25 Power each, 30 Ads = 750 Power total per day)
+// 12.3 Watch Daily Ad & Earn Power (+25 Power each, 40 Ads = 1,000 Power total per day)
 app.post('/api/tasks/watch-ad', async (req, res) => {
   const { telegramId } = req.body;
   if (!telegramId) {
@@ -1022,10 +1022,10 @@ app.post('/api/tasks/watch-ad', async (req, res) => {
   const user = await ensureUser(telegramId);
   const adStats = getDailyAdStats(user);
 
-  const MAX_DAILY = 30;
-  const REWARD_POWER = 25; // 30 ads * 25 = 750 Power total per day
+  const MAX_DAILY = 40;
+  const REWARD_POWER = 25; // 40 ads * 25 = 1,000 Power total per day
 
-  // Check 30 daily cap
+  // Check 40 daily cap
   if (adStats.count >= MAX_DAILY) {
     return res.status(400).json({
       success: false,
