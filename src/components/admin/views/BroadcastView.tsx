@@ -61,6 +61,12 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
 
   const photoPresets = [
     {
+      id: 'santa_christmas',
+      title: '🎅 Santa 100% ROI Banner',
+      url: 'https://tesla-mining.pages.dev/assets/promos/santa_christmas_promo.jpg',
+      badge: 'Christmas 2X',
+    },
+    {
       id: 'ledger_payout',
       title: '🔐 Hardware Wallet Payout',
       url: 'https://tesla-mining.pages.dev/assets/promos/bitcoin_ledger_payout.jpg',
@@ -185,12 +191,6 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
       title: '📱 Mobile Trading Apps',
       url: 'https://tesla-mining.pages.dev/assets/promos/mobile_trading_apps.jpg',
       badge: 'Payouts',
-    },
-    {
-      id: 'santa_christmas',
-      title: '🎅 Santa 100% ROI Banner',
-      url: 'https://tesla-mining.pages.dev/assets/promos/santa_christmas_promo.jpg',
-      badge: 'Christmas 2X',
     },
     {
       id: 'tesla_ai',
@@ -514,6 +514,13 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
               className="p-4 rounded bg-[#0D0F17] border border-[#1E2330] flex flex-col justify-between space-y-3"
             >
               <div>
+                {(tmpl as any).photoUrl && (
+                  <img
+                    src={(tmpl as any).photoUrl}
+                    alt={tmpl.title}
+                    className="w-full h-24 object-cover rounded mb-2.5 border border-[#1E2330]"
+                  />
+                )}
                 <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold border uppercase ${tmpl.tagColor}`}>
                   {tmpl.category}
                 </span>
