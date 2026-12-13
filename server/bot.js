@@ -1697,11 +1697,6 @@ export async function checkAndNotifyExpiredSessions() {
       await new Promise(r => setTimeout(r, 200));
     }
 
-    // Synchronously persist database.json immediately so no process restart can re-alert
-    try {
-      const DB_PATH = path.join(__dirname, 'data', 'database.json');
-      fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
-    } catch (_) {}
     saveDb();
   } catch (err) {
     console.error('[Session Alert Engine] Background check error:', err.message);

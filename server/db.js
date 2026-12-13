@@ -212,7 +212,7 @@ if (fs.existsSync(DB_PATH)) {
   }
 } else {
   const diskDb = { ...db };
-  fs.writeFileSync(DB_PATH, JSON.stringify(diskDb, null, 2));
+  fs.promises.writeFile(DB_PATH, JSON.stringify(diskDb)).catch(() => {});
 }
 
 // Hydrate from Supabase if configured
@@ -771,7 +771,7 @@ export async function reconcileDepositsAndPayouts() {
 
   try {
     const diskDb = { ...db };
-    fs.writeFileSync(DB_PATH, JSON.stringify(diskDb, null, 2));
+    fs.promises.writeFile(DB_PATH, JSON.stringify(diskDb)).catch(() => {});
   } catch (e) {}
   console.log(`[Supabase Sync] Reconciled. Live deposits ledger: ${db.deposits.length}, Payouts: ${db.payouts.length}`);
 }
