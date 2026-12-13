@@ -16,6 +16,7 @@ export const SUPPORTED_LANGUAGES: LanguageMeta[] = [
 
   // Column 2 in modal screenshot:
   { code: 'ru', name: 'Русский' },
+  { code: 'ar', name: 'العربية' },
   { code: 'it', name: 'Italiano' },
   { code: 'pl', name: 'Polski' },
   { code: 'es', name: 'Español' },
@@ -114,9 +115,41 @@ export interface TranslationDictionary {
   level3: string;
   directFriends: string;
   totalEarned: string;
+
+  // Investment Plans & Christmas Campaign
+  investPlansTitle?: string;
+  currentRateLabel?: string;
+  customAmountUsd?: string;
+  hashrateAdded?: string;
+  dailyReturn30d?: string;
+  contractDuration?: string;
+  lifetimeBreakEven?: string;
+  investNowBtn?: string;
+  activatePlanBalance?: string;
+  autoVerifiesNote?: string;
+  directCryptoDeposit?: string;
+  xmasBadge?: string;
+  xmasTitle?: string;
+  xmasSubtitle?: string;
+  xmasDays?: string;
+  xmasHrs?: string;
+  xmasMin?: string;
+  xmasSec?: string;
+  xmasLivePayouts?: string;
+  xmasLivePayoutsSub?: string;
+  xmasView?: string;
+  xmasFcfs?: string;
+  xmasFullPayout7d?: string;
+  xmasDeposit?: string;
+  xmasProfit7d?: string;
+  xmasReturn7d?: string;
+  xmasAllCurrencies?: string;
+  xmasInvestBtn?: string;
+  xmasInstantVerify?: string;
+  xmasFloatingRoi?: string;
 }
 
-export const translations: Record<LanguageCode, TranslationDictionary> = {
+const rawTranslations: Record<LanguageCode, TranslationDictionary> = {
   // 🇬🇧 English
   en: {
     navUpgrade: 'Upgrade',
@@ -996,4 +1029,202 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     directFriends: 'Doğrudan Arkadaşlar',
     totalEarned: 'Toplam Kazanılan',
   },
+  // 🇦🇪 العربية (Arabic)
+  ar: {
+    navUpgrade: 'ترقية',
+    navEarn: 'ربح',
+    navAi: 'تعدين AI',
+    navTasks: 'المهام',
+    navPayout: 'السحب',
+    interfaceLanguage: 'لغة الواجهة',
+    gameSettings: 'إعدادات التطبيق',
+    soundEffects: 'المؤثرات الصوتية',
+    hapticFeedback: 'الاهتزاز التفاعلي',
+    serverStatus: 'حالة الخادم',
+    liveSynced: 'متصل مباشر',
+    backendPort: 'منفذ الخادم',
+    done: 'تم',
+    tokens: 'الرموز',
+    power: 'القوة',
+    usd: 'USD',
+    cancel: 'إلغاء',
+    confirm: 'تأكيد',
+    deposit: 'إيداع',
+    withdraw: 'سحب',
+    reinvest: 'إعادة استثمار',
+    copied: 'تم النسخ!',
+    close: 'إغلاق',
+    active: 'نشط',
+    startAgent: 'تشغيل المعدّن',
+    sellTokens: 'بيع الرموز',
+    upgradeAgent: 'ترقية القوة',
+    exchangeTitle: 'تحويل الرموز إلى دولار',
+    exchangeRate: 'سعر الصرف:',
+    tokensEarned: 'الرموز المكتسبة:',
+    youWillReceive: 'ستحصل على:',
+    miningActiveToast: 'التعدين نشط الآن',
+    miningStartedToast: 'تم تفعيل المعدّن لمدة 6 ساعات! بدأ التعدين.',
+    minSwapAlert: 'الحد الأدنى للتحويل 100 رمز (= 0.01 دولار)',
+    swapSuccess: 'تم تحويل الرموز إلى دولار بنجاح!',
+    powerStore: 'متجر القوة',
+    powerStoreDesc: 'ارفع قوة التعدين لكسب المزيد يومياً',
+    currentPower: 'القوة الحالية',
+    dailyYield: 'العائد اليومي',
+    buyPower: 'شراء القوة',
+    purchaseSuccess: 'تم شراء القوة بنجاح!',
+    insufficientBalance: 'رصيد الدولار غير كافٍ',
+    pleaseDeposit: 'يرجى إيداع الدولار أولاً',
+    reinvestBonusTitle: 'إعادة الاستثمار: +5% قوة إضافية',
+    reinvestBonusDesc: 'أعد استثمار رصيدك بدون رسوم واحصل على +5% قوة مجانية.',
+    payoutTitle: 'السحب',
+    depositTitle: 'الإيداع',
+    chooseNetwork: 'اختر الشبكة',
+    enterAddress: 'أدخل عنوان المحفظة',
+    enterAmount: 'أدخل المبلغ بالدولار',
+    minPayoutNotice: 'الحد الأدنى للسحب: $0.10',
+    minDepositNotice: 'الحد الأدنى للإيداع: $1.00',
+    payoutRequested: 'تم إرسال طلب السحب!',
+    depositAddress: 'عنوان الإيداع',
+    copyAddress: 'نسخ العنوان',
+    simulateDeposit: 'تحقق من الإيداع',
+    reinvestExtraPower: 'إعادة الاستثمار: +5% قوة',
+    tasksTitle: 'المهام',
+    tasksSubtitle: 'أكمل المهام للحصول على قوة إضافية مجاناً',
+    tabAll: 'الكل',
+    tabFollow: 'متابعة',
+    tabReferral: 'الإحالات',
+    tabOther: 'أخرى',
+    claim: 'استلام',
+    completed: 'مكتمل',
+    check: 'تحقق',
+    taskClaimed: 'تم استلام المكافأة!',
+    referralTitle: 'برنامج الإحالة',
+    referralSubtitle: 'ادعُ أصدقاءك واربح عمولة تصل إلى 15% من إيداعاتهم!',
+    yourRefLink: 'رابط الإحالة الخاص بك',
+    copyRefLink: 'نسخ رابط الإحالة',
+    level1: 'المستوى 1 (مباشر)',
+    level2: 'المستوى 2',
+    level3: 'المستوى 3',
+    directFriends: 'الأصدقاء المباشرون',
+    totalEarned: 'إجمالي الأرباح',
+  },
 };
+
+const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>> = {
+  en: {
+    investPlansTitle: 'Mining Investment Plans',
+    currentRateLabel: 'Your Current Rate:',
+    customAmountUsd: 'Custom Amount (USD):',
+    hashrateAdded: 'Hashrate Added',
+    dailyReturn30d: 'Daily / 30-Day Return',
+    contractDuration: 'Contract Duration',
+    lifetimeBreakEven: 'Lifetime • Break-even 10d',
+    investNowBtn: 'INVEST',
+    activatePlanBalance: 'ACTIVATE FROM BALANCE',
+    autoVerifiesNote: 'Auto-verifies on TON, USDT (BEP20/TRC20), Base, ETH & Solana',
+    directCryptoDeposit: 'Direct Crypto Deposit',
+    xmasBadge: '7-Day Christmas Event • 100% ROI (2X)',
+    xmasTitle: 'Santa Claus 100% ROI Vault',
+    xmasSubtitle: 'Invest $50 – $1,000 → Double to +100% ROI in 7 Days',
+    xmasDays: 'DAYS',
+    xmasHrs: 'HRS',
+    xmasMin: 'MIN',
+    xmasSec: 'SEC',
+    xmasLivePayouts: 'Live Payouts • @TeslaMiningPayouts',
+    xmasLivePayoutsSub: 'Verify real on-chain USDT, TON & BNB receipts anytime',
+    xmasView: 'VIEW',
+    xmasFcfs: 'Hurry • FCFS For 1st 30,000 Users Only',
+    xmasFullPayout7d: 'Full Payout in 7 Days',
+    xmasDeposit: 'Deposit',
+    xmasProfit7d: '100% Profit (7D)',
+    xmasReturn7d: '7-Day Return',
+    xmasAllCurrencies: 'All Currencies Auto-Verified On-Chain:',
+    xmasInvestBtn: 'INVEST',
+    xmasInstantVerify: 'Instant On-Chain Verification • Proofs in @TeslaMiningPayouts',
+    xmasFloatingRoi: '100% ROI',
+  },
+  ru: {
+    investPlansTitle: 'Инвестиционные планы майнинга',
+    currentRateLabel: 'Ваша текущая мощность:',
+    customAmountUsd: 'Своя сумма (USD):',
+    hashrateAdded: 'Добавлен хешрейт',
+    dailyReturn30d: 'Доход в день / за 30 дней',
+    contractDuration: 'Срок контракта',
+    lifetimeBreakEven: 'Бессрочно • Окупаемость 10д',
+    investNowBtn: 'ИНВЕСТИРОВАТЬ',
+    activatePlanBalance: 'АКТИВИРОВАТЬ С БАЛАНСА',
+    autoVerifiesNote: 'Авто-проверка в TON, USDT (BEP20/TRC20), Base, ETH и Solana',
+    directCryptoDeposit: 'Прямой крипто-депозит',
+    xmasBadge: 'Рождественская акция 7 дней • 100% ROI (2X)',
+    xmasTitle: 'Новогодний сейф Санты 100% ROI',
+    xmasSubtitle: 'Вложите $50 – $1,000 → Удвойте (+100% ROI) за 7 дней',
+    xmasDays: 'ДНЕЙ',
+    xmasHrs: 'ЧАС',
+    xmasMin: 'МИН',
+    xmasSec: 'СЕК',
+    xmasLivePayouts: 'Живые выплаты • @TeslaMiningPayouts',
+    xmasLivePayoutsSub: 'Проверяйте реальные чеки USDT, TON и BNB в блокчейне',
+    xmasView: 'СМОТРЕТЬ',
+    xmasFcfs: 'Спешите • Только для первых 30,000 пользователей (FCFS)',
+    xmasFullPayout7d: 'Полная выплата через 7 дней',
+    xmasDeposit: 'Депозит',
+    xmasProfit7d: '100% Прибыль (7д)',
+    xmasReturn7d: 'Возврат за 7д',
+    xmasAllCurrencies: 'Все валюты с авто-проверкой в сети:',
+    xmasInvestBtn: 'ИНВЕСТИРОВАТЬ',
+    xmasInstantVerify: 'Мгновенная проверка в блокчейне • @TeslaMiningPayouts',
+    xmasFloatingRoi: '100% ROI',
+  },
+  ar: {
+    investPlansTitle: 'خطط استثمار التعدين',
+    currentRateLabel: 'معدلك الحالي:',
+    customAmountUsd: 'مبلغ مخصص (USD):',
+    hashrateAdded: 'القوة المضافة',
+    dailyReturn30d: 'العائد اليومي / 30 يوماً',
+    contractDuration: 'مدة العقد',
+    lifetimeBreakEven: 'مدى الحياة • استرداد خلال 10 أيام',
+    investNowBtn: 'استثمر الآن',
+    activatePlanBalance: 'تفعيل من الرصيد',
+    autoVerifiesNote: 'تحقق تلقائي على TON و USDT و Base و ETH و Solana',
+    directCryptoDeposit: 'إيداع عملات رقمية مباشر',
+    xmasBadge: 'عرض الكريسماس 7 أيام • عائد 100% (2X)',
+    xmasTitle: 'خزنة سانتا بعائد 100%',
+    xmasSubtitle: 'استثمر $50 – $1,000 ← ضاعف رصيدك +100% خلال 7 أيام',
+    xmasDays: 'أيام',
+    xmasHrs: 'ساعات',
+    xmasMin: 'دقائق',
+    xmasSec: 'ثواني',
+    xmasLivePayouts: 'سحوبات مباشرة • @TeslaMiningPayouts',
+    xmasLivePayoutsSub: 'تحقق من إيصالات USDT و TON و BNB الحقيقية على البلوكشين',
+    xmasView: 'عرض',
+    xmasFcfs: 'أسرع • لأول 30,000 مستخدم فقط (الأولوية للأسبق)',
+    xmasFullPayout7d: 'العائد الكامل خلال 7 أيام',
+    xmasDeposit: 'الإيداع',
+    xmasProfit7d: 'ربح 100% (7 أيام)',
+    xmasReturn7d: 'العائد بعد 7 أيام',
+    xmasAllCurrencies: 'جميع العملات مدعومة بالتحقق التلقائي:',
+    xmasInvestBtn: 'استثمر',
+    xmasInstantVerify: 'تحقق فوري على البلوكشين • الإثباتات في @TeslaMiningPayouts',
+    xmasFloatingRoi: '100% عائد',
+  },
+  de: { investPlansTitle: 'Mining-Investmentpläne', investNowBtn: 'INVESTIEREN', xmasBadge: '7-Tage Weihnachtsevent • 100% ROI (2X)', xmasTitle: 'Santa Claus 100% ROI Tresor', xmasFcfs: 'Beeilung • Nur für die ersten 30.000 Nutzer (FCFS)', xmasFullPayout7d: 'Volle Auszahlung in 7 Tagen', xmasDays: 'TAGE', xmasHrs: 'STD', xmasMin: 'MIN', xmasSec: 'SEK', xmasView: 'ANSEHEN' },
+  nl: { investPlansTitle: 'Mining Investeringsplannen', investNowBtn: 'INVESTEER', xmasBadge: '7-Daags Kerstevent • 100% ROI (2X)', xmasTitle: 'Santa Claus 100% ROI Kluis', xmasFcfs: 'Snel • Alleen voor de eerste 30.000 gebruikers', xmasFullPayout7d: 'Volledige uitbetaling in 7 dagen', xmasDays: 'DAGEN', xmasHrs: 'UUR', xmasMin: 'MIN', xmasSec: 'SEC', xmasView: 'BEKIJK' },
+  fr: { investPlansTitle: 'Plans d’Investissement Mining', investNowBtn: 'INVESTIR', xmasBadge: 'Événement Noël 7 jours • 100% ROI (2X)', xmasTitle: 'Coffre Père Noël 100% ROI', xmasFcfs: 'Vite • Réservé aux 30 000 premiers utilisateurs', xmasFullPayout7d: 'Paiement complet en 7 jours', xmasDays: 'JOURS', xmasHrs: 'HRS', xmasMin: 'MIN', xmasSec: 'SEC', xmasView: 'VOIR' },
+  id: { investPlansTitle: 'Paket Investasi Mining', investNowBtn: 'INVESTASI', xmasBadge: 'Event Natal 7 Hari • 100% ROI (2X)', xmasTitle: 'Brankas Santa 100% ROI', xmasFcfs: 'Cepat • Khusus 30.000 Pengguna Pertama (FCFS)', xmasFullPayout7d: 'Pencairan Penuh dalam 7 Hari', xmasDays: 'HARI', xmasHrs: 'JAM', xmasMin: 'MNT', xmasSec: 'DTK', xmasView: 'LIHAT' },
+  pt: { investPlansTitle: 'Planos de Investimento Mining', investNowBtn: 'INVESTIR', xmasBadge: 'Evento de Natal 7 Dias • 100% ROI (2X)', xmasTitle: 'Cofre do Papai Noel 100% ROI', xmasFcfs: 'Corra • Apenas para os primeiros 30.000 usuários', xmasFullPayout7d: 'Retorno completo em 7 dias', xmasDays: 'DIAS', xmasHrs: 'HRS', xmasMin: 'MIN', xmasSec: 'SEG', xmasView: 'VER' },
+  it: { investPlansTitle: 'Piani di Investimento Mining', investNowBtn: 'INVESTI', xmasBadge: 'Evento Natale 7 Giorni • 100% ROI (2X)', xmasTitle: 'Forziere Babbo Natale 100% ROI', xmasFcfs: 'Affrettati • Solo per i primi 30.000 utenti', xmasFullPayout7d: 'Pagamento completo in 7 giorni', xmasDays: 'GIORNI', xmasHrs: 'ORE', xmasMin: 'MIN', xmasSec: 'SEC', xmasView: 'VEDI' },
+  pl: { investPlansTitle: 'Plany Inwestycyjne Mining', investNowBtn: 'INWESTUJ', xmasBadge: 'Świąteczne 7 Dni • 100% ROI (2X)', xmasTitle: 'Skarbiec Mikołaja 100% ROI', xmasFcfs: 'Spiesz się • Tylko dla pierwszych 30 000 użytkowników', xmasFullPayout7d: 'Pełna wypłata w 7 dni', xmasDays: 'DNI', xmasHrs: 'GODZ', xmasMin: 'MIN', xmasSec: 'SEK', xmasView: 'ZOBACZ' },
+  es: { investPlansTitle: 'Planes de Inversión Mining', investNowBtn: 'INVERTIR', xmasBadge: 'Evento Navidad 7 Días • 100% ROI (2X)', xmasTitle: 'Bóveda Santa Claus 100% ROI', xmasFcfs: '¡Corre! Solo para los primeros 30,000 usuarios', xmasFullPayout7d: 'Retorno completo en 7 días', xmasDays: 'DÍAS', xmasHrs: 'HRS', xmasMin: 'MIN', xmasSec: 'SEG', xmasView: 'VER' },
+  tr: { investPlansTitle: 'Madencilik Yatırım Planları', investNowBtn: 'YATIRIM YAP', xmasBadge: '7 Günlük Yılbaşı Etkinliği • %100 ROI (2X)', xmasTitle: 'Noel Baba %100 ROI Kasası', xmasFcfs: 'Acele Et • Sadece İlk 30.000 Kullanıcı İçin', xmasFullPayout7d: '7 Günde Tam Ödeme', xmasDays: 'GÜN', xmasHrs: 'SAAT', xmasMin: 'DAK', xmasSec: 'SAN', xmasView: 'GÖR' },
+};
+
+export const translations: Record<LanguageCode, TranslationDictionary> = (
+  Object.keys(rawTranslations) as LanguageCode[]
+).reduce((acc, code) => {
+  acc[code] = {
+    ...EXTRA_UI_TRANSLATIONS.en,
+    ...rawTranslations[code],
+    ...(EXTRA_UI_TRANSLATIONS[code] || {}),
+  };
+  return acc;
+}, {} as Record<LanguageCode, TranslationDictionary>);

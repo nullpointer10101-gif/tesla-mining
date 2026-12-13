@@ -3,6 +3,7 @@ import React from 'react';
 export type LanguageCode =
   | 'en'
   | 'ru'
+  | 'ar'
   | 'de'
   | 'it'
   | 'nl'
@@ -257,6 +258,27 @@ export const FlagIcon: React.FC<FlagIconProps> = ({ code, className = '', size =
               strokeWidth="1.2"
               fill="none"
             />
+          </g>
+        </svg>
+      );
+
+    // 🇦🇪 Arabic
+    case 'ar':
+      return (
+        <svg
+          width={s}
+          height={s}
+          viewBox="0 0 32 32"
+          className={`rounded-full shrink-0 shadow-sm ${className}`}
+        >
+          <clipPath id="circle-ar">
+            <circle cx="16" cy="16" r="16" />
+          </clipPath>
+          <g clipPath="url(#circle-ar)">
+            <path d="M0 0h32v10.67H0z" fill="#00732f" />
+            <path d="M0 10.67h32v10.66H0z" fill="#ffffff" />
+            <path d="M0 21.33h32v10.67H0z" fill="#000000" />
+            <path d="M0 0h9v32H0z" fill="#ff0000" />
           </g>
         </svg>
       );

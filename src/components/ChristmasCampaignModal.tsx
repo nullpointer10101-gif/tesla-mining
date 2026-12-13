@@ -5,6 +5,7 @@ import { triggerHaptic } from '../utils/telegram';
 import { TelegramService } from '../services/telegram';
 import { playFeedback } from '../services/sound';
 import { api } from '../services/api';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface ChristmasCampaignModalProps {
   isOpen: boolean;
@@ -65,6 +66,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
   onClose,
   onInvest,
 }) => {
+  const { t } = useLanguage();
   const [selectedAmount, setSelectedAmount] = useState<number>(100);
   const [now, setNow] = useState(() => Date.now());
   const [isLaunching, setIsLaunching] = useState(false);
@@ -169,24 +171,23 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
             <div className="text-center relative z-10">
               <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500/25 to-red-500/25 border border-amber-300/50 text-amber-200 text-[9.5px] font-black uppercase tracking-wider mb-1">
                 <Sparkles className="w-3 h-3 text-amber-300" />
-                7-Day Christmas Event • 100% ROI (2X)
+                {t.xmasBadge || '7-Day Christmas Event • 100% ROI (2X)'}
               </div>
               <h2 className="text-base sm:text-lg font-black text-white tracking-tight drop-shadow">
-                Santa Claus 100% ROI Vault
+                {t.xmasTitle || 'Santa Claus 100% ROI Vault'}
               </h2>
               <p className="text-[11px] text-slate-300 mt-0.5">
-                Invest <span className="text-amber-300 font-bold">$50 – $1,000</span> → Double to{' '}
-                <span className="text-emerald-400 font-bold">+100% ROI in 7 Days</span>
+                {t.xmasSubtitle || 'Invest $50 – $1,000 → Double to +100% ROI in 7 Days'}
               </p>
             </div>
 
             {/* 4-Box Countdown Timer */}
             <div className="mt-2.5 grid grid-cols-4 gap-1.5 sm:gap-2 relative z-10">
               {[
-                { label: 'DAYS', val: days },
-                { label: 'HRS', val: hours },
-                { label: 'MIN', val: mins },
-                { label: 'SEC', val: secs },
+                { label: t.xmasDays || 'DAYS', val: days },
+                { label: t.xmasHrs || 'HRS', val: hours },
+                { label: t.xmasMin || 'MIN', val: mins },
+                { label: t.xmasSec || 'SEC', val: secs },
               ].map((unit) => (
                 <div
                   key={unit.label}
@@ -215,15 +216,15 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
                 <div className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
                   <span className="text-[10px] font-black text-emerald-300 uppercase tracking-wide truncate">
-                    Live Payouts • @TeslaMiningPayouts
+                    {t.xmasLivePayouts || 'Live Payouts • @TeslaMiningPayouts'}
                   </span>
                 </div>
                 <div className="text-[10px] font-medium text-emerald-100/85 truncate mt-0.5">
-                  Verify real on-chain USDT, TON &amp; BNB receipts anytime
+                  {t.xmasLivePayoutsSub || 'Verify real on-chain USDT, TON & BNB receipts anytime'}
                 </div>
               </div>
               <span className="shrink-0 px-2 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9px] font-black flex items-center gap-1">
-                VIEW <ExternalLink className="w-2.5 h-2.5" />
+                {t.xmasView || 'VIEW'} <ExternalLink className="w-2.5 h-2.5" />
               </span>
             </button>
 
@@ -231,7 +232,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
             <div className="bg-gradient-to-r from-red-950/70 via-amber-950/50 to-red-950/70 border border-amber-400/45 rounded-xl px-3 py-1.5 flex items-center justify-center gap-1.5 text-center">
               <Flame className="w-3.5 h-3.5 text-orange-400 shrink-0 animate-pulse" />
               <span className="text-[10px] sm:text-[10.5px] font-black text-amber-200 tracking-wide uppercase">
-                Hurry • FCFS For 1st 30,000 Users Only
+                {t.xmasFcfs || 'Hurry • FCFS For 1st 30,000 Users Only'}
               </span>
               <Flame className="w-3.5 h-3.5 text-orange-400 shrink-0 animate-pulse" />
             </div>
@@ -271,7 +272,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
                           <span className="text-emerald-400 font-extrabold">+${profit.toFixed(0)}</span> (~${dailyProfit}/d)
                         </div>
                         <div className="text-[9px] text-amber-200/80 font-semibold flex items-center gap-1 mt-0.5">
-                          <Clock className="w-2.5 h-2.5 text-amber-300" /> Full Payout in 7 Days
+                          <Clock className="w-2.5 h-2.5 text-amber-300" /> {t.xmasFullPayout7d || 'Full Payout in 7 Days'}
                         </div>
                       </div>
                       <div className="text-right shrink-0 pl-1">
@@ -287,15 +288,15 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
             {/* 3-Column ROI Breakdown */}
             <div className="grid grid-cols-3 gap-1.5 bg-black/50 border border-amber-400/30 rounded-2xl p-2.5 text-center">
               <div>
-                <div className="text-[8.5px] text-slate-400 font-bold uppercase">Deposit</div>
+                <div className="text-[8.5px] text-slate-400 font-bold uppercase">{t.xmasDeposit || 'Deposit'}</div>
                 <div className="text-white font-black text-sm">${selectedAmount}</div>
               </div>
               <div className="border-x border-white/10">
-                <div className="text-[8.5px] text-emerald-400 font-bold uppercase">100% Profit (7D)</div>
+                <div className="text-[8.5px] text-emerald-400 font-bold uppercase">{t.xmasProfit7d || '100% Profit (7D)'}</div>
                 <div className="text-emerald-400 font-black text-sm">+${profitUsd}</div>
               </div>
               <div>
-                <div className="text-[8.5px] text-amber-300 font-bold uppercase">7-Day Return</div>
+                <div className="text-[8.5px] text-amber-300 font-bold uppercase">{t.xmasReturn7d || '7-Day Return'}</div>
                 <div className="text-amber-300 font-black text-sm">${totalReturnUsd.toLocaleString()}</div>
               </div>
             </div>
@@ -303,7 +304,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
             {/* All Currencies Accepted */}
             <div className="bg-black/35 border border-white/10 rounded-2xl p-2.5">
               <div className="text-[10px] font-bold text-slate-400 flex items-center gap-1.5 mb-1.5">
-                <Coins className="w-3.5 h-3.5 text-amber-300" /> All Currencies Auto-Verified On-Chain:
+                <Coins className="w-3.5 h-3.5 text-amber-300" /> {t.xmasAllCurrencies || 'All Currencies Auto-Verified On-Chain:'}
               </div>
               <div className="flex flex-wrap gap-1">
                 {SUPPORTED_CURRENCIES.map((cur) => (
@@ -331,13 +332,13 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
                 <span className="animate-cta-shimmer absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent skew-x-[-20deg] pointer-events-none" />
                 <Gift className="w-4 h-4 text-amber-200 relative z-10 shrink-0" />
                 <span className="relative z-10">
-                  INVEST ${selectedAmount} ➔ GET ${totalReturnUsd.toLocaleString()}
+                  {t.xmasInvestBtn || 'INVEST'} ${selectedAmount} ➔ ${totalReturnUsd.toLocaleString()}
                 </span>
                 <ArrowRight className="w-4 h-4 relative z-10 shrink-0" />
               </button>
               <p className="text-[9.5px] text-slate-400 text-center mt-2 flex items-center justify-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                Instant On-Chain Verification • Proofs in @TeslaMiningPayouts
+                {t.xmasInstantVerify || 'Instant On-Chain Verification • Proofs in @TeslaMiningPayouts'}
               </p>
             </div>
           </div>

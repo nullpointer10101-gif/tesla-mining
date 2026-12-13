@@ -80,10 +80,10 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
       {/* 1. Header + Live Miner Yield Pill */}
       <div className="w-full text-center">
         <h1 className="text-xl font-extrabold text-white tracking-wide drop-shadow-sm font-sans">
-          {t.powerStore || 'Mining Investment Plans'}
+          {t.investPlansTitle || t.powerStore || 'Mining Investment Plans'}
         </h1>
         <p className="text-[11px] text-slate-400 mt-0.5">
-          Your Current Rate: <span className="text-cyan-300 font-bold">{power.toLocaleString()} GH/s</span> ({'$'}{currentDailyUsd.toFixed(2)}/day)
+          {t.currentRateLabel || 'Your Current Rate:'} <span className="text-cyan-300 font-bold">{power.toLocaleString()} GH/s</span> ({'$'}{currentDailyUsd.toFixed(2)}/day)
         </p>
       </div>
 
@@ -137,7 +137,7 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
       {/* 3. Custom Amount & Live ROI Breakdown Card */}
       <div className="w-full bg-[#090e1d] border border-[#16213c] rounded-3xl p-4 shadow-2xl relative overflow-hidden">
         <div className="flex items-center justify-between gap-2 mb-3">
-          <span className="text-slate-300 font-bold text-xs">Custom Amount (USD):</span>
+          <span className="text-slate-300 font-bold text-xs">{t.customAmountUsd || 'Custom Amount (USD):'}</span>
           <div className="relative w-32">
             <input
               type="number"
@@ -156,23 +156,23 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
         <div className="space-y-2 text-xs pt-2.5 border-t border-[#141d34]">
           <div className="flex items-center justify-between">
             <span className="text-slate-400 flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-purple-400" /> Hashrate Added
+              <Zap className="w-3.5 h-3.5 text-purple-400" /> {t.hashrateAdded || 'Hashrate Added'}
             </span>
             <span className="text-purple-300 font-extrabold">+{receivedPower.toLocaleString()} GH/s</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-slate-400 flex items-center gap-1.5">
-              <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> Daily / 30-Day Return
+              <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> {t.dailyReturn30d || 'Daily / 30-Day Return'}
             </span>
             <span className="text-emerald-400 font-extrabold">
-              +${dailyUsd.toFixed(2)}/day (${monthlyUsd.toFixed(2)}/mo)
+              +${dailyUsd.toFixed(2)}/d (${monthlyUsd.toFixed(2)})
             </span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-slate-400 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-400" /> Contract Duration
+              <Sparkles className="w-3.5 h-3.5 text-cyan-400" /> {t.contractDuration || 'Contract Duration'}
             </span>
-            <span className="text-cyan-300 font-bold">Lifetime • Break-even 10d</span>
+            <span className="text-cyan-300 font-bold">{t.lifetimeBreakEven || 'Lifetime • Break-even 10d'}</span>
           </div>
         </div>
 
@@ -191,17 +191,17 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
           >
             <span>
               {isSubmitting
-                ? 'PROCESSING...'
+                ? '...'
                 : canPayFromBalance
-                ? `ACTIVATE $${usdAmount} PLAN FROM BALANCE`
-                : `INVEST $${usdAmount} NOW`}
+                ? `${t.activatePlanBalance || 'ACTIVATE FROM BALANCE'} ($${usdAmount})`
+                : `${t.investNowBtn || 'INVEST'} $${usdAmount}`}
             </span>
             <ArrowRight className="w-4 h-4" />
           </button>
           {!canPayFromBalance && (
             <p className="text-[10px] text-slate-400 text-center mt-2 flex items-center justify-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              Auto-verifies on TON, USDT (BEP20/TRC20), Base, ETH & Solana
+              {t.autoVerifiesNote || 'Auto-verifies on TON, USDT (BEP20/TRC20), Base, ETH & Solana'}
             </p>
           )}
         </div>
@@ -215,7 +215,7 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({
           </div>
           <div>
             <h4 className="text-white font-extrabold text-xs">
-              {t.depositTitle || 'Direct Crypto Deposit'}
+              {t.directCryptoDeposit || t.depositTitle || 'Direct Crypto Deposit'}
             </h4>
             <p className="text-slate-400 text-[10px]">TON • USDT • BNB • Base • ETH • SOL</p>
           </div>

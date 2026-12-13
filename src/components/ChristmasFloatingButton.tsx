@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { triggerHaptic } from '../utils/telegram';
 import { playFeedback } from '../services/sound';
+import { useLanguage } from '../i18n/LanguageContext';
 
 // 7-day Christmas campaign window (Dec 13 – Dec 20, 2026 UTC)
 export const CHRISTMAS_CAMPAIGN_END_MS = Date.UTC(2026, 11, 20, 23, 59, 59);
@@ -11,6 +12,7 @@ interface ChristmasFloatingButtonProps {
 }
 
 export const ChristmasFloatingButton: React.FC<ChristmasFloatingButtonProps> = ({ onClick }) => {
+  const { t } = useLanguage();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -72,7 +74,7 @@ export const ChristmasFloatingButton: React.FC<ChristmasFloatingButtonProps> = (
         <div className="-mt-2 relative z-10 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#2b070e] via-[#12291c] to-[#2b070e] border border-amber-300/80 shadow-[0_4px_12px_rgba(0,0,0,0.85)] flex items-center gap-0.5">
           <Sparkles className="w-2.5 h-2.5 text-amber-300" />
           <span className="text-[9px] font-black tracking-wide text-amber-200 whitespace-nowrap">
-            100% ROI
+            {t.xmasFloatingRoi || '100% ROI'}
           </span>
         </div>
       </button>

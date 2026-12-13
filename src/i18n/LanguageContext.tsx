@@ -12,20 +12,37 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<LanguageCode>(() => {
-    try {
-      const saved = localStorage.getItem('neuronfarm_lang') as LanguageCode;
-      if (saved && translations[saved]) {
-        return saved;
-      }
-    } catch {
-      // fallback
+function detectInitialLanguage(): LanguageCode {
+  try {
+    const saved = localStorage.getItem('neuronfarm_lang') as LanguageCode;
+    if (saved && translations[saved]) {
+      return saved;
     }
-    return 'en';
-  });
+    const tgLang = (window as any)?.Telegram?.WebApp?.initDataUnsafe?.user?.language_code;
+    const navLang = typeof navigator !== 'undefined' ? navigator.language : '';
+    const raw = String(tgLang || navLang || 'en').toLowerCase().split('-')[0];
 
+    if (raw === 'ru' || raw === 'uk' || raw === 'be' || raw === 'kk') return 'ru';
+    if (raw === 'ar') return 'ar';
+    if (raw in translations) return raw as LanguageCode;
+  } catch {
+    // fallback
+  }
+  return 'en';
+}
+
+export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [language, setLanguageState] = useState<LanguageCode>(() => detectInitialLanguage());
   const [isLanguageModalOpen, setIsLanguageModalOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      document.documentElement.lang = language;
+      document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+    } catch {
+      // ignore in SSR
+    }
+  }, [language]);
 
   const setLanguage = (code: LanguageCode) => {
     setLanguageState(code);
