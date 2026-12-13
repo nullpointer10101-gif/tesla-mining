@@ -951,7 +951,7 @@ app.post('/api/tasks/claim', async (req, res) => {
     const isPromoter = isPromoterTaskObj(task);
     const claimKey = getTaskClaimKey(task);
 
-    // Double-check Supabase transactions table to prevent duplicate claims after server restarts
+    // Double-check Supabase transactions table (by id OR type) to prevent duplicate claims after server restarts
     const taskTxId = `tx_task_${claimKey}_${uid}`;
     let alreadyInSupabase = false;
     if (isSupabaseConfigured()) {
@@ -959,7 +959,9 @@ app.post('/api/tasks/claim', async (req, res) => {
         const { data: existingTx } = await supabase
           .from('transactions')
           .select('id')
-          .eq('id', taskTxId)
+          .eq('telegram_id', uid)
+          .or(`id.eq.${taskTxId},type.eq.TASK_CLAIM:${claimKey}`)
+          .limit(1)
           .maybeSingle();
         if (existingTx) {
           alreadyInSupabase = true;
