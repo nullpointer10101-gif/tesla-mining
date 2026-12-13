@@ -187,6 +187,12 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
       badge: 'Payouts',
     },
     {
+      id: 'santa_christmas',
+      title: '🎅 Santa 100% ROI Banner',
+      url: 'https://tesla-mining.pages.dev/assets/promos/santa_christmas_promo.jpg',
+      badge: 'Christmas 2X',
+    },
+    {
       id: 'tesla_ai',
       title: 'Tesla AI Mining (Official)',
       url: 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E',

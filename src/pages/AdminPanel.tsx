@@ -310,30 +310,30 @@ export const PREBUILT_TEMPLATES = [
   },
   {
     "id": "christmas_50_roi_7days",
-    "title": "🎅 Christmas 7-Day Event: 100% ROI ($50 – $1,000)",
+    "title": "🎅 Santa 7-Day Event: 100% ROI (2X) • $50–$1,000",
     "category": "XMAS 100% ROI",
     "tagColor": "text-red-400 bg-red-500/10 border-red-500/30",
-    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/bitcoin_gold_coin.jpg",
-    "message": "🎅 <b>CHRISTMAS 7-DAY EVENT IS LIVE — 100% ROI (2X)!</b> ✨\n\n🎁 Invest <b>$50 to $1,000</b> across all supported crypto networks:\n⚡ <b>$50</b> ➔ <b>$100</b> • <b>$100</b> ➔ <b>$200</b> • <b>$500</b> ➔ <b>$1,000</b> • <b>$1,000</b> ➔ <b>$2,000</b>\n\n💎 Live payouts in @TeslaMiningPayouts — FCFS 1st 30k users 👇",
-    "button1Text": "🎅 Open Christmas Event ➔",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/santa_christmas_promo.jpg",
+    "message": "🎁 <b>SANTA CLAUS 7-DAY EVENT — 100% ROI (2X)!</b> ✨\n\n⚡ Invest <b>$50 – $1,000</b> &amp; double your return in <b>7 Days</b>:\n🪙 <b>$50</b> ➔ $100 | <b>$100</b> ➔ $200 | <b>$250</b> ➔ $500\n👑 <b>$500</b> ➔ $1,000 | <b>$1,000</b> ➔ $2,000\n\n✅ All coins auto-verified • FCFS 1st 30,000 users\n💎 Live TX proofs: @TeslaMiningPayouts 👇",
+    "button1Text": "🎁 Open Santa 100% ROI ➔",
     "button1Url": "https://tesla-mining.pages.dev/?campaign=christmas",
     "button2Text": "💎 Live TX Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
-    "buttonText": "🎅 Open Christmas Event ➔",
+    "buttonText": "🎁 Open Santa 100% ROI ➔",
     "buttonUrl": "https://tesla-mining.pages.dev/?campaign=christmas"
   },
   {
     "id": "christmas_whale_1k_vault",
-    "title": "👑 Santa Whale Vault: $100 – $1,000 (100% ROI)",
+    "title": "👑 Santa Whale Vault: $100 – $1,000 (2X in 7D)",
     "category": "XMAS VIP",
     "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
-    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/elon_ted_keynote.jpg",
-    "message": "👑 <b>SANTA WHALE VAULT — 7 DAYS ONLY!</b> 🚀\n\n💰 Lock in <b>100% ROI (2X)</b> on <b>USDT, TON, ETH, Base, BNB, TRX &amp; SOL</b>:\n🔥 <b>$100</b> ➔ $200 | <b>$250</b> ➔ $500 | <b>$1,000</b> ➔ $2,000\n\n✅ Auto-verified on-chain in seconds 👇",
-    "button1Text": "🚀 Claim 100% ROI Now ➔",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/santa_christmas_promo.jpg",
+    "message": "👑 <b>SANTA WHALE VAULT — 100% ROI IN 7 DAYS!</b> 🚀\n\n💸 Deposit in <b>USDT, TON, ETH, Base, BNB, TRX or SOL</b>:\n🔥 <b>$100</b> ➔ $200 | <b>$500</b> ➔ $1,000 | <b>$1,000</b> ➔ $2,000\n\n⚡ Hurry — FCFS 1st 30,000 users • Proofs in @TeslaMiningPayouts 👇",
+    "button1Text": "🚀 Claim 2X Return Now ➔",
     "button1Url": "https://tesla-mining.pages.dev/?campaign=christmas",
     "button2Text": "💎 Live TX Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
-    "buttonText": "🚀 Claim 100% ROI Now ➔",
+    "buttonText": "🚀 Claim 2X Return Now ➔",
     "buttonUrl": "https://tesla-mining.pages.dev/?campaign=christmas"
   }
 ];
@@ -3418,6 +3418,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                         { label: '⛏️ ASIC Mining Racks', url: 'https://tesla-mining.pages.dev/assets/promos/asic_miner_racks.jpg' },
                         { label: '⚡ NVIDIA GPU Core', url: 'https://tesla-mining.pages.dev/assets/promos/nvidia_gpu_core.jpg' },
                         { label: '📱 Mobile Trading Apps', url: 'https://tesla-mining.pages.dev/assets/promos/mobile_trading_apps.jpg' },
+                        { label: '🎅 Santa 100% ROI Banner', url: 'https://tesla-mining.pages.dev/assets/promos/santa_christmas_promo.jpg' },
                         { label: '⚡ Official File ID', url: 'AgACAgUAAxkDAAEECnNq6HtI1PIJXdG8E8398D7oRkEnzwACXRRrG_bDQVfp5JuG6mkP7AEAAwIAA3kAAz0E' },
                         { label: '🚫 No Photo', url: '' },
                       ].map((preset) => {
