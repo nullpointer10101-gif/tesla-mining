@@ -256,6 +256,15 @@ export interface TranslationDictionary {
   yieldPerHourLabel?: string;
   dailyEstimateLabel?: string;
   sellMinedTokensUsdt?: string;
+
+  // Channel Verification Header & Referral Rush
+  oneTimeVerification?: string;
+  unlock500PowerTitle?: string;
+  join2ChannelsDesc?: string;
+  validFriendsLabel?: string;
+  gramEarnedLabel?: string;
+  noFriendsInvitedYet?: string;
+  noClaimsSubmittedYet?: string;
 }
 
 const rawTranslations: Record<LanguageCode, TranslationDictionary> = {
@@ -1346,6 +1355,13 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     yieldPerHourLabel: 'Yield / Hour',
     dailyEstimateLabel: 'Daily Estimate',
     sellMinedTokensUsdt: 'Sell Mined Tokens to USDT',
+    oneTimeVerification: '1-Time Verification',
+    unlock500PowerTitle: 'Unlock +500 Power',
+    join2ChannelsDesc: 'Join our 2 official channels below to activate your account and receive your free 500 Power bonus!',
+    validFriendsLabel: 'Valid Friends',
+    gramEarnedLabel: 'GRAM Earned',
+    noFriendsInvitedYet: 'No Friends Invited Yet',
+    noClaimsSubmittedYet: 'No Claims Submitted Yet',
   },
   ru: {
     investPlansTitle: 'Инвестиционные планы майнинга',
@@ -1473,6 +1489,13 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     yieldPerHourLabel: 'Доход / час',
     dailyEstimateLabel: 'Прогноз в день',
     sellMinedTokensUsdt: 'Продать токены за USDT',
+    oneTimeVerification: 'Разовая проверка',
+    unlock500PowerTitle: 'Разблокировать +500 Силы',
+    join2ChannelsDesc: 'Подпишитесь на 2 официальных канала ниже, чтобы активировать аккаунт и получить +500 Силы бесплатно!',
+    validFriendsLabel: 'Подтв. друзья',
+    gramEarnedLabel: 'Заработано GRAM',
+    noFriendsInvitedYet: 'Друзей пока нет',
+    noClaimsSubmittedYet: 'Заявок пока нет',
   },
   ar: {
     investPlansTitle: 'خطط استثمار التعدين',
@@ -1600,6 +1623,13 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     yieldPerHourLabel: 'العائد / ساعة',
     dailyEstimateLabel: 'التقدير اليومي',
     sellMinedTokensUsdt: 'بيع الرموز مقابل USDT',
+    oneTimeVerification: 'تحقق لمرة واحدة',
+    unlock500PowerTitle: 'فتح +500 قوة',
+    join2ChannelsDesc: 'انضم إلى القناتين الرسميتين أدناه لتفعيل حسابك والحصول على مكافأة 500 قوة مجاناً!',
+    validFriendsLabel: 'أصدقاء موثقون',
+    gramEarnedLabel: 'GRAM المكتسبة',
+    noFriendsInvitedYet: 'لم تتم دعوة أصدقاء بعد',
+    noClaimsSubmittedYet: 'لا توجد مطالبات بعد',
   },
   de: {
     investPlansTitle: 'Mining-Investmentpläne',
@@ -1651,6 +1681,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     earnedTodayLabel: 'Heute verdient', dailyMaxLabel: 'Tageslimit', connectingAdLabel: 'Werbung wird geladen...', watchingAdLabel: 'Werbung läuft... (15s ansehen)',
     backToChannelsLabel: 'Zurück zu Kanälen', listYourChannelLabel: 'Kanal eintragen', mysteryCrateRoadmap: 'Mystery-Boxen-Pfad', invitesLabel: 'Einladungen',
     congratulationsLabel: 'GLÜCKWUNSCH!', activeHashrateLabel: 'Aktive Hashrate', yieldPerHourLabel: 'Ertrag / Stunde', dailyEstimateLabel: 'Tagesprognose', sellMinedTokensUsdt: 'Token in USDT tauschen',
+    oneTimeVerification: 'Einmalige Prüfung', unlock500PowerTitle: '+500 Power freischalten', join2ChannelsDesc: 'Tritt den 2 offiziellen Kanälen bei, um deinen Account zu aktivieren und 500 Power gratis zu erhalten!',
+    validFriendsLabel: 'Gültige Freunde', gramEarnedLabel: 'GRAM verdient', noFriendsInvitedYet: 'Noch keine Freunde eingeladen', noClaimsSubmittedYet: 'Noch keine Anträge',
   },
   nl: {
     investPlansTitle: 'Mining Investeringsplannen', currentRateLabel: 'Jouw huidige snelheid:', customAmountUsd: 'Eigen bedrag (USD):',
@@ -1686,6 +1718,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     earnedTodayLabel: 'Vandaag Verdiend', dailyMaxLabel: 'Daglimiet', connectingAdLabel: 'Advertentie laden...', watchingAdLabel: 'Advertentie kijken... (15s)',
     backToChannelsLabel: 'Terug naar Kanalen', listYourChannelLabel: 'Kanaal Toevoegen', mysteryCrateRoadmap: 'Mysteriekist Route', invitesLabel: 'Uitnodigingen',
     congratulationsLabel: 'GEFELICITEERD!', activeHashrateLabel: 'Actieve Hashrate', yieldPerHourLabel: 'Opbrengst / Uur', dailyEstimateLabel: 'Dagelijkse Schatting', sellMinedTokensUsdt: 'Verkoop Tokens voor USDT',
+    oneTimeVerification: 'Eenmalige Verificatie', unlock500PowerTitle: 'Ontgrendel +500 Power', join2ChannelsDesc: 'Volg de 2 officiële kanalen hieronder om je account te activeren en 500 gratis Power te ontvangen!',
+    validFriendsLabel: 'Geldige Vrienden', gramEarnedLabel: 'GRAM Verdiend', noFriendsInvitedYet: 'Nog Geen Vrienden Uitgenodigd', noClaimsSubmittedYet: 'Nog Geen Claims',
   },
   fr: {
     investPlansTitle: 'Plans d’Investissement Mining', currentRateLabel: 'Votre puissance actuelle :', customAmountUsd: 'Montant personnalisé (USD) :',
@@ -1721,6 +1755,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     earnedTodayLabel: 'Gagné Aujourd’hui', dailyMaxLabel: 'Max Quotidien', connectingAdLabel: 'Chargement de la pub...', watchingAdLabel: 'Visionnage... (15s requis)',
     backToChannelsLabel: 'Retour aux Canaux', listYourChannelLabel: 'Ajouter un Canal', mysteryCrateRoadmap: 'Feuille de Route Coffres', invitesLabel: 'Invitations',
     congratulationsLabel: 'FÉLICITATIONS !', activeHashrateLabel: 'Hashrate Actif', yieldPerHourLabel: 'Gain / Heure', dailyEstimateLabel: 'Estimation / Jour', sellMinedTokensUsdt: 'Vendre les Tokens en USDT',
+    oneTimeVerification: 'Vérification Unique', unlock500PowerTitle: 'Débloquer +500 Power', join2ChannelsDesc: 'Rejoignez nos 2 canaux officiels ci-dessous pour activer votre compte et recevoir 500 Power gratuits !',
+    validFriendsLabel: 'Amis Valides', gramEarnedLabel: 'GRAM Gagnés', noFriendsInvitedYet: 'Aucun ami invité', noClaimsSubmittedYet: 'Aucune demande',
   },
   id: {
     investPlansTitle: 'Paket Investasi Mining', currentRateLabel: 'Kecepatan Anda:', customAmountUsd: 'Jumlah Kustom (USD):',
@@ -1756,6 +1792,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     earnedTodayLabel: 'Didapat Hari Ini', dailyMaxLabel: 'Maks Harian', connectingAdLabel: 'Menghubungkan Iklan...', watchingAdLabel: 'Menonton Iklan... (15 dtk)',
     backToChannelsLabel: 'Kembali ke Channel', listYourChannelLabel: 'Daftarkan Channel', mysteryCrateRoadmap: 'Peta Peti Misteri', invitesLabel: 'Undangan',
     congratulationsLabel: 'SELAMAT!', activeHashrateLabel: 'Hashrate Aktif', yieldPerHourLabel: 'Hasil / Jam', dailyEstimateLabel: 'Estimasi Harian', sellMinedTokensUsdt: 'Jual Token ke USDT',
+    oneTimeVerification: 'Verifikasi 1 Kali', unlock500PowerTitle: 'Buka +500 Power', join2ChannelsDesc: 'Gabung 2 channel resmi di bawah ini untuk mengaktifkan akun dan klaim bonus 500 Power gratis!',
+    validFriendsLabel: 'Teman Valid', gramEarnedLabel: 'GRAM Didapat', noFriendsInvitedYet: 'Belum Ada Teman Diundang', noClaimsSubmittedYet: 'Belum Ada Klaim',
   },
   pt: {
     investPlansTitle: 'Planos de Investimento Mining', currentRateLabel: 'Sua taxa atual:', customAmountUsd: 'Valor personalizado (USD):',
@@ -1791,6 +1829,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     earnedTodayLabel: 'Ganho Hoje', dailyMaxLabel: 'Máximo Diário', connectingAdLabel: 'Conectando anúncio...', watchingAdLabel: 'Assistindo anúncio... (15s)',
     backToChannelsLabel: 'Voltar aos Canais', listYourChannelLabel: 'Divulgar Canal', mysteryCrateRoadmap: 'Rota das Caixas Misteriosas', invitesLabel: 'Convites',
     congratulationsLabel: 'PARABÉNS!', activeHashrateLabel: 'Hashrate Ativo', yieldPerHourLabel: 'Rendimento / Hora', dailyEstimateLabel: 'Estimativa Diária', sellMinedTokensUsdt: 'Vender Tokens por USDT',
+    oneTimeVerification: 'Verificação Única', unlock500PowerTitle: 'Desbloquear +500 Power', join2ChannelsDesc: 'Entre nos 2 canais oficiais abaixo para ativar sua conta e ganhar 500 Power grátis!',
+    validFriendsLabel: 'Amigos Válidos', gramEarnedLabel: 'GRAM Ganhos', noFriendsInvitedYet: 'Nenhum Amigo Convidado', noClaimsSubmittedYet: 'Nenhum Resgate Enviado',
   },
   it: {
     investPlansTitle: 'Piani di Investimento Mining', currentRateLabel: 'La tua potenza attuale:', customAmountUsd: 'Importo personalizzato (USD):',
@@ -1826,6 +1866,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     earnedTodayLabel: 'Guadagnato Oggi', dailyMaxLabel: 'Max Giornaliero', connectingAdLabel: 'Connessione annuncio...', watchingAdLabel: 'Visione in corso... (15s)',
     backToChannelsLabel: 'Torna ai Canali', listYourChannelLabel: 'Promuovi Canale', mysteryCrateRoadmap: 'Percorso Casse Misteriose', invitesLabel: 'Inviti',
     congratulationsLabel: 'CONGRATULAZIONI!', activeHashrateLabel: 'Hashrate Attivo', yieldPerHourLabel: 'Resa / Ora', dailyEstimateLabel: 'Stima Giornaliera', sellMinedTokensUsdt: 'Vendi Token in USDT',
+    oneTimeVerification: 'Verifica Unica', unlock500PowerTitle: 'Sblocca +500 Power', join2ChannelsDesc: 'Unisciti ai 2 canali ufficiali qui sotto per attivare il tuo account e ricevere 500 Power gratis!',
+    validFriendsLabel: 'Amici Validi', gramEarnedLabel: 'GRAM Guadagnati', noFriendsInvitedYet: 'Nessun Amico Invitato', noClaimsSubmittedYet: 'Nessuna Richiesta',
   },
   pl: {
     investPlansTitle: 'Plany Inwestycyjne Mining', currentRateLabel: 'Twoja obecna moc:', customAmountUsd: 'Własna kwota (USD):',
@@ -1861,6 +1903,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     earnedTodayLabel: 'Zarobiono Dziś', dailyMaxLabel: 'Limit Dzienny', connectingAdLabel: 'Łączenie reklamy...', watchingAdLabel: 'Oglądanie reklamy... (15s)',
     backToChannelsLabel: 'Powrót do Kanałów', listYourChannelLabel: 'Dodaj Kanał', mysteryCrateRoadmap: 'Mapa Tajnych Skrzynek', invitesLabel: 'Zaproszenia',
     congratulationsLabel: 'GRATULACJE!', activeHashrateLabel: 'Aktywny Hashrate', yieldPerHourLabel: 'Zysk / Godzina', dailyEstimateLabel: 'Szacunek Dzienny', sellMinedTokensUsdt: 'Sprzedaj Tokeny za USDT',
+    oneTimeVerification: 'Jednorazowa Weryfikacja', unlock500PowerTitle: 'Odblokuj +500 Mocy', join2ChannelsDesc: 'Dołącz do 2 oficjalnych kanałów poniżej, aby aktywować konto i odebrać 500 Mocy za darmo!',
+    validFriendsLabel: 'Ważni Znajomi', gramEarnedLabel: 'Zdobyte GRAM', noFriendsInvitedYet: 'Brak Zaproszonych Znajomych', noClaimsSubmittedYet: 'Brak Wypłat',
   },
   es: {
     investPlansTitle: 'Planes de Inversión Mining', currentRateLabel: 'Tu tasa actual:', customAmountUsd: 'Monto personalizado (USD):',
@@ -1896,6 +1940,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     earnedTodayLabel: 'Ganado Hoy', dailyMaxLabel: 'Máximo Diario', connectingAdLabel: 'Conectando anuncio...', watchingAdLabel: 'Viendo anuncio... (15s)',
     backToChannelsLabel: 'Volver a Canales', listYourChannelLabel: 'Anunciar Canal', mysteryCrateRoadmap: 'Ruta de Cajas Misteriosas', invitesLabel: 'Invitaciones',
     congratulationsLabel: '¡FELICIDADES!', activeHashrateLabel: 'Hashrate Activo', yieldPerHourLabel: 'Rendimiento / Hora', dailyEstimateLabel: 'Estimación Diaria', sellMinedTokensUsdt: 'Vender Tokens por USDT',
+    oneTimeVerification: 'Verificación Única', unlock500PowerTitle: 'Desbloquear +500 Poder', join2ChannelsDesc: '¡Únete a nuestros 2 canales oficiales abajo para activar tu cuenta y recibir 500 Poder gratis!',
+    validFriendsLabel: 'Amigos Válidos', gramEarnedLabel: 'GRAM Ganados', noFriendsInvitedYet: 'Aún Sin Amigos Invitados', noClaimsSubmittedYet: 'Sin Solicitudes',
   },
   tr: {
     investPlansTitle: 'Madencilik Yatırım Planları', currentRateLabel: 'Mevcut Hızınız:', customAmountUsd: 'Özel Tutar (USD):',
@@ -1931,6 +1977,8 @@ const EXTRA_UI_TRANSLATIONS: Record<LanguageCode, Partial<TranslationDictionary>
     earnedTodayLabel: 'Bugün Kazanılan', dailyMaxLabel: 'Günlük Limit', connectingAdLabel: 'Reklam bağlanıyor...', watchingAdLabel: 'Reklam izleniyor... (15sn)',
     backToChannelsLabel: 'Kanallara Dön', listYourChannelLabel: 'Kanalını Ekle', mysteryCrateRoadmap: 'Gizemli Sandık Haritası', invitesLabel: 'Davetler',
     congratulationsLabel: 'TEBRİKLER!', activeHashrateLabel: 'Aktif Hashrate', yieldPerHourLabel: 'Saatlik Getiri', dailyEstimateLabel: 'Günlük Tahmin', sellMinedTokensUsdt: 'Tokenleri USDT’ye Çevir',
+    oneTimeVerification: 'Tek Seferlik Doğrulama', unlock500PowerTitle: '+500 Güç Kilidini Aç', join2ChannelsDesc: 'Hesabınızı etkinleştirmek ve ücretsiz 500 Güç bonusunu almak için aşağıdaki 2 resmi kanala katılın!',
+    validFriendsLabel: 'Geçerli Arkadaşlar', gramEarnedLabel: 'Kazanılan GRAM', noFriendsInvitedYet: 'Henüz Arkadaş Davet Edilmedi', noClaimsSubmittedYet: 'Henüz Talep Yok',
   },
 };
 

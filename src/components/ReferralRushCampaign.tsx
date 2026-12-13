@@ -30,6 +30,7 @@ import { api } from '../services/api';
 import { getActiveTelegramId, TelegramService } from '../services/telegram';
 import { triggerHaptic } from '../utils/telegram';
 import { playFeedback } from '../services/sound';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface ReferralRushCampaignProps {
   isOpen: boolean;
@@ -94,6 +95,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
   onClose,
   onSummaryUpdate,
 }) => {
+  const { t } = useLanguage();
   const telegramId = getActiveTelegramId();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(() => {
@@ -422,7 +424,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl p-2.5 bg-[#0d1730] border border-cyan-500/30 flex items-center justify-between shadow-inner">
               <div>
-                <div className="text-[9.5px] font-cyber uppercase text-cyan-300 tracking-wider">Valid Friends</div>
+                <div className="text-[9.5px] font-cyber uppercase text-cyan-300 tracking-wider">{t.validFriendsLabel || 'Valid Friends'}</div>
                 <div className="text-xl font-black text-white leading-tight mt-0.5">
                   {stats.validReferrals}
                   <span className="text-[10px] font-bold text-slate-400 ml-1">
@@ -437,7 +439,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
 
             <div className="rounded-2xl p-2.5 bg-[#0d1730] border border-amber-500/30 flex items-center justify-between shadow-inner">
               <div>
-                <div className="text-[9.5px] font-cyber uppercase text-amber-300 tracking-wider">GRAM Earned</div>
+                <div className="text-[9.5px] font-cyber uppercase text-amber-300 tracking-wider">{t.gramEarnedLabel || 'GRAM Earned'}</div>
                 <div className="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-emerald-300 leading-tight mt-0.5">
                   {Number(stats.totalRewardsEarnedGram || 0).toFixed(2)}
                 </div>
@@ -694,7 +696,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
               {referralHistory.length === 0 ? (
                 <div className="rounded-2xl p-5 bg-[#0b1224] border border-[#1b2948] text-center space-y-1.5">
                   <Users className="w-7 h-7 text-cyan-400 mx-auto" />
-                  <div className="text-xs font-black text-white">No Friends Invited Yet</div>
+                  <div className="text-xs font-black text-white">{t.noFriendsInvitedYet || 'No Friends Invited Yet'}</div>
                   <p className="text-[11px] text-slate-400">
                     Share your link. New friends who complete {campaign.minQualifyingTasks} Promoter tasks become Valid!
                   </p>
@@ -727,7 +729,7 @@ export const ReferralRushCampaign: React.FC<ReferralRushCampaignProps> = ({
               {payoutHistory.length === 0 ? (
                 <div className="rounded-2xl p-5 bg-[#0b1224] border border-[#1b2948] text-center space-y-1.5">
                   <Gift className="w-7 h-7 text-amber-400 mx-auto" />
-                  <div className="text-xs font-black text-white">No Claims Submitted Yet</div>
+                  <div className="text-xs font-black text-white">{t.noClaimsSubmittedYet || 'No Claims Submitted Yet'}</div>
                   <p className="text-[11px] text-slate-400">
                     Reach 5 valid referrals to unlock your first GRAM reward!
                   </p>

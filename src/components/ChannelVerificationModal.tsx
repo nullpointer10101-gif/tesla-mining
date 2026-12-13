@@ -71,7 +71,7 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
       <div className="w-full max-w-sm max-h-[92dvh] overflow-y-auto scrollbar-none bg-gradient-to-b from-[#130616] via-[#0b030e] to-[#050106] border border-red-500/40 rounded-3xl p-4 xs:p-6 shadow-2xl relative text-center flex flex-col items-center">
         {/* Top Badge */}
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-[11px] font-bold text-red-400 uppercase tracking-widest mb-3">
-          <Shield className="w-3.5 h-3.5" /> 1-Time Verification
+          <Shield className="w-3.5 h-3.5" /> {t.oneTimeVerification || '1-Time Verification'}
         </div>
 
         {/* Big Gift Icon */}
@@ -83,10 +83,10 @@ export const ChannelVerificationModal: React.FC<ChannelVerificationModalProps> =
 
         {/* Heading */}
         <h2 className="text-xl font-black text-white tracking-wide">
-          Unlock <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-amber-400">+500 Power</span>
+          {t.unlock500PowerTitle || 'Unlock +500 Power'}
         </h2>
         <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed max-w-xs">
-          Join our 2 official channels below to activate your account and receive your free <strong className="text-amber-400">500 Power</strong> bonus!
+          {t.join2ChannelsDesc || 'Join our 2 official channels below to activate your account and receive your free 500 Power bonus!'}
         </p>
 
         {/* Channel Links Cards */}
