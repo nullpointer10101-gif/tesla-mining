@@ -346,6 +346,14 @@ export const adminApi = {
     return res.data;
   },
 
+  bulkActionPayouts: async (data: {
+    action: 'APPROVE' | 'REJECT';
+    rejectReason?: string;
+  }) => {
+    const res = await axios.post(`${API_BASE}/admin/payouts/bulk-action`, data, getAdminHeaders());
+    return res.data;
+  },
+
   getSettings: async () => {
     const res = await axios.get(`${API_BASE}/admin/settings`, getAdminHeaders());
     return res.data;

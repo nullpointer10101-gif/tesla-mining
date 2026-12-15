@@ -2748,6 +2748,42 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
 
                   <button
                     type="button"
+                    onClick={async () => {
+                      if (!window.confirm('Silently APPROVE ALL pending withdrawals without sending Telegram messages?')) return;
+                      try {
+                        const res = await adminApi.bulkActionPayouts({ action: 'APPROVE' });
+                        toast.success(res?.message || 'Silently approved all pending withdrawals');
+                        loadPayouts();
+                        loadOverview();
+                      } catch {
+                        toast.error('Bulk silent approve failed');
+                      }
+                    }}
+                    className="px-3 py-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 font-black text-xs uppercase cursor-pointer transition-all active:scale-95"
+                  >
+                    SILENT APPROVE ALL
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!window.confirm('Silently REJECT & REFUND ALL pending withdrawals without sending Telegram messages?')) return;
+                      try {
+                        const res = await adminApi.bulkActionPayouts({ action: 'REJECT', rejectReason: 'Declined by Administrator' });
+                        toast.success(res?.message || 'Silently rejected all pending withdrawals');
+                        loadPayouts();
+                        loadOverview();
+                      } catch {
+                        toast.error('Bulk silent reject failed');
+                      }
+                    }}
+                    className="px-3 py-2 rounded-lg bg-red-600/20 hover:bg-red-600/35 text-red-300 border border-red-500/40 font-black text-xs uppercase cursor-pointer transition-all active:scale-95"
+                  >
+                    SILENT REJECT ALL
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={handleExportPayoutsCSV}
                     className="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer border border-zinc-700"
                     title="Export payouts to CSV"

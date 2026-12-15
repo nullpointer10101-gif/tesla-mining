@@ -3023,6 +3023,50 @@ app.post('/api/admin/payouts/action', requireAdminAuth, async (req, res) => {
   return res.status(400).json({ error: 'Invalid action: must be APPROVE or REJECT' });
 });
 
+app.post('/api/admin/payouts/bulk-action', requireAdminAuth, async (req, res) => {
+  const { action, rejectReason } = req.body || {};
+  if (action !== 'APPROVE' && action !== 'REJECT') {
+    return res.status(400).json({ error: 'Invalid action: must be APPROVE or REJECT' });
+  }
+
+  const pending = (db.payouts || []).filter(p => p.status === 'PROCESSING' || p.status === 'PENDING');
+  let processed = 0;
+
+  for (const payout of pending) {
+    if (action === 'APPROVE') {
+      payout.status = 'COMPLETED';
+      payout.processedAt = Date.now();
+      payout.txHash = payout.txHash || `0x${Math.random().toString(16).substring(2, 20)}...`;
+      syncPayoutToSupabase(payout);
+      processed++;
+    } else {
+      payout.status = 'REJECTED';
+      payout.processedAt = Date.now();
+      payout.rejectReason = rejectReason || 'Declined by Administrator';
+      const user = await ensureUser(payout.telegramId);
+      user.usdBalance = Number(((user.usdBalance || 0) + (Number(payout.amountUsd) || 0)).toFixed(4));
+      user.totalWithdrawnUsd = Math.max(0, Number(((user.totalWithdrawnUsd || 0) - (Number(payout.amountUsd) || 0)).toFixed(4)));
+      saveDb(user);
+      syncPayoutToSupabase(payout);
+      processed++;
+    }
+  }
+
+  saveDb();
+  addAuditLog(
+    action === 'APPROVE' ? 'PAYOUT_SILENT_APPROVE_ALL' : 'PAYOUT_SILENT_REJECT_ALL',
+    `Silently ${action === 'APPROVE' ? 'approved' : 'rejected & refunded'} ${processed} pending withdrawal requests`,
+    'SuperAdmin'
+  );
+
+  return res.json({
+    success: true,
+    processed,
+    action,
+    message: `Silently ${action === 'APPROVE' ? 'approved' : 'rejected & refunded'} ${processed} pending withdrawals (0 Telegram notifications sent).`,
+  });
+});
+
 // 15.11 Dynamic Settings Management
 app.get('/api/admin/settings', requireAdminAuth, (req, res) => {
   res.json({
