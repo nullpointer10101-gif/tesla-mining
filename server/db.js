@@ -805,13 +805,13 @@ export function saveDb(targetUser = null) {
           const chunk = validUsers.slice(i, i + 50);
           const chunkIds = chunk.map(u => String(u.telegramId));
 
-          // ANTI-WIPE SHIELD: Fetch current Supabase values to ensure power & deposits never regress!
+          // ANTI-WIPE SHIELD: Fetch current Supabase values to ensure balances, power, deposits, referrals & join date NEVER regress!
           // If this pre-fetch fails, re-queue and abort batch rather than risking overwriting Supabase.
           let currentMap = new Map();
           let preFetchOk = false;
           try {
             const { data: existingRows, error: fetchError } = await supabase.from('users')
-              .select('telegram_id, power, total_deposited_usd, total_reinvested_usd')
+              .select('telegram_id, power, usd_balance, tokens, total_deposited_usd, total_withdrawn_usd, total_reinvested_usd, referred_by, created_at')
               .in('telegram_id', chunkIds);
             if (!fetchError && Array.isArray(existingRows)) {
               existingRows.forEach(r => currentMap.set(String(r.telegram_id), r));
@@ -828,23 +828,48 @@ export function saveDb(targetUser = null) {
             continue;
           }
 
+          const nowTs = Date.now();
           const rows = chunk.map(u => {
             const current = currentMap.get(String(u.telegramId));
+            const allowBalanceDecrease = Boolean(u._allowBalanceDecreaseUntil && u._allowBalanceDecreaseUntil > nowTs);
+            const allowPowerDecrease = Boolean(u._allowPowerDecreaseUntil && u._allowPowerDecreaseUntil > nowTs);
+
             let safePower = Number(u.power) || 100;
-            const safeUsd = Math.max(0, Number(u.usdBalance) || 0);
-            const safeTokens = Math.max(0, Number(u.tokens) || 0);
+            let safeUsd = Math.max(0, Number(u.usdBalance) || 0);
+            let safeTokens = Math.max(0, Number(u.tokens) || 0);
             let safeDep = Number(u.totalDepositedUsd) || 0;
-            const safeWith = Math.max(0, Number(u.totalWithdrawnUsd) || 0);
+            let safeWith = Math.max(0, Number(u.totalWithdrawnUsd) || 0);
             let safeReinv = Number(u.totalReinvestedUsd) || 0;
+            let safeRefBy = u.referredBy || null;
+            let safeCreatedAt = Number(u.createdAt) || nowTs;
 
             if (current) {
-              safePower = Math.max(safePower, Number(current.power) || 0);
+              if (!allowPowerDecrease) {
+                safePower = Math.max(safePower, Number(current.power) || 0);
+              }
+              if (!allowBalanceDecrease) {
+                safeUsd = Math.max(safeUsd, Number(current.usd_balance) || 0);
+                safeTokens = Math.max(safeTokens, Number(current.tokens) || 0);
+              }
               safeDep = Math.max(safeDep, Number(current.total_deposited_usd) || 0);
+              safeWith = Math.max(safeWith, Number(current.total_withdrawn_usd) || 0);
               safeReinv = Math.max(safeReinv, Number(current.total_reinvested_usd) || 0);
+              safeRefBy = safeRefBy || current.referred_by || null;
+              const curCreated = Number(current.created_at) || 0;
+              if (curCreated > 0 && safeCreatedAt > 0) {
+                safeCreatedAt = Math.min(safeCreatedAt, curCreated);
+              } else if (curCreated > 0) {
+                safeCreatedAt = curCreated;
+              }
 
               u.power = safePower;
+              u.usdBalance = safeUsd;
+              u.tokens = safeTokens;
               u.totalDepositedUsd = safeDep;
+              u.totalWithdrawnUsd = safeWith;
               u.totalReinvestedUsd = safeReinv;
+              u.referredBy = safeRefBy;
+              u.createdAt = safeCreatedAt;
             }
 
             return {
@@ -854,16 +879,16 @@ export function saveDb(targetUser = null) {
               usd_balance: safeUsd,
               tokens: safeTokens,
               power: safePower,
-              is_agent_active: Boolean(u.isAgentActive && u.agentExpiresAt && u.agentExpiresAt > Date.now()),
+              is_agent_active: Boolean(u.isAgentActive && u.agentExpiresAt && u.agentExpiresAt > nowTs),
               agent_started_at: Number(u.agentStartedAt) || 0,
               agent_expires_at: Number(u.agentExpiresAt) || 0,
-              last_harvest_at: Number(u.lastHarvestAt) || Date.now(),
+              last_harvest_at: Number(u.lastHarvestAt) || nowTs,
               total_deposited_usd: safeDep,
               total_withdrawn_usd: safeWith,
               total_reinvested_usd: safeReinv,
               referral_code: u.referralCode || String(u.telegramId),
-              referred_by: u.referredBy || null,
-              created_at: Number(u.createdAt) || Date.now(),
+              referred_by: safeRefBy,
+              created_at: safeCreatedAt,
             };
           });
 
@@ -905,33 +930,68 @@ export function getEffectiveMath() {
   };
 }
 
-// Write a single user record directly to Supabase immediately (with anti-wipe guard)
+// Write a single user record directly to Supabase immediately (with full anti-wipe guard)
 export async function syncUserImmediatelyToSupabase(user) {
   if (!isSupabaseConfigured() || !user || !user.telegramId || user._isPlaceholder || !user._isHydrated) return;
   try {
     const tgId = String(user.telegramId);
+    const nowTs = Date.now();
+    const allowBalanceDecrease = Boolean(user._allowBalanceDecreaseUntil && user._allowBalanceDecreaseUntil > nowTs);
+    const allowPowerDecrease = Boolean(user._allowPowerDecreaseUntil && user._allowPowerDecreaseUntil > nowTs);
+
     let safePower = Number(user.power) || 100;
-    const safeUsd = Math.max(0, Number(user.usdBalance) || 0);
-    const safeTokens = Math.max(0, Number(user.tokens) || 0);
+    let safeUsd = Math.max(0, Number(user.usdBalance) || 0);
+    let safeTokens = Math.max(0, Number(user.tokens) || 0);
     let safeDep = Number(user.totalDepositedUsd) || 0;
-    const safeWith = Math.max(0, Number(user.totalWithdrawnUsd) || 0);
+    let safeWith = Math.max(0, Number(user.totalWithdrawnUsd) || 0);
     let safeReinv = Number(user.totalReinvestedUsd) || 0;
+    let safeRefBy = user.referredBy || null;
+    let safeCreatedAt = Number(user.createdAt) || nowTs;
 
     try {
-      const { data: existing } = await supabase.from('users')
-        .select('power, total_deposited_usd, total_reinvested_usd')
+      const { data: existing, error: fetchError } = await supabase.from('users')
+        .select('power, usd_balance, tokens, total_deposited_usd, total_withdrawn_usd, total_reinvested_usd, referred_by, created_at')
         .eq('telegram_id', tgId)
         .maybeSingle();
+      if (fetchError) {
+        // Abort immediate upsert if pre-fetch fails so we never overwrite blindly; queue via saveDb instead
+        pendingUsersToSync.add(user);
+        saveDb(user);
+        return;
+      }
       if (existing) {
-        safePower = Math.max(safePower, Number(existing.power) || 0);
+        if (!allowPowerDecrease) {
+          safePower = Math.max(safePower, Number(existing.power) || 0);
+        }
+        if (!allowBalanceDecrease) {
+          safeUsd = Math.max(safeUsd, Number(existing.usd_balance) || 0);
+          safeTokens = Math.max(safeTokens, Number(existing.tokens) || 0);
+        }
         safeDep = Math.max(safeDep, Number(existing.total_deposited_usd) || 0);
+        safeWith = Math.max(safeWith, Number(existing.total_withdrawn_usd) || 0);
         safeReinv = Math.max(safeReinv, Number(existing.total_reinvested_usd) || 0);
+        safeRefBy = safeRefBy || existing.referred_by || null;
+        const curCreated = Number(existing.created_at) || 0;
+        if (curCreated > 0 && safeCreatedAt > 0) {
+          safeCreatedAt = Math.min(safeCreatedAt, curCreated);
+        } else if (curCreated > 0) {
+          safeCreatedAt = curCreated;
+        }
 
         user.power = safePower;
+        user.usdBalance = safeUsd;
+        user.tokens = safeTokens;
         user.totalDepositedUsd = safeDep;
+        user.totalWithdrawnUsd = safeWith;
         user.totalReinvestedUsd = safeReinv;
+        user.referredBy = safeRefBy;
+        user.createdAt = safeCreatedAt;
       }
-    } catch (_) {}
+    } catch (_) {
+      pendingUsersToSync.add(user);
+      saveDb(user);
+      return;
+    }
 
     const row = {
       telegram_id: tgId,
@@ -940,20 +1000,116 @@ export async function syncUserImmediatelyToSupabase(user) {
       usd_balance: safeUsd,
       tokens: safeTokens,
       power: safePower,
-      is_agent_active: Boolean(user.isAgentActive && user.agentExpiresAt && user.agentExpiresAt > Date.now()),
+      is_agent_active: Boolean(user.isAgentActive && user.agentExpiresAt && user.agentExpiresAt > nowTs),
       agent_started_at: Number(user.agentStartedAt) || 0,
       agent_expires_at: Number(user.agentExpiresAt) || 0,
-      last_harvest_at: Number(user.lastHarvestAt) || Date.now(),
+      last_harvest_at: Number(user.lastHarvestAt) || nowTs,
       total_deposited_usd: safeDep,
       total_withdrawn_usd: safeWith,
       total_reinvested_usd: safeReinv,
       referral_code: user.referralCode || tgId,
-      referred_by: user.referredBy || null,
-      created_at: Number(user.createdAt) || Date.now(),
+      referred_by: safeRefBy,
+      created_at: safeCreatedAt,
     };
     await supabase.from('users').upsert([row], { onConflict: 'telegram_id' });
   } catch (err) {
     console.error('[Supabase syncUserImmediately error]:', err.message);
+  }
+}
+
+// Fast incremental sync for Admin Panel (fetches latest registered/active users in <50ms)
+export async function syncRecentUsersFromSupabase(limit = 200) {
+  if (!isSupabaseConfigured()) return 0;
+  try {
+    const { data: recentRows, error } = await supabase
+      .from('users')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error || !Array.isArray(recentRows)) return 0;
+    const now = Date.now();
+    let merged = 0;
+    for (const u of recentRows) {
+      const tgIdStr = String(u.telegram_id || '');
+      if (!/^\d{6,12}$/.test(tgIdStr)) continue;
+      const existing = db.users[tgIdStr];
+      // Preserve live in-memory state if hydrated & recently active
+      if (existing && existing._isHydrated && existing.lastSeenAt && (now - existing.lastSeenAt) < 5 * 60 * 1000) {
+        continue;
+      }
+      const power = Math.max(Number(u.power) || 0, Number(existing?.power) || 0) || 100;
+      const usdBalance = Math.max(Number(u.usd_balance) || 0, Number(existing?.usdBalance) || 0);
+      const tokens = Math.max(Number(u.tokens) || 0, Number(existing?.tokens) || 0);
+      const totalDepositedUsd = Math.max(Number(u.total_deposited_usd) || 0, Number(existing?.totalDepositedUsd) || 0);
+      const totalWithdrawnUsd = Math.max(Number(u.total_withdrawn_usd) || 0, Number(existing?.totalWithdrawnUsd) || 0);
+      const totalReinvestedUsd = Math.max(Number(u.total_reinvested_usd) || 0, Number(existing?.totalReinvestedUsd) || 0);
+      const createdAt = (Number(u.created_at) > 0 && Number(existing?.createdAt) > 0)
+        ? Math.min(Number(u.created_at), Number(existing.createdAt))
+        : (Number(u.created_at) || Number(existing?.createdAt) || now);
+      const agentExpiresAt = Math.max(Number(u.agent_expires_at) || 0, Number(existing?.agentExpiresAt) || 0);
+      const agentStartedAt = Math.max(Number(u.agent_started_at) || 0, Number(existing?.agentStartedAt) || 0);
+      const lastHarvestAt = Math.max(Number(u.last_harvest_at) || 0, Number(existing?.lastHarvestAt) || 0) || now;
+      const isAgentActive = Boolean((u.is_agent_active || existing?.isAgentActive) && agentExpiresAt && agentExpiresAt > now);
+
+      db.users[tgIdStr] = {
+        ...(existing || {}),
+        telegramId: tgIdStr,
+        username: u.username || existing?.username || `user_${tgIdStr}`,
+        fullName: u.full_name || existing?.fullName || `Miner #${tgIdStr.slice(-4)}`,
+        usdBalance,
+        tokens,
+        power,
+        isAgentActive,
+        agentStartedAt,
+        agentExpiresAt,
+        lastHarvestAt,
+        totalDepositedUsd,
+        totalWithdrawnUsd,
+        totalReinvestedUsd,
+        referralCode: u.referral_code || existing?.referralCode || tgIdStr,
+        referredBy: u.referred_by || existing?.referredBy || null,
+        claimedTasks: existing?.claimedTasks || [],
+        claimedChannelBonus: Boolean(existing?.claimedChannelBonus || power > 100 || totalDepositedUsd > 0),
+        dailyAdsWatched: existing?.dailyAdsWatched || { date: new Date().toISOString().slice(0, 10), count: 0, lastWatchedAt: 0 },
+        hasStartedBot: true,
+        createdAt,
+        lastSeenAt: existing?.lastSeenAt || createdAt,
+        verifiedDepositNow: Math.max(Number(existing?.verifiedDepositNow) || 0, totalDepositedUsd),
+        withdrawalUnlocked: Boolean(existing?.withdrawalUnlocked || totalDepositedUsd >= 3.0),
+        _isHydrated: true,
+        _isPlaceholder: false,
+      };
+      merged++;
+    }
+    return merged;
+  } catch (err) {
+    console.warn('[syncRecentUsersFromSupabase] Warning:', err.message);
+    return 0;
+  }
+}
+
+// Automated rolling backup of local database snapshot (keeps latest 5 backups)
+export async function createAutomatedBackup(label = 'auto') {
+  try {
+    const backupDir = path.join(DATA_DIR, 'backups');
+    if (!fs.existsSync(backupDir)) {
+      await fs.promises.mkdir(backupDir, { recursive: true });
+    }
+    const ts = new Date().toISOString().replace(/[:.]/g, '-');
+    const backupPath = path.join(backupDir, `database_${label}_${ts}.json`);
+    const diskDb = { ...db };
+    await fs.promises.writeFile(backupPath, JSON.stringify(diskDb));
+    const files = (await fs.promises.readdir(backupDir))
+      .filter(f => f.startsWith(`database_${label}_`) && f.endsWith('.json'))
+      .sort();
+    while (files.length > 5) {
+      const oldest = files.shift();
+      if (oldest) await fs.promises.unlink(path.join(backupDir, oldest)).catch(() => {});
+    }
+    return backupPath;
+  } catch (e) {
+    console.warn('[Backup] Automated backup warning:', e.message);
+    return null;
   }
 }
 
@@ -1085,7 +1241,9 @@ export async function ensureUser(telegramId) {
               lastWatchedAt: 0,
             },
             hasStartedBot: true,
-            createdAt: Number(u.created_at) || existing.createdAt || now,
+            createdAt: (Number(u.created_at) > 0 && Number(existing.createdAt) > 0)
+              ? Math.min(Number(u.created_at), Number(existing.createdAt))
+              : (Number(u.created_at) || Number(existing.createdAt) || now),
             lastSeenAt: now,
             verifiedDepositNow,
             withdrawalUnlocked: verifiedDepositNow >= 3.0,
@@ -1288,6 +1446,13 @@ export function adjustUser(telegramId, { usdDelta = 0, tokensDelta = 0, powerDel
     power: user.power,
   };
 
+  if (usdDelta < 0 || tokensDelta < 0) {
+    user._allowBalanceDecreaseUntil = Date.now() + 15000;
+  }
+  if (powerDelta < 0) {
+    user._allowPowerDecreaseUntil = Date.now() + 15000;
+  }
+
   if (usdDelta) user.usdBalance = Math.max(0, user.usdBalance + Number(usdDelta));
   if (tokensDelta) user.tokens = Math.max(0, user.tokens + Number(tokensDelta));
   if (powerDelta) user.power = Math.max(0, user.power + Number(powerDelta));
@@ -1306,6 +1471,7 @@ export function adjustUser(telegramId, { usdDelta = 0, tokensDelta = 0, powerDel
   }
 
   saveDb(user);
+  syncUserImmediatelyToSupabase(user).catch(() => {});
 
   addAuditLog(
     'USER_ADJUST',

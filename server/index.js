@@ -41,6 +41,8 @@ import {
   syncCampaignToSupabase,
   deleteCampaignFromSupabase,
   initSupabaseSync,
+  syncRecentUsersFromSupabase,
+  createAutomatedBackup,
   syncUserImmediatelyToSupabase,
   isBannedTask,
   withUserLock,
@@ -509,6 +511,7 @@ app.post('/api/power/buy', async (req, res) => {
     harvestUserTokens(user);
 
     const powerGained = Math.floor(amount * AILAB_MATH.POWER_PER_USD);
+    user._allowBalanceDecreaseUntil = Date.now() + 10000;
     user.usdBalance -= amount;
     user.power += powerGained;
 
@@ -556,6 +559,7 @@ app.post('/api/tokens/sell', async (req, res) => {
     }
 
     const usdGained = amount * AILAB_MATH.USD_PER_TOKEN;
+    user._allowBalanceDecreaseUntil = Date.now() + 10000;
     user.tokens -= amount;
     user.usdBalance += usdGained;
 
@@ -603,6 +607,7 @@ app.post('/api/reinvest', async (req, res) => {
     const bonusPower = Math.floor(basePower * (AILAB_MATH.REINVEST_BONUS_PERCENT / 100));
     const totalPowerGained = basePower + bonusPower;
 
+    user._allowBalanceDecreaseUntil = Date.now() + 10000;
     user.usdBalance -= amount;
     user.power += totalPowerGained;
     user.totalReinvestedUsd = (user.totalReinvestedUsd || 0) + amount;
@@ -780,6 +785,7 @@ app.post('/api/payout/request', async (req, res) => {
     return res.status(400).json({ error: 'Insufficient USD balance' });
   }
 
+  user._allowBalanceDecreaseUntil = Date.now() + 10000;
   user.usdBalance -= amount;
   user.totalWithdrawnUsd = (user.totalWithdrawnUsd || 0) + amount;
 
@@ -2148,9 +2154,10 @@ app.post('/api/admin/auth', (req, res) => {
 let lastOverviewSyncTime = 0;
 app.get('/api/admin/overview', requireAdminAuth, async (req, res) => {
   const now = Date.now();
-  if (now - lastOverviewSyncTime > 60 * 1000) {
+  // Fast incremental sync (<50ms, 5s throttle) so newly joined users appear immediately
+  if (now - lastOverviewSyncTime > 5 * 1000) {
     try {
-      await initSupabaseSync();
+      await syncRecentUsersFromSupabase(250);
       lastOverviewSyncTime = now;
     } catch (_) {}
   }
@@ -2184,6 +2191,18 @@ app.get('/api/admin/overview', requireAdminAuth, async (req, res) => {
     totalWithdrawn += (u.totalWithdrawnUsd || 0);
     totalReinvested += (u.totalReinvestedUsd || 0);
     totalUsdBalance += (u.usdBalance || 0);
+  }
+
+  let totalUsersCount = users.length;
+  if (isSupabaseConfigured()) {
+    try {
+      const [totalRes, todayRes] = await Promise.all([
+        supabase.from('users').select('*', { count: 'exact', head: true }),
+        supabase.from('users').select('*', { count: 'exact', head: true }).gte('created_at', startOfToday),
+      ]);
+      if (typeof totalRes?.count === 'number' && totalRes.count > 0) totalUsersCount = totalRes.count;
+      if (typeof todayRes?.count === 'number') joinedToday = Math.max(joinedToday, todayRes.count);
+    } catch (_) {}
   }
 
   const deposits = (db.deposits || []).filter(
@@ -2220,14 +2239,6 @@ app.get('/api/admin/overview', requireAdminAuth, async (req, res) => {
     .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
     .slice(0, 20);
 
-  let totalUsersCount = users.length;
-  if (isSupabaseConfigured()) {
-    try {
-      const { count } = await supabase.from('users').select('*', { count: 'exact', head: true });
-      if (typeof count === 'number' && count > 0) totalUsersCount = count;
-    } catch (_) {}
-  }
-
   res.json({
     metrics: {
       totalUsers: totalUsersCount,
@@ -2261,9 +2272,16 @@ app.get('/api/admin/overview', requireAdminAuth, async (req, res) => {
 });
 
 // 15.3 Admin Users List (Search, Filter, Pagination, Sorting)
-app.get('/api/admin/users', requireAdminAuth, (req, res) => {
+app.get('/api/admin/users', requireAdminAuth, async (req, res) => {
   const { search = '', filter = 'all', sortBy = 'newest', page = 1, limit = 50 } = req.query;
   const now = Date.now();
+  // Ensure newly registered users from Supabase are always in cache immediately
+  if (now - lastOverviewSyncTime > 5 * 1000) {
+    try {
+      await syncRecentUsersFromSupabase(250);
+      lastOverviewSyncTime = now;
+    } catch (_) {}
+  }
   
   // Pre-calculate referral counts map
   const refCounts = {};
@@ -2645,9 +2663,10 @@ app.post('/api/admin/users/:telegramId/notes', requireAdminAuth, async (req, res
 
 
 // 15.4 Admin Adjust User Balance / Power / Session
-app.post('/api/admin/users/adjust', requireAdminAuth, (req, res) => {
+app.post('/api/admin/users/adjust', requireAdminAuth, async (req, res) => {
   const { telegramId, usdDelta, tokensDelta, powerDelta, isAgentActive, resetSession, reason } = req.body;
   if (!telegramId) return res.status(400).json({ error: 'telegramId is required' });
+  await ensureUser(telegramId);
   const user = adjustUser(telegramId, {
     usdDelta: parseFloat(usdDelta) || 0,
     tokensDelta: parseFloat(tokensDelta) || 0,
@@ -4153,11 +4172,12 @@ app.get('/api/admin/referral-campaign/export', requireAdminAuth, (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Tesla Mining Farm Backend running on http://localhost:${PORT}`);
-  // Continuous database sync: Pull newly registered users from Supabase every 3 minutes
-  // Passive sync: Pull newly registered users from Supabase every 6 hours (on-demand ensureUser handles active users)
+  // Automated rolling database backups (30s after boot + every 6 hours)
+  setTimeout(() => { createAutomatedBackup('auto').catch(() => {}); }, 30000);
   setInterval(async () => {
     try {
       await initSupabaseSync();
+      await createAutomatedBackup('auto');
     } catch (_) {}
   }, 6 * 60 * 60 * 1000);
 

@@ -201,25 +201,27 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    refreshUserData();
-
-    // Background prefetch referrals & tasks so switching tabs renders in 0ms
-    const uid = getActiveTelegramId();
-    Promise.allSettled([
-      api.getTasks(uid).then((tasks) => {
-        if (Array.isArray(tasks)) {
-          localStorage.setItem(`tesla_cache_tasks_${uid}`, JSON.stringify(tasks));
-        }
-      }),
-      api.getReferrals(uid).then((refs) => {
-        if (refs) {
-          if (refs.referralLink && refs.referralLink.includes('startapp=')) {
-            refs.referralLink = refs.referralLink.replace('startapp=', 'start=');
+    let cancelled = false;
+    refreshUserData().finally(() => {
+      if (cancelled) return;
+      // Background prefetch referrals & tasks after primary user state is loaded
+      const uid = getActiveTelegramId();
+      Promise.allSettled([
+        api.getTasks(uid).then((tasks) => {
+          if (Array.isArray(tasks)) {
+            localStorage.setItem(`tesla_cache_tasks_${uid}`, JSON.stringify(tasks));
           }
-          localStorage.setItem(`tesla_cache_referrals_${uid}`, JSON.stringify(refs));
-        }
-      }),
-    ]).catch(() => { });
+        }),
+        api.getReferrals(uid).then((refs) => {
+          if (refs) {
+            if (refs.referralLink && refs.referralLink.includes('startapp=')) {
+              refs.referralLink = refs.referralLink.replace('startapp=', 'start=');
+            }
+            localStorage.setItem(`tesla_cache_referrals_${uid}`, JSON.stringify(refs));
+          }
+        }),
+      ]).catch(() => { });
+    });
 
     // Bandwidth saver: poll every 35s, pause when backgrounded
     const interval = setInterval(() => {
@@ -230,6 +232,7 @@ export const App: React.FC = () => {
     const onVisible = () => { if (!document.hidden) refreshUserData(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      cancelled = true;
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
     };

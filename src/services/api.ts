@@ -49,7 +49,7 @@ export const api = {
         const startApp = urlParams.get('startapp') || urlParams.get('start') || (window as any).Telegram?.WebApp?.initDataUnsafe?.start_param;
         if (startApp) refParam = `?startapp=${encodeURIComponent(startApp)}`;
       }
-      const res = await axios.get(`${API_BASE}/user/${telegramId}${refParam}`);
+      const res = await axios.get(`${API_BASE}/user/${telegramId}${refParam}`, { timeout: 10000 });
       return res.data;
     } catch (e) {
       console.warn('API error, falling back to local user:', e);

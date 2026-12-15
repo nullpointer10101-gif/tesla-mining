@@ -854,13 +854,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   useEffect(() => {
     if (isAuthenticated) {
       loadAllData();
-      const interval = setInterval(() => {
+      const refreshLiveStats = () => {
         if (typeof document !== 'undefined' && document.hidden) return;
         loadOverview();
-      }, 120000);
-      return () => clearInterval(interval);
+        loadUsers();
+      };
+      const interval = setInterval(refreshLiveStats, 30000);
+      const onVis = () => {
+        if (typeof document !== 'undefined' && !document.hidden) {
+          refreshLiveStats();
+        }
+      };
+      document.addEventListener('visibilitychange', onVis);
+      return () => {
+        clearInterval(interval);
+        document.removeEventListener('visibilitychange', onVis);
+      };
     }
-  }, [isAuthenticated, loadAllData, loadOverview]);
+  }, [isAuthenticated, loadAllData, loadOverview, loadUsers]);
 
   // Auto-resume live polling if a broadcast is still in-progress when page loads / tab switches
   useEffect(() => {
