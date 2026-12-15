@@ -4,8 +4,8 @@ import { triggerHaptic } from '../utils/telegram';
 import { playFeedback } from '../services/sound';
 import { useLanguage } from '../i18n/LanguageContext';
 
-// 7-day Christmas campaign window (Dec 13 – Dec 20, 2026 UTC)
-export const CHRISTMAS_CAMPAIGN_END_MS = Date.UTC(2026, 11, 20, 23, 59, 59);
+// 2-day Christmas campaign window (Dec 15 – Dec 17, 2026 UTC)
+export const CHRISTMAS_CAMPAIGN_END_MS = Date.UTC(2026, 11, 17, 23, 59, 59);
 
 interface ChristmasFloatingButtonProps {
   onClick: () => void;

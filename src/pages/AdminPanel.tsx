@@ -100,11 +100,11 @@ export const LOCKED_MASTER_WALLETS = [
 export const PREBUILT_TEMPLATES = [
   {
     "id": "christmas_50_roi_7days",
-    "title": "🎅 Santa 7-Day Event: 100% ROI (2X) • $50–$1,000",
+    "title": "🎅 Santa 2-Day Event: 100% ROI (2X) • $50–$1,000",
     "category": "XMAS 100% ROI",
     "tagColor": "text-red-400 bg-red-500/10 border-red-500/30",
     "photoUrl": "https://tesla-mining.pages.dev/assets/promos/santa_christmas_promo.jpg",
-    "message": "🎁 <b>SANTA CLAUS 7-DAY EVENT — 100% ROI (2X)!</b> ✨\n\n⚡ Invest <b>$50 – $1,000</b> &amp; double your return in <b>7 Days</b>:\n🪙 <b>$50</b> ➔ $100 | <b>$100</b> ➔ $200 | <b>$250</b> ➔ $500\n👑 <b>$500</b> ➔ $1,000 | <b>$1,000</b> ➔ $2,000\n\n✅ All coins auto-verified • FCFS 1st 30,000 users\n💎 Live TX proofs: @TeslaMiningPayouts 👇",
+    "message": "🎁 <b>SANTA CLAUS 2-DAY EVENT — 100% ROI (2X)!</b> ✨\n\n⚡ Invest <b>$50 – $1,000</b> &amp; double your return in <b>2 Days</b>:\n🪙 <b>$50</b> ➔ $100 | <b>$100</b> ➔ $200 | <b>$250</b> ➔ $500\n👑 <b>$500</b> ➔ $1,000 | <b>$1,000</b> ➔ $2,000\n\n✅ All coins auto-verified • FCFS 1st 30,000 users\n💎 Live TX proofs: @TeslaMiningPayouts 👇",
     "button1Text": "🎁 Open Santa 100% ROI ➔",
     "button1Url": "https://tesla-mining.pages.dev/?campaign=christmas",
     "button2Text": "💎 Live TX Proofs",
@@ -114,11 +114,11 @@ export const PREBUILT_TEMPLATES = [
   },
   {
     "id": "christmas_whale_1k_vault",
-    "title": "👑 Santa Whale Vault: $100 – $1,000 (2X in 7D)",
+    "title": "👑 Santa Whale Vault: $100 – $1,000 (2X in 2D)",
     "category": "XMAS VIP",
     "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
     "photoUrl": "https://tesla-mining.pages.dev/assets/promos/santa_christmas_promo.jpg",
-    "message": "👑 <b>SANTA WHALE VAULT — 100% ROI IN 7 DAYS!</b> 🚀\n\n💸 Deposit in <b>USDT, TON, ETH, Base, BNB, TRX or SOL</b>:\n🔥 <b>$100</b> ➔ $200 | <b>$500</b> ➔ $1,000 | <b>$1,000</b> ➔ $2,000\n\n⚡ Hurry — FCFS 1st 30,000 users • Proofs in @TeslaMiningPayouts 👇",
+    "message": "👑 <b>SANTA WHALE VAULT — 100% ROI IN 2 DAYS!</b> 🚀\n\n💸 Deposit in <b>USDT, TON, ETH, Base, BNB, TRX or SOL</b>:\n🔥 <b>$100</b> ➔ $200 | <b>$500</b> ➔ $1,000 | <b>$1,000</b> ➔ $2,000\n\n⚡ Hurry — FCFS 1st 30,000 users • Proofs in @TeslaMiningPayouts 👇",
     "button1Text": "🚀 Claim 2X Return Now ➔",
     "button1Url": "https://tesla-mining.pages.dev/?campaign=christmas",
     "button2Text": "💎 Live TX Proofs",

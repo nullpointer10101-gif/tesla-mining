@@ -48,7 +48,7 @@ const XMAS_PLANS = [
     titleKey: 'xmasPlanSleigh',
     fallbackTitle: 'Sleigh Cluster',
     tagKey: 'xmasTag2x7d',
-    fallbackTag: '2X IN 7D',
+    fallbackTag: '2X IN 2D',
   },
   {
     amount: 500,
@@ -105,7 +105,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
   const selectedPlan = XMAS_PLANS.find((p) => p.amount === selectedAmount) || XMAS_PLANS[1];
   const profitUsd = Number((selectedAmount * 1.0).toFixed(2));
   const totalReturnUsd = Number((selectedAmount + profitUsd).toFixed(2));
-  const dailyProfitUsd = (profitUsd / 7).toFixed(2);
+  const dailyProfitUsd = (profitUsd / 2).toFixed(2);
 
   const handleInvestNow = async () => {
     try {
@@ -158,7 +158,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
           <div className="flex items-center justify-between gap-2 relative z-10">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-300/15 border border-amber-200/40 text-amber-200 text-[9.5px] font-black uppercase tracking-wider">
               <Sparkles className="w-3 h-3 text-amber-300" />
-              <span>{t.xmasBadge || '7-Day Christmas Event • 100% ROI (2X)'}</span>
+              <span>{t.xmasBadge || '2-Day Christmas Event • 100% ROI (2X)'}</span>
             </div>
             <button
               type="button"
@@ -182,7 +182,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
                 {t.xmasTitle || 'Santa Claus 100% ROI Vault'}
               </h2>
               <p className="text-[11px] text-emerald-200/90 font-medium mt-0.5">
-                {t.xmasSubtitle || 'Invest $50 – $1,000 → Double to +100% ROI in 7 Days'}
+                {t.xmasSubtitle || 'Invest $50 – $1,000 → Double to +100% ROI in 2 Days'}
               </p>
             </div>
           </div>
@@ -263,7 +263,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
                     {selectedAmount === 1000 && <Crown className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
                   </div>
                   <div className="text-[10px] text-emerald-300 font-bold">
-                    {t.xmasFullPayout7d || 'Full Payout in 7 Days'} • +${dailyProfitUsd}/day
+                    {t.xmasFullPayout7d || 'Full Payout in 2 Days'} • +${dailyProfitUsd}/day
                   </div>
                 </div>
               </div>
@@ -285,18 +285,18 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
                 <div className="text-[10px] text-emerald-400 font-extrabold mt-1">+${profitUsd}</div>
               </div>
               <div>
-                <div className="text-[8.5px] text-amber-200 font-bold uppercase">{t.xmasReturn7d || '7-Day Return'}</div>
+                <div className="text-[8.5px] text-amber-200 font-bold uppercase">{t.xmasReturn7d || '2-Day Return'}</div>
                 <div className="text-amber-300 font-black text-base sm:text-lg">${totalReturnUsd.toLocaleString()}</div>
               </div>
             </div>
 
-            {/* 7-Day Milestone Track */}
+            {/* 2-Day Milestone Track */}
             <div className="mt-2.5 flex items-center justify-between text-[9px] text-slate-300 font-bold px-1">
-              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-300" /> Day 1: Active</span>
+              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-300" /> Start: ${selectedAmount}</span>
               <span className="flex-1 h-[1px] bg-white/15 mx-2" />
-              <span>Day 4: +50%</span>
+              <span>Day 1: +50%</span>
               <span className="flex-1 h-[1px] bg-white/15 mx-2" />
-              <span className="text-emerald-300 flex items-center gap-1">Day 7: ${totalReturnUsd.toLocaleString()} <span className="w-2 h-2 rounded-full bg-emerald-400" /></span>
+              <span className="text-emerald-300 flex items-center gap-1">Day 2: ${totalReturnUsd.toLocaleString()} <span className="w-2 h-2 rounded-full bg-emerald-400" /></span>
             </div>
           </div>
 
