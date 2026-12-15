@@ -21,6 +21,7 @@ export const EarnPage: React.FC = () => {
     paidReferrals?: number;
     totalCommissionTokens: number;
     totalCommissionUsd: number;
+    levelCounts?: { 1: number; 2: number; 3: number };
     levels: { 1: any[]; 2: any[]; 3: any[] };
   }>(() => {
     const uid = getActiveTelegramId();
@@ -88,7 +89,10 @@ export const EarnPage: React.FC = () => {
     setActiveLevel(lvl);
   };
 
-  const currentLevelList = referralData.levels[activeLevel] || [];
+  const currentLevelList = (referralData.levels[activeLevel] || [])
+    .slice()
+    .sort((a, b) => (Number(b.joinedAt) || 0) - (Number(a.joinedAt) || 0))
+    .slice(0, 10);
 
   return (
     <div className="w-full max-w-md mx-auto px-2 sm:px-3 pt-1 pb-6 flex flex-col items-center select-none">
@@ -224,7 +228,7 @@ export const EarnPage: React.FC = () => {
             {/* Level Selector Pills */}
             <div className="grid grid-cols-3 gap-1 bg-[#080d1c]/95 p-1 rounded-2xl border border-[#182444]">
               {([1, 2, 3] as const).map((lvl) => {
-                const count = (referralData.levels[lvl] || []).length;
+                const count = referralData.levelCounts?.[lvl] ?? (referralData.levels[lvl] || []).length;
                 const pct = lvl === 1 ? '15%' : lvl === 2 ? '7%' : '2%';
                 return (
                   <button

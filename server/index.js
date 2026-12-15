@@ -1658,6 +1658,11 @@ app.get('/api/referrals/:telegramId', async (req, res) => {
   // Qualified direct referrals count from full L1 list
   const qualifiedDirectCount = level1.filter(r => r.verified).length;
 
+  const sortLatest10 = (arr) => arr
+    .slice()
+    .sort((a, b) => (Number(b.joinedAt) || 0) - (Number(a.joinedAt) || 0))
+    .slice(0, 10);
+
   const responsePayload = {
     referralLink: `https://t.me/teslaFarmbot?start=${cleanId}`,
     totalReferrals: allRefs.length,
@@ -1667,10 +1672,15 @@ app.get('/api/referrals/:telegramId', async (req, res) => {
     paidReferrals: allRefs.filter(r => r.isPaid).length,
     totalCommissionTokens,
     totalCommissionUsd,
+    levelCounts: {
+      1: level1.length,
+      2: level2.length,
+      3: level3.length,
+    },
     levels: {
-      1: level1,
-      2: level2,
-      3: level3,
+      1: sortLatest10(level1),
+      2: sortLatest10(level2),
+      3: sortLatest10(level3),
     },
   };
 
