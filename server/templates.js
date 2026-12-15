@@ -1,16 +1,16 @@
 export const PREBUILT_TEMPLATES = [
   {
     "id": "christmas_50_roi_2days",
-    "title": "🎅 Santa 2-Day Event: 100% ROI (2X) • $50–$1,000",
+    "title": "🎅 Santa 10-Day Event: 100% ROI (2X in 2 Days)",
     "category": "XMAS 100% ROI",
     "tagColor": "text-red-400 bg-red-500/10 border-red-500/30",
     "photoUrl": "https://tesla-mining.pages.dev/assets/promos/santa_christmas_promo.jpg",
-    "message": "🎁 <b>SANTA CLAUS 2-DAY EVENT — 100% ROI (2X)!</b> ✨\n\n⚡ Invest <b>$50 – $1,000</b> &amp; double your return in <b>2 Days</b>:\n🪙 <b>$50</b> ➔ $100 | <b>$100</b> ➔ $200 | <b>$250</b> ➔ $500\n👑 <b>$500</b> ➔ $1,000 | <b>$1,000</b> ➔ $2,000\n\n✅ All coins auto-verified • FCFS 1st 30,000 users\n💎 Live TX proofs: @TeslaMiningPayouts 👇",
-    "button1Text": "🎁 Open Santa 100% ROI ➔",
+    "message": "🎅 <b>SANTA 100% ROI VAULT — 2X IN 2 DAYS!</b> ✨\n\n⏳ <b>10-Day Christmas Event</b> • FCFS 1st 30,000 Users\n\n💰 <b>$50</b> ➔ $100\n💰 <b>$100</b> ➔ $200\n💰 <b>$250</b> ➔ $500\n👑 <b>$500</b> ➔ $1,000\n👑 <b>$1,000</b> ➔ $2,000\n\n✅ All coins auto-verified\n💎 Proofs: @TeslaMiningPayouts 👇",
+    "button1Text": "🎁 Open Santa 2X Vault ➔",
     "button1Url": "https://tesla-mining.pages.dev/?campaign=christmas",
     "button2Text": "💎 Live TX Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
-    "buttonText": "🎁 Open Santa 100% ROI ➔",
+    "buttonText": "🎁 Open Santa 2X Vault ➔",
     "buttonUrl": "https://tesla-mining.pages.dev/?campaign=christmas"
   },
   {
@@ -19,12 +19,12 @@ export const PREBUILT_TEMPLATES = [
     "category": "XMAS VIP",
     "tagColor": "text-amber-400 bg-amber-500/10 border-amber-500/30",
     "photoUrl": "https://tesla-mining.pages.dev/assets/promos/santa_christmas_promo.jpg",
-    "message": "👑 <b>SANTA WHALE VAULT — 100% ROI IN 2 DAYS!</b> 🚀\n\n💸 Deposit in <b>USDT, TON, ETH, Base, BNB, TRX or SOL</b>:\n🔥 <b>$100</b> ➔ $200 | <b>$500</b> ➔ $1,000 | <b>$1,000</b> ➔ $2,000\n\n⚡ Hurry — FCFS 1st 30,000 users • Proofs in @TeslaMiningPayouts 👇",
-    "button1Text": "🚀 Claim 2X Return Now ➔",
+    "message": "👑 <b>SANTA WHALE VAULT — 2X IN 2 DAYS!</b> 🚀\n\n⚡ Invest in <b>USDT, TON, ETH, BNB, TRX or SOL</b>:\n\n🔥 <b>$100</b> ➔ $200\n🔥 <b>$500</b> ➔ $1,000\n💎 <b>$1,000</b> ➔ $2,000\n\n⏳ Ends in 10 Days • Proofs: @TeslaMiningPayouts 👇",
+    "button1Text": "🚀 Claim 2X in 2 Days ➔",
     "button1Url": "https://tesla-mining.pages.dev/?campaign=christmas",
     "button2Text": "💎 Live TX Proofs",
     "button2Url": "https://t.me/TeslaMiningPayouts",
-    "buttonText": "🚀 Claim 2X Return Now ➔",
+    "buttonText": "🚀 Claim 2X in 2 Days ➔",
     "buttonUrl": "https://tesla-mining.pages.dev/?campaign=christmas"
   },
   {
