@@ -158,7 +158,7 @@ export const ChristmasCampaignModal: React.FC<ChristmasCampaignModalProps> = ({
           <div className="flex items-center justify-between gap-2 relative z-10">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-300/15 border border-amber-200/40 text-amber-200 text-[9.5px] font-black uppercase tracking-wider">
               <Sparkles className="w-3 h-3 text-amber-300" />
-              <span>{t.xmasBadge || '2-Day Christmas Event • 100% ROI (2X)'}</span>
+              <span>{t.xmasBadge || '10-Day Christmas Event • 100% ROI (2X) in 2 Days'}</span>
             </div>
             <button
               type="button"
