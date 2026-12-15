@@ -604,6 +604,16 @@ export const adminApi = {
     const token = typeof window !== 'undefined' ? localStorage.getItem('tesla_admin_token') || '' : '';
     return `${API_BASE}/admin/referral-campaign/export?adminKey=${token}`;
   },
+
+  auditReferralCampaignUser: async (referrerId: string) => {
+    const res = await axios.get(`${API_BASE}/admin/referral-campaign/audit/${referrerId}`, getAdminHeaders());
+    return res.data;
+  },
+
+  backupDatabaseNow: async () => {
+    const res = await axios.post(`${API_BASE}/admin/db/backup`, {}, getAdminHeaders());
+    return res.data;
+  },
 };
 
 

@@ -3968,11 +3968,23 @@ app.delete('/api/admin/campaigns/:id', requireAdminAuth, (req, res) => {
   res.json({ success: true, message: `Campaign "${deleted.name}" deleted` });
 });
 
-// 15.18 Database Backup Export
+// 15.18 Database Backup Export & Manual Snapshot
 app.get('/api/admin/db/export', requireAdminAuth, (req, res) => {
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Content-Disposition', `attachment; filename=tesla_mining_backup_${Date.now()}.json`);
   res.send(JSON.stringify(db, null, 2));
+});
+
+app.post('/api/admin/db/backup', requireAdminAuth, async (req, res) => {
+  const backupPath = await createAutomatedBackup('manual');
+  if (!backupPath) {
+    return res.status(500).json({ success: false, error: 'Failed to create backup' });
+  }
+  return res.json({
+    success: true,
+    message: 'Database backup snapshot saved!',
+    userCount: Object.keys(db.users || {}).length,
+  });
 });
 
 app.post('/api/admin/test-session-alert', async (req, res) => {
@@ -4178,6 +4190,78 @@ app.get('/api/admin/referral-campaign/export', requireAdminAuth, (req, res) => {
   res.setHeader('Content-Type', 'text/csv');
   res.setHeader('Content-Disposition', 'attachment; filename="referral_rush_export.csv"');
   return res.send(csv);
+});
+
+// 16.13 Admin: 1-Click Referral Rush Farm Audit for any Referrer
+app.get('/api/admin/referral-campaign/audit/:referrerId', requireAdminAuth, async (req, res) => {
+  const uid = String(req.params.referrerId || '').trim();
+  const camp = ensureCampaignInitialized();
+  const refs = (camp.referrals || []).filter(r => String(r.referrerId) === uid);
+  const ips = new Set();
+  const uas = new Set();
+  let minJoin = Infinity;
+  let maxJoin = 0;
+
+  for (const r of refs) {
+    if (r.ip && r.ip !== 'unknown') ips.add(r.ip);
+    if (r.userAgent && r.userAgent !== 'unknown') uas.add(r.userAgent);
+    if (r.joinedAt) {
+      minJoin = Math.min(minJoin, r.joinedAt);
+      maxJoin = Math.max(maxJoin, r.joinedAt);
+    }
+  }
+
+  let refUsers = refs.map(r => db.users[String(r.referredId)]).filter(Boolean);
+  if (isSupabaseConfigured() && refs.length > 0) {
+    try {
+      const refIds = refs.map(r => String(r.referredId)).slice(0, 200);
+      const { data } = await supabase
+        .from('users')
+        .select('telegram_id, username, full_name, power, total_deposited_usd, is_agent_active')
+        .in('telegram_id', refIds);
+      if (Array.isArray(data) && data.length > 0) refUsers = data;
+    } catch (_) {}
+  }
+
+  let activeMiners = 0;
+  let depositors = 0;
+  const sampleNames = [];
+  for (const ru of refUsers) {
+    if (ru.is_agent_active || ru.isAgentActive) activeMiners++;
+    if ((ru.total_deposited_usd ?? ru.totalDepositedUsd ?? 0) > 0) depositors++;
+    if (sampleNames.length < 8) {
+      sampleNames.push({
+        id: String(ru.telegram_id || ru.telegramId),
+        name: ru.full_name || ru.fullName || ru.username || 'Miner',
+        power: Number(ru.power) || 100,
+        dep: Number(ru.total_deposited_usd ?? ru.totalDepositedUsd) || 0,
+      });
+    }
+  }
+
+  const timeSpanMinutes = maxJoin > minJoin ? Math.round((maxJoin - minJoin) / 60000) : 0;
+  const referrerUser = await ensureUser(uid);
+  const isHighRisk = refs.length >= 10 && depositors === 0 && (timeSpanMinutes <= 90 || activeMiners < Math.ceil(refs.length * 0.35));
+
+  return res.json({
+    success: true,
+    referrer: {
+      telegramId: uid,
+      username: referrerUser?.username,
+      fullName: referrerUser?.fullName,
+      power: referrerUser?.power || 100,
+      depositedUsd: referrerUser?.totalDepositedUsd || 0,
+      isBanned: isUserBanned(uid),
+    },
+    totalRefs: refs.length,
+    timeSpanMinutes,
+    uniqueIps: ips.size,
+    uniqueUserAgents: uas.size,
+    activeMiners,
+    depositors,
+    verdict: isHighRisk ? 'HIGH_RISK_FARM' : depositors > 0 ? 'VERIFIED_LEGIT' : 'REVIEW_CAREFULLY',
+    sampleNames,
+  });
 });
 
 app.listen(PORT, () => {

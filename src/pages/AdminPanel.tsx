@@ -415,6 +415,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [userTotal, setUserTotal] = useState<number>(0);
   const [userSearch, setUserSearch] = useState<string>('');
+  const [quickBanId, setQuickBanId] = useState<string>('');
+  const [isBackingUpDb, setIsBackingUpDb] = useState<boolean>(false);
   const [userFilter, setUserFilter] = useState<string>('all');
   const [userSortBy, setUserSortBy] = useState<string>('newest');
   const [userPage, setUserPage] = useState<number>(1);
@@ -1832,6 +1834,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
               </div>
             </div>
             <button
+              onClick={async () => {
+                try {
+                  setIsBackingUpDb(true);
+                  const res = await adminApi.backupDatabaseNow();
+                  toast.success(res?.message || 'Backup snapshot saved!');
+                } catch {
+                  toast.error('Backup failed');
+                } finally {
+                  setIsBackingUpDb(false);
+                }
+              }}
+              disabled={isBackingUpDb}
+              className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold text-xs uppercase border border-emerald-500/40 flex items-center gap-1.5 cursor-pointer"
+              title="Save an immediate database snapshot backup"
+            >
+              {isBackingUpDb ? 'SAVING...' : 'BACKUP DB'}
+            </button>
+            <button
               onClick={loadAllData}
               disabled={isLoading}
               className="px-3 py-1.5 rounded-lg bg-[#181B22] hover:bg-zinc-800 text-zinc-300 font-bold text-xs uppercase border border-zinc-700/80 flex items-center gap-1.5 cursor-pointer"
@@ -2156,6 +2176,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onClose }) => {
                   >
                     <Search className="w-3.5 h-3.5" /> SEARCH
                   </button>
+
+                  <div className="flex items-center gap-1.5 pl-1 border-l border-zinc-800">
+                    <input
+                      type="text"
+                      value={quickBanId}
+                      onChange={(e) => setQuickBanId(e.target.value)}
+                      placeholder="Quick Ban ID..."
+                      className="bg-[#12141A] border border-red-500/30 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 w-32 focus:outline-none focus:border-red-400"
+                    />
+                    <button
+                      onClick={async () => {
+                        const tid = quickBanId.trim();
+                        if (!tid) return toast.error('Enter Telegram ID');
+                        await adminApi.banUser(tid, 'Quick banned by Admin');
+                        toast.success(`Banned ${tid}`);
+                        setQuickBanId('');
+                        loadUsers();
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs uppercase cursor-pointer"
+                    >
+                      BAN
+                    </button>
+                  </div>
                 </div>
               </div>
 

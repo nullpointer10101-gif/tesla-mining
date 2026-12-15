@@ -45,6 +45,42 @@ export const ReferralCampaignView: React.FC<{ initialSubTab?: SubTab }> = ({ ini
   const [selectedPayout, setSelectedPayout] = useState<any>(null);
   const [actionTxHash, setActionTxHash] = useState('');
   const [actionNote, setActionNote] = useState('');
+  const [auditReport, setAuditReport] = useState<any>(null);
+  const [isAuditing, setIsAuditing] = useState(false);
+
+  const handleAuditReferrer = async (referrerId: string) => {
+    try {
+      setIsAuditing(true);
+      const res = await adminApi.auditReferralCampaignUser(referrerId);
+      if (res?.success) {
+        setAuditReport(res);
+      } else {
+        toast.error('Audit failed');
+      }
+    } catch {
+      toast.error('Audit failed');
+    } finally {
+      setIsAuditing(false);
+    }
+  };
+
+  const handleRejectAndBan = async (payout: any) => {
+    try {
+      await adminApi.actionReferralCampaignPayout({
+        payoutId: payout.id,
+        action: 'REJECT',
+        adminNote: actionNote.trim() || 'Rejected & banned: Referral farm detected',
+      });
+      await adminApi.banUser(String(payout.referrerId), 'Referral Rush farming detected');
+      toast.success(`Rejected payout & banned ${payout.referrerId}!`);
+      setSelectedPayout(null);
+      setAuditReport(null);
+      loadPayouts();
+      loadOverview();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error || 'Reject & ban failed');
+    }
+  };
 
   // Referrals
   const [referrals, setReferrals] = useState<any[]>([]);
@@ -520,6 +556,14 @@ export const ReferralCampaignView: React.FC<{ initialSubTab?: SubTab }> = ({ ini
                             </button>
                           )}
                           <button
+                            onClick={() => handleAuditReferrer(String(p.referrerId))}
+                            disabled={isAuditing}
+                            className="px-2 py-1 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 text-[10px] font-bold cursor-pointer"
+                            title="Check for Fake / Farm Referrals"
+                          >
+                            Audit
+                          </button>
+                          <button
                             onClick={() => setSelectedPayout(p)}
                             className="p-1 rounded bg-zinc-800 text-zinc-300 hover:text-white cursor-pointer"
                             title="View Details"
@@ -959,7 +1003,77 @@ export const ReferralCampaignView: React.FC<{ initialSubTab?: SubTab }> = ({ ini
                   Reject
                 </button>
               )}
+              <button
+                onClick={() => handleRejectAndBan(selectedPayout)}
+                className="flex-1 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-black text-xs cursor-pointer"
+              >
+                Reject & Ban
+              </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: 1-CLICK REFERRAL FARM AUDIT REPORT */}
+      {auditReport && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#121622] border border-zinc-700 rounded-2xl p-5 space-y-3 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-white">
+                Referral Farm Audit: {auditReport.referrer?.username ? `@${auditReport.referrer.username}` : auditReport.referrer?.telegramId}
+              </h3>
+              <button onClick={() => setAuditReport(null)} className="text-zinc-400 hover:text-white text-xs cursor-pointer">✕</button>
+            </div>
+            <div className={`px-3 py-2 rounded-xl text-xs font-black border ${
+              auditReport.verdict === 'HIGH_RISK_FARM'
+                ? 'bg-red-500/15 border-red-500/40 text-red-300'
+                : auditReport.verdict === 'VERIFIED_LEGIT'
+                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+            }`}>
+              Verdict: {auditReport.verdict} {auditReport.referrer?.isBanned ? '(ALREADY BANNED)' : ''}
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="bg-zinc-900/90 p-2.5 rounded-xl border border-zinc-800">
+                <div className="text-zinc-400 text-[10px]">Total Refs / Span</div>
+                <div className="text-white font-bold">{auditReport.totalRefs} refs in {auditReport.timeSpanMinutes}m</div>
+              </div>
+              <div className="bg-zinc-900/90 p-2.5 rounded-xl border border-zinc-800">
+                <div className="text-zinc-400 text-[10px]">Depositors / Active</div>
+                <div className="text-white font-bold">{auditReport.depositors} paid • {auditReport.activeMiners} active</div>
+              </div>
+              <div className="bg-zinc-900/90 p-2.5 rounded-xl border border-zinc-800">
+                <div className="text-zinc-400 text-[10px]">Unique IPs / Devices</div>
+                <div className="text-white font-bold">{auditReport.uniqueIps} IPs • {auditReport.uniqueUserAgents} UAs</div>
+              </div>
+              <div className="bg-zinc-900/90 p-2.5 rounded-xl border border-zinc-800">
+                <div className="text-zinc-400 text-[10px]">Referrer Power / Dep</div>
+                <div className="text-white font-bold">{(auditReport.referrer?.power || 0).toLocaleString()} • ${auditReport.referrer?.depositedUsd || 0}</div>
+              </div>
+            </div>
+            {Array.isArray(auditReport.sampleNames) && auditReport.sampleNames.length > 0 && (
+              <div className="bg-zinc-900/80 p-2.5 rounded-xl border border-zinc-800 space-y-1">
+                <div className="text-[10px] font-bold text-zinc-400 uppercase">Sample Referred Accounts</div>
+                {auditReport.sampleNames.map((s: any) => (
+                  <div key={s.id} className="flex justify-between text-[11px] text-zinc-200">
+                    <span className="truncate pr-2">{s.name} ({s.id})</span>
+                    <span className="text-amber-300 font-mono shrink-0">{s.power} GHS • ${s.dep}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            {!auditReport.referrer?.isBanned && (
+              <button
+                onClick={async () => {
+                  await adminApi.banUser(String(auditReport.referrer.telegramId), `Referral Rush farm (${auditReport.verdict})`);
+                  toast.success(`Banned ${auditReport.referrer.telegramId}`);
+                  setAuditReport(null);
+                }}
+                className="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black text-xs cursor-pointer"
+              >
+                Ban This Account Now
+              </button>
+            )}
           </div>
         </div>
       )}
