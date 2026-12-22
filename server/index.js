@@ -3879,7 +3879,7 @@ export async function mirrorLatestPayoutProof(force = false) {
       // Mark in Supabase BEFORE sending to block other containers
       await markMirrorPostSent(post.formattedId);
 
-      const sendRes = await sendChannelPost(targetChannel, message, buttons, 'https://tesla-mining.pages.dev/assets/promos/cyber_payout_vault.jpg');
+      const sendRes = await sendChannelPost(targetChannel, message, buttons, 'https://tesla-mining.pages.dev/assets/promos/live_payout_proof.jpg');
       if (sendRes && sendRes.ok) {
         lastMirrored = post;
         if (!config.mirroredPostIds.includes(post.formattedId)) {
@@ -4009,7 +4009,7 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
     ]
   ];
 
-  const sendRes = await sendChannelPost(targetChannel, testMsg, buttons, 'https://tesla-mining.pages.dev/assets/promos/cyber_payout_vault.jpg');
+  const sendRes = await sendChannelPost(targetChannel, testMsg, buttons, 'https://tesla-mining.pages.dev/assets/promos/live_payout_proof.jpg');
   if (sendRes && sendRes.ok) {
     if (!db.settings) db.settings = {};
     if (!db.settings.autoMirror) db.settings.autoMirror = {};
