@@ -88,6 +88,12 @@ app.use(compression({ threshold: 256, level: 6 }));
 app.use(express.json());
 
 const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+
+// Fast health check (no DB cold-start wait needed)
+app.get('/api/ping', (req, res) => {
+  res.json({ ok: true });
+});
+
 if (IS_SERVERLESS) {
   app.use(async (req, res, next) => {
     try {
@@ -194,10 +200,6 @@ app.get('/api/config', (req, res) => {
 });
 
 // 1b. Public System Status (cached 60s to reduce polling egress)
-app.get('/api/ping', (req, res) => {
-  res.json({ ok: true });
-});
-
 app.get('/api/system/status', (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
   res.json({
