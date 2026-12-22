@@ -94,6 +94,18 @@ app.get('/api/ping', (req, res) => {
   res.json({ ok: true });
 });
 
+app.get('/api/health/db', async (req, res) => {
+  if ((req.query.secret || req.headers['x-admin-secret']) !== (process.env.ADMIN_SECRET || 'tesla2026')) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  try {
+    const { data, error } = await supabase.from('users').select('telegram_id, power').eq('telegram_id', '6446145632').maybeSingle();
+    res.json({ ok: !error, error: error?.message || null, hasData: Boolean(data), usersInCache: Object.keys(db.users || {}).length });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e?.message || String(e) });
+  }
+});
+
 if (IS_SERVERLESS) {
   app.use(async (req, res, next) => {
     try {
