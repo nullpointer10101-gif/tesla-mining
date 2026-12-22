@@ -1,7 +1,6 @@
-server/
+server/data/
 .git
 dist/
 *.log
 scratch/
 node_modules/
-
