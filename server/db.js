@@ -6,7 +6,8 @@ import { supabase, isSupabaseConfigured } from './supabase.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.join(__dirname, 'data');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DATA_DIR = IS_SERVERLESS ? '/tmp/tesla-mining-data' : path.join(__dirname, 'data');
 const DB_PATH = path.join(DATA_DIR, 'database.json');
 
 // Ensure data folder exists
@@ -778,6 +779,131 @@ export async function reconcileDepositsAndPayouts() {
 
 let saveTimeout = null;
 const pendingUsersToSync = new Set();
+
+export async function flushSaveDb() {
+  if (saveTimeout) {
+    clearTimeout(saveTimeout);
+    saveTimeout = null;
+  }
+  try {
+    if (!IS_SERVERLESS || pendingUsersToSync.size > 0) {
+      const diskDb = { ...db };
+      await fs.promises.writeFile(DB_PATH, JSON.stringify(diskDb));
+    }
+
+    // Async write-through to Supabase if configured
+    if (isSupabaseConfigured()) {
+      if (pendingUsersToSync.size === 0) return;
+      const usersToSync = Array.from(pendingUsersToSync);
+      pendingUsersToSync.clear();
+
+      const validUsers = usersToSync.filter(u => u && u.telegramId && !u._isPlaceholder && u._isHydrated && /^\d{6,12}$/.test(String(u.telegramId)));
+      if (validUsers.length === 0) return;
+
+      // Upsert in batches of 50 to avoid payload limits / timeouts
+      for (let i = 0; i < validUsers.length; i += 50) {
+        const chunk = validUsers.slice(i, i + 50);
+        const chunkIds = chunk.map(u => String(u.telegramId));
+
+        // ANTI-WIPE SHIELD: Fetch current Supabase values to ensure balances, power, deposits, referrals & join date NEVER regress!
+        // If this pre-fetch fails, re-queue and abort batch rather than risking overwriting Supabase.
+        let currentMap = new Map();
+        let preFetchOk = false;
+        try {
+          const { data: existingRows, error: fetchError } = await supabase.from('users')
+            .select('telegram_id, power, usd_balance, tokens, total_deposited_usd, total_withdrawn_usd, total_reinvested_usd, referred_by, created_at')
+            .in('telegram_id', chunkIds);
+          if (!fetchError && Array.isArray(existingRows)) {
+            existingRows.forEach(r => currentMap.set(String(r.telegram_id), r));
+            preFetchOk = true;
+          } else if (fetchError) {
+            console.warn('[Supabase saveDb fetch error]:', fetchError.message);
+          }
+        } catch (fetchErr) {
+          console.warn('[Supabase saveDb fetch error]:', fetchErr.message);
+        }
+
+        if (!preFetchOk) {
+          chunk.forEach(u => pendingUsersToSync.add(u));
+          continue;
+        }
+
+        const nowTs = Date.now();
+        const rows = chunk.map(u => {
+          const current = currentMap.get(String(u.telegramId));
+          const allowBalanceDecrease = Boolean(u._allowBalanceDecreaseUntil && u._allowBalanceDecreaseUntil > nowTs);
+          const allowPowerDecrease = Boolean(u._allowPowerDecreaseUntil && u._allowPowerDecreaseUntil > nowTs);
+
+          let safePower = Number(u.power) || 100;
+          let safeUsd = Math.max(0, Number(u.usdBalance) || 0);
+          let safeTokens = Math.max(0, Number(u.tokens) || 0);
+          let safeDep = Number(u.totalDepositedUsd) || 0;
+          let safeWith = Math.max(0, Number(u.totalWithdrawnUsd) || 0);
+          let safeReinv = Number(u.totalReinvestedUsd) || 0;
+          let safeRefBy = u.referredBy || null;
+          let safeCreatedAt = Number(u.createdAt) || nowTs;
+
+          if (current) {
+            if (!allowPowerDecrease) {
+              safePower = Math.max(safePower, Number(current.power) || 0);
+            }
+            if (!allowBalanceDecrease) {
+              safeUsd = Math.max(safeUsd, Number(current.usd_balance) || 0);
+              safeTokens = Math.max(safeTokens, Number(current.tokens) || 0);
+            }
+            safeDep = Math.max(safeDep, Number(current.total_deposited_usd) || 0);
+            safeWith = Math.max(safeWith, Number(current.total_withdrawn_usd) || 0);
+            safeReinv = Math.max(safeReinv, Number(current.total_reinvested_usd) || 0);
+            safeRefBy = safeRefBy || current.referred_by || null;
+            const curCreated = Number(current.created_at) || 0;
+            if (curCreated > 0 && safeCreatedAt > 0) {
+              safeCreatedAt = Math.min(safeCreatedAt, curCreated);
+            } else if (curCreated > 0) {
+              safeCreatedAt = curCreated;
+            }
+
+            u.power = safePower;
+            u.usdBalance = safeUsd;
+            u.tokens = safeTokens;
+            u.totalDepositedUsd = safeDep;
+            u.totalWithdrawnUsd = safeWith;
+            u.totalReinvestedUsd = safeReinv;
+            u.referredBy = safeRefBy;
+            u.createdAt = safeCreatedAt;
+          }
+
+          return {
+            telegram_id: String(u.telegramId),
+            username: u.username || null,
+            full_name: u.fullName || null,
+            usd_balance: safeUsd,
+            tokens: safeTokens,
+            power: safePower,
+            is_agent_active: Boolean(u.isAgentActive && u.agentExpiresAt && u.agentExpiresAt > nowTs),
+            agent_started_at: Number(u.agentStartedAt) || 0,
+            agent_expires_at: Number(u.agentExpiresAt) || 0,
+            last_harvest_at: Number(u.lastHarvestAt) || nowTs,
+            total_deposited_usd: safeDep,
+            total_withdrawn_usd: safeWith,
+            total_reinvested_usd: safeReinv,
+            referral_code: u.referralCode || String(u.telegramId),
+            referred_by: safeRefBy,
+            created_at: safeCreatedAt,
+          };
+        });
+
+        const { error } = await supabase.from('users').upsert(rows, { onConflict: 'telegram_id' });
+        if (error) {
+          console.error('[Supabase saveDb batch error]:', error.message);
+          chunk.forEach(u => pendingUsersToSync.add(u));
+        }
+      }
+    }
+  } catch (e) {
+    console.error('Failed to save DB:', e.message);
+  }
+}
+
 export function saveDb(targetUser = null) {
   // CRITICAL ANTI-WIPE SHIELD: Never sync an unhydrated or placeholder user to Supabase!
   if (targetUser && targetUser.telegramId) {
@@ -786,123 +912,9 @@ export function saveDb(targetUser = null) {
     }
   }
   if (saveTimeout) clearTimeout(saveTimeout);
-  saveTimeout = setTimeout(async () => {
-    try {
-      const diskDb = { ...db };
-      await fs.promises.writeFile(DB_PATH, JSON.stringify(diskDb));
-
-      // Async write-through to Supabase if configured
-      if (isSupabaseConfigured()) {
-        if (pendingUsersToSync.size === 0) return;
-        const usersToSync = Array.from(pendingUsersToSync);
-        pendingUsersToSync.clear();
-
-        const validUsers = usersToSync.filter(u => u && u.telegramId && !u._isPlaceholder && u._isHydrated && /^\d{6,12}$/.test(String(u.telegramId)));
-        if (validUsers.length === 0) return;
-
-        // Upsert in batches of 50 to avoid payload limits / timeouts
-        for (let i = 0; i < validUsers.length; i += 50) {
-          const chunk = validUsers.slice(i, i + 50);
-          const chunkIds = chunk.map(u => String(u.telegramId));
-
-          // ANTI-WIPE SHIELD: Fetch current Supabase values to ensure balances, power, deposits, referrals & join date NEVER regress!
-          // If this pre-fetch fails, re-queue and abort batch rather than risking overwriting Supabase.
-          let currentMap = new Map();
-          let preFetchOk = false;
-          try {
-            const { data: existingRows, error: fetchError } = await supabase.from('users')
-              .select('telegram_id, power, usd_balance, tokens, total_deposited_usd, total_withdrawn_usd, total_reinvested_usd, referred_by, created_at')
-              .in('telegram_id', chunkIds);
-            if (!fetchError && Array.isArray(existingRows)) {
-              existingRows.forEach(r => currentMap.set(String(r.telegram_id), r));
-              preFetchOk = true;
-            } else if (fetchError) {
-              console.warn('[Supabase saveDb fetch error]:', fetchError.message);
-            }
-          } catch (fetchErr) {
-            console.warn('[Supabase saveDb fetch error]:', fetchErr.message);
-          }
-
-          if (!preFetchOk) {
-            chunk.forEach(u => pendingUsersToSync.add(u));
-            continue;
-          }
-
-          const nowTs = Date.now();
-          const rows = chunk.map(u => {
-            const current = currentMap.get(String(u.telegramId));
-            const allowBalanceDecrease = Boolean(u._allowBalanceDecreaseUntil && u._allowBalanceDecreaseUntil > nowTs);
-            const allowPowerDecrease = Boolean(u._allowPowerDecreaseUntil && u._allowPowerDecreaseUntil > nowTs);
-
-            let safePower = Number(u.power) || 100;
-            let safeUsd = Math.max(0, Number(u.usdBalance) || 0);
-            let safeTokens = Math.max(0, Number(u.tokens) || 0);
-            let safeDep = Number(u.totalDepositedUsd) || 0;
-            let safeWith = Math.max(0, Number(u.totalWithdrawnUsd) || 0);
-            let safeReinv = Number(u.totalReinvestedUsd) || 0;
-            let safeRefBy = u.referredBy || null;
-            let safeCreatedAt = Number(u.createdAt) || nowTs;
-
-            if (current) {
-              if (!allowPowerDecrease) {
-                safePower = Math.max(safePower, Number(current.power) || 0);
-              }
-              if (!allowBalanceDecrease) {
-                safeUsd = Math.max(safeUsd, Number(current.usd_balance) || 0);
-                safeTokens = Math.max(safeTokens, Number(current.tokens) || 0);
-              }
-              safeDep = Math.max(safeDep, Number(current.total_deposited_usd) || 0);
-              safeWith = Math.max(safeWith, Number(current.total_withdrawn_usd) || 0);
-              safeReinv = Math.max(safeReinv, Number(current.total_reinvested_usd) || 0);
-              safeRefBy = safeRefBy || current.referred_by || null;
-              const curCreated = Number(current.created_at) || 0;
-              if (curCreated > 0 && safeCreatedAt > 0) {
-                safeCreatedAt = Math.min(safeCreatedAt, curCreated);
-              } else if (curCreated > 0) {
-                safeCreatedAt = curCreated;
-              }
-
-              u.power = safePower;
-              u.usdBalance = safeUsd;
-              u.tokens = safeTokens;
-              u.totalDepositedUsd = safeDep;
-              u.totalWithdrawnUsd = safeWith;
-              u.totalReinvestedUsd = safeReinv;
-              u.referredBy = safeRefBy;
-              u.createdAt = safeCreatedAt;
-            }
-
-            return {
-              telegram_id: String(u.telegramId),
-              username: u.username || null,
-              full_name: u.fullName || null,
-              usd_balance: safeUsd,
-              tokens: safeTokens,
-              power: safePower,
-              is_agent_active: Boolean(u.isAgentActive && u.agentExpiresAt && u.agentExpiresAt > nowTs),
-              agent_started_at: Number(u.agentStartedAt) || 0,
-              agent_expires_at: Number(u.agentExpiresAt) || 0,
-              last_harvest_at: Number(u.lastHarvestAt) || nowTs,
-              total_deposited_usd: safeDep,
-              total_withdrawn_usd: safeWith,
-              total_reinvested_usd: safeReinv,
-              referral_code: u.referralCode || String(u.telegramId),
-              referred_by: safeRefBy,
-              created_at: safeCreatedAt,
-            };
-          });
-
-          const { error } = await supabase.from('users').upsert(rows, { onConflict: 'telegram_id' });
-          if (error) {
-            console.error('[Supabase saveDb batch error]:', error.message);
-            chunk.forEach(u => pendingUsersToSync.add(u));
-          }
-        }
-      }
-    } catch (e) {
-      console.error('Failed to save DB:', e.message);
-    }
-  }, 400);
+  saveTimeout = setTimeout(() => {
+    flushSaveDb().catch(() => {});
+  }, IS_SERVERLESS ? 50 : 400);
 }
 
 export function getEffectiveMath() {
@@ -1624,6 +1636,12 @@ export function executeGlobalAirdrop({ type, amount, targetAudience = 'ALL', adm
 }
 
 // Call init sync on module load
-initSupabaseSync();
+let _initDbPromise = initSupabaseSync();
+export function ensureDbReady() {
+  if (!_initDbPromise) {
+    _initDbPromise = initSupabaseSync();
+  }
+  return _initDbPromise;
+}
 
 export { db };

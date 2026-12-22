@@ -46,6 +46,8 @@ import {
   syncUserImmediatelyToSupabase,
   isBannedTask,
   withUserLock,
+  ensureDbReady,
+  flushSaveDb,
 } from './db.js';
 import { startBot, BOT_CONFIG, setPayoutChannel, setInfoChannel, setAdminTelegramId, broadcastTelegramMessage, stopAllActiveBroadcasts, getBroadcastTargetIds, sendChannelPost, sendReferralJoinNotification, sendAdminDepositNotification, sendAdminCampaignClaimNotification, handleTelegramUpdate, tgRequest, checkAndNotifyExpiredSessions, sendSessionExpiryAlertToUser, formatTelegramHtml, TELEGRAM_MESSAGE_EFFECTS, formatButtonWithCustomEmoji, BUTTON_EMOJI_MAP } from './bot.js';
 import {
@@ -84,6 +86,102 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(compression({ threshold: 256, level: 6 }));
 app.use(express.json());
+
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+if (IS_SERVERLESS) {
+  app.use(async (req, res, next) => {
+    try {
+      await ensureDbReady();
+    } catch (e) {
+      console.error('[Serverless DB Init Error]:', e?.message || e);
+    }
+    const origJson = res.json.bind(res);
+    res.json = (body) => {
+      flushSaveDb().catch(() => {}).finally(() => origJson(body));
+      return res;
+    };
+    next();
+  });
+}
+
+// Telegram Bot Webhook endpoint (used on Vercel / serverless deployments)
+app.post('/api/telegram-webhook', async (req, res) => {
+  try {
+    await ensureDbReady();
+    await handleTelegramUpdate(req.body);
+    await flushSaveDb();
+  } catch (err) {
+    console.error('[Telegram Webhook Error]:', err?.message || err);
+  }
+  res.status(200).json({ ok: true });
+});
+
+// One-click Telegram Webhook registration + Bot profile sync
+app.all('/api/telegram-setup-webhook', async (req, res) => {
+  const secret = req.headers['x-admin-secret'] || req.query.secret || req.body?.secret;
+  const expectedSecret = process.env.ADMIN_SECRET || 'tesla2026';
+  if (secret !== expectedSecret) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+  try {
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    const proto = req.headers['x-forwarded-proto'] || 'https';
+    const webhookUrl = req.query.url || req.body?.url || `${proto}://${host}/api/telegram-webhook`;
+
+    const setRes = await tgRequest('setWebhook', {
+      url: webhookUrl,
+      drop_pending_updates: false,
+      allowed_updates: ['message', 'callback_query'],
+    });
+    await tgRequest('setMyDescription', {
+      description:
+`⚡ Welcome to Tesla Mining!
+
+💸 Start mining, sell your Tesla tokens, and turn your production into real withdrawable cash!
+
+🎁 Free +5,000 Power welcome bonus waiting for you!
+
+👇 Tap the START button below to activate your miner!`
+    });
+    await tgRequest('setMyShortDescription', {
+      short_description: '⚡ Mine Tesla tokens and earn real withdrawable USD! Tap Start to begin!'
+    });
+    await tgRequest('setChatMenuButton', {
+      menu_button: {
+        type: 'web_app',
+        text: '⚡ Launch Tesla Mining',
+        web_app: { url: `${BOT_CONFIG.webAppUrl}?v=2.2` }
+      }
+    });
+    res.json({ ok: true, webhookUrl, telegram: setRes });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || 'Failed to setup webhook' });
+  }
+});
+
+// Serverless Cron endpoint for DepositWatcher + 6h Session Expiry Alerts
+app.all('/api/cron/tick', async (req, res) => {
+  try {
+    await ensureDbReady();
+    const results = { depositsScanned: false, sessionsChecked: false };
+    try {
+      await scanAllChains();
+      results.depositsScanned = true;
+    } catch (e) {
+      results.depositError = e?.message || String(e);
+    }
+    try {
+      await checkAndNotifyExpiredSessions();
+      results.sessionsChecked = true;
+    } catch (e) {
+      results.sessionError = e?.message || String(e);
+    }
+    await flushSaveDb();
+    res.json({ ok: true, ...results, timestamp: Date.now() });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || 'Cron tick failed' });
+  }
+});
 
 // 1. Config endpoint (cached 5 min on client/CDN to save Render bandwidth)
 app.get('/api/config', (req, res) => {
@@ -4308,6 +4406,7 @@ app.get('/api/admin/referral-campaign/audit/:referrerId', requireAdminAuth, asyn
   });
 });
 
+if (!IS_SERVERLESS) {
 app.listen(PORT, () => {
   console.log(`Tesla Mining Farm Backend running on http://localhost:${PORT}`);
   // Automated rolling database backups (30s after boot + every 6 hours)
@@ -4442,4 +4541,7 @@ app.listen(PORT, () => {
     }
   }, 5 * 60 * 1000); // Ping every 5 minutes
 });
+}
+
+export default app;
 
