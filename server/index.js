@@ -177,11 +177,11 @@ app.all('/api/telegram-setup-webhook', async (req, res) => {
   }
 });
 
-// Serverless Cron endpoint for DepositWatcher + 6h Session Expiry Alerts
+// Serverless Cron endpoint for DepositWatcher + 6h Session Expiry Alerts + Payout Channel Auto-Mirror
 app.all('/api/cron/tick', async (req, res) => {
   try {
     await ensureDbReady();
-    const results = { depositsScanned: false, sessionsChecked: false };
+    const results = { depositsScanned: false, sessionsChecked: false, payoutMirrored: false };
     try {
       await scanAllChains();
       results.depositsScanned = true;
@@ -193,6 +193,15 @@ app.all('/api/cron/tick', async (req, res) => {
       results.sessionsChecked = true;
     } catch (e) {
       results.sessionError = e?.message || String(e);
+    }
+    try {
+      if (db.settings?.autoMirror?.enabled && db.settings?.autoMirror?.autoCheck !== false) {
+        const mirrorRes = await mirrorLatestPayoutProof(false);
+        results.payoutMirrored = Boolean(mirrorRes?.success);
+        results.mirrorReason = mirrorRes?.reason || null;
+      }
+    } catch (e) {
+      results.mirrorError = e?.message || String(e);
     }
     await flushSaveDb();
     res.json({ ok: true, ...results, timestamp: Date.now() });
