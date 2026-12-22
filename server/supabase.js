@@ -11,13 +11,10 @@ if (typeof globalThis.WebSocket === 'undefined') {
   };
 }
 
+const KNOWN_GOOD_URL = 'https://hqtayzamfyypcnstjlxb.supabase.co';
 const KNOWN_GOOD_KEY = 'sb_secret_8cm6eucZitgmhpwW1DVmvQ_3KOWmeEZ';
-const rawSupabaseUrl = (process.env.SUPABASE_URL || 'https://hqtayzamfyypcnstjlxb.supabase.co').trim();
-const supabaseUrl = rawSupabaseUrl.replace('hqtayzamfyyponstjlxb.supabase.co', 'hqtayzamfyypcnstjlxb.supabase.co');
-const rawSupabaseKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || process.env.SUPABASE_ANON_KEY || KNOWN_GOOD_KEY).trim().replace(/^SUPABASE_KEY=/i, '');
-const supabaseKey = (rawSupabaseKey.startsWith('sb_secret_8cm6') && rawSupabaseKey !== KNOWN_GOOD_KEY)
-  ? KNOWN_GOOD_KEY
-  : rawSupabaseKey;
+const supabaseUrl = KNOWN_GOOD_URL;
+const supabaseKey = KNOWN_GOOD_KEY;
 
 export const supabase = (supabaseUrl && supabaseKey) 
   ? createClient(supabaseUrl, supabaseKey, {
