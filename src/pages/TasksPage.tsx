@@ -281,8 +281,10 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       if (task.id) {
         api.clickTask(task.id).catch(() => {});
       }
-      TelegramService.openTelegramLink(task.link);
+      TelegramService.openLink(task.link);
 
+      const isPromoter = promoterTasksList.some(p => p.id === task.id);
+      const stateKey = isPromoter ? `${task.id}_r3` : task.id;
       setVerifyingTaskId(task.id);
       toast.success('Channel link opened! Return to claim in 5s.', { icon: '⏳' });
       setTimeout(() => {
@@ -290,7 +292,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         setTasksState((prev) => {
           const updated = {
             ...prev,
-            [task.id]: { completed: true, claimed: false },
+            [stateKey]: { completed: true, claimed: false },
           };
           const uid = getActiveTelegramId();
           if (typeof window !== 'undefined') {
@@ -308,7 +310,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   const handleClaim = (taskId: string, reward: string, rewardPower: number = 0) => {
     const uid = getActiveTelegramId();
     const isPromoter = promoterTasksList.some(p => p.id === taskId);
-    const localClaimKey = isPromoter ? `${taskId}_r2` : taskId;
+    const localClaimKey = isPromoter ? `${taskId}_r3` : taskId;
     playFeedback('coin');
     confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
     toast.success(`Claimed ${reward}!`, { icon: '🎉' });
@@ -1488,7 +1490,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                   </div>
                 ) : (
                   promoterTasksList.map((t) => {
-                    const state = tasksState[t.id] || { completed: false, claimed: false };
+                    const state = tasksState[`${t.id}_r3`] || { completed: false, claimed: false };
                     const isVerifyingThis = verifyingTaskId === t.id;
                     return (
                       <div
@@ -1526,7 +1528,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                         </div>
 
                         <div className="shrink-0">
-                          {(t.claimed || claimedTaskIds.has(`${t.id}_r2`) || tasksState[`${t.id}_r2`]?.claimed) ? (
+                          {(t.claimed || claimedTaskIds.has(`${t.id}_r3`) || tasksState[`${t.id}_r3`]?.claimed) ? (
                             <span className="px-3 py-1.5 rounded-xl text-[11px] font-black uppercase text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 flex items-center gap-1">
                               <Check className="w-3.5 h-3.5" /> Claimed
                             </span>

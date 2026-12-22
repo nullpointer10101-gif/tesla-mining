@@ -76,27 +76,52 @@ export class TelegramService {
     } catch {}
   }
 
+  static normalizeTaskUrl(rawUrl: string): string {
+    const trimmed = String(rawUrl || '').trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('@')) return `https://t.me/${trimmed.slice(1)}`;
+    if (/^(t\.me|telegram\.me)\//i.test(trimmed)) return `https://${trimmed}`;
+    if (!/^(https?:\/\/|tg:)/i.test(trimmed)) return `https://${trimmed}`;
+    return trimmed;
+  }
+
   static openTelegramLink(url: string) {
+    const targetUrl = this.normalizeTaskUrl(url);
+    if (!targetUrl) return;
     const tg = this.getTg();
-    if (tg?.openTelegramLink) {
-      tg.openTelegramLink(url);
-    } else if (tg?.openLink) {
-      tg.openLink(url);
-    } else {
-      window.open(url, '_blank');
+    if (tg?.openTelegramLink && (targetUrl.includes('t.me/') || targetUrl.includes('telegram.me/') || targetUrl.startsWith('tg:'))) {
+      try {
+        tg.openTelegramLink(targetUrl);
+        return;
+      } catch {}
+    }
+    if (tg?.openLink) {
+      try {
+        tg.openLink(targetUrl);
+        return;
+      } catch {}
+    }
+    if (typeof window !== 'undefined') {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
     }
   }
 
   static openLink(url: string) {
-    if (url.includes('t.me/') || url.startsWith('tg:')) {
-      this.openTelegramLink(url);
+    const targetUrl = this.normalizeTaskUrl(url);
+    if (!targetUrl) return;
+    if (targetUrl.includes('t.me/') || targetUrl.includes('telegram.me/') || targetUrl.startsWith('tg:')) {
+      this.openTelegramLink(targetUrl);
       return;
     }
     const tg = this.getTg();
     if (tg?.openLink) {
-      tg.openLink(url);
-    } else {
-      window.open(url, '_blank');
+      try {
+        tg.openLink(targetUrl);
+        return;
+      } catch {}
+    }
+    if (typeof window !== 'undefined') {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
     }
   }
 

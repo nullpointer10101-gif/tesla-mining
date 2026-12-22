@@ -933,7 +933,7 @@ app.get('/api/payout/history/:telegramId', (req, res) => {
 });
 
 // 12. Tasks - Only actual external deposit money shows in Top Up task, filter out claimed tasks
-const PROMOTER_ROUND_SUFFIX = '_r2';
+const PROMOTER_ROUND_SUFFIX = '_r3';
 const isPromoterTaskObj = (t) => Boolean(
   t &&
   t.category !== 'referral' &&
@@ -993,8 +993,12 @@ app.get('/api/tasks/:telegramId', async (req, res) => {
 
 // 12.1 Public Tasks list (show all active tasks to all users)
 app.get('/api/tasks', async (req, res) => {
-  res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=300');
   const tgId = req.query.telegramId;
+  if (tgId) {
+    res.setHeader('Cache-Control', 'no-store');
+  } else {
+    res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=300');
+  }
   const activeTasks = (db.tasks || []).filter(
     t => t.active !== false && !isBannedTask(t) && (!t.maxClicks || t.maxClicks <= 0 || (t.clicks || 0) < t.maxClicks)
   );

@@ -74,18 +74,6 @@ const defaultDb = {
       maxClicks: 0,
     },
     {
-      id: 'task_follow_twitter',
-      category: 'social',
-      title: 'Follow Tesla Mining on X (Twitter)',
-      rewardPower: 1000,
-      icon: 'twitter',
-      link: 'https://x.com/TeslaMiningFarm',
-      completed: false,
-      active: true,
-      clicks: 0,
-      maxClicks: 0,
-    },
-    {
       id: 'task_invite_3',
       category: 'referral',
       title: 'Invite 3 Friends',
@@ -491,7 +479,15 @@ export async function initSupabaseSync() {
 export function isBannedTask(t) {
   if (!t) return true;
   const str = `${t.id || ''} ${t.title || ''} ${t.link || ''}`.toLowerCase();
-  return str.includes('smartearner') || str.includes('trxminingprobot') || str.includes('javashinfo207') || str.includes('zyntraog');
+  return (
+    str.includes('smartearner') ||
+    str.includes('trxminingprobot') ||
+    str.includes('javashinfo207') ||
+    str.includes('zyntraog') ||
+    str.includes('task_follow_twitter') ||
+    str.includes('teslaminingfarm') ||
+    str.includes('follow tesla mining')
+  );
 }
 
 // Write-through helper for tasks to Supabase
