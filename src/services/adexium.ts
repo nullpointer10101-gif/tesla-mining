@@ -10,9 +10,9 @@ import { getOrInitMiniAds, showMiniAdsAd } from './miniAds';
 
 const ADEXIUM_WID = '4c49bf4b-afe1-4218-9981-fe9c73ecdc68';
 const TWO_MINUTES_MS = 2 * 60 * 1000;
-const STARTUP_DELAY_MS = 2500; // 2.5s delay so app boots smoothly then shows 1st ad
 
 let lastAdShownAt = 0;
+let appOpenedAt = 0;
 let isAdCurrentlyShowing = false;
 let isSchedulerStarted = false;
 
@@ -28,7 +28,7 @@ function clearAdexiumCaps() {
         localStorage.removeItem(k);
       }
     }
-  } catch (_) {}
+  } catch (_) { }
 }
 
 /**
@@ -55,7 +55,7 @@ export function getAdexiumWidget() {
             tgWebAppPlatform: platform,
             tgWebAppVersion: (window as any).Telegram.WebApp.version || '8.0'
           }));
-        } catch (_) {}
+        } catch (_) { }
       }
     }
     clearAdexiumCaps();
@@ -77,6 +77,11 @@ export function getAdexiumWidget() {
 export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
   if (typeof window === 'undefined') return false;
 
+  // Never show auto-ads or Empire (MiniAds) while logging into / opening the Mini App
+  if (isStartup || (appOpenedAt > 0 && Date.now() - appOpenedAt < TWO_MINUTES_MS)) {
+    return false;
+  }
+
   // STRICT RULE: Never show ads on Admin Panel
   try {
     const loc = window.location;
@@ -88,7 +93,7 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
       console.log('[Adexium] Ad permanently suppressed on Tesla Admin Panel.');
       return false;
     }
-  } catch (e) {}
+  } catch (e) { }
 
   // Anti-Spam Check 1: Do not show if document is hidden / backgrounded
   if (typeof document !== 'undefined' && document.hidden) {
@@ -113,7 +118,7 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
       if (widget.afV2?.clearShowState) {
         widget.afV2.clearShowState(widget.user?.wid);
       }
-    } catch (_) {}
+    } catch (_) { }
 
     try {
       let ads: any = null;
@@ -128,7 +133,7 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
           ads = res1;
           chosenFormat = 'interstitial';
         }
-      } catch (_) {}
+      } catch (_) { }
 
       // Attempt 2: If no interstitial, clear showState and try Video
       if (!ads || ads.length === 0) {
@@ -173,21 +178,23 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
     }
   }
 
-  // 2. Fallback to MiniAds (Mini Empire) if Adexium has no-fill / unavailable
-  try {
-    console.warn('[AutoAd] Adexium unavailable/no-fill, falling back to MiniAds');
-    isAdCurrentlyShowing = true;
-    (window as any).__adexiumActiveAd = true;
-    const miniResult = await showMiniAdsAd(45000);
-    isAdCurrentlyShowing = false;
-    (window as any).__adexiumActiveAd = false;
-    if (miniResult.shown) {
-      lastAdShownAt = Date.now();
-      return true;
+  // 2. Fallback to MiniAds (Mini Empire) if Adexium has no-fill / unavailable (never during login/startup)
+  if (!isStartup && (!appOpenedAt || Date.now() - appOpenedAt >= TWO_MINUTES_MS)) {
+    try {
+      console.warn('[AutoAd] Adexium unavailable/no-fill, falling back to MiniAds');
+      isAdCurrentlyShowing = true;
+      (window as any).__adexiumActiveAd = true;
+      const miniResult = await showMiniAdsAd(45000);
+      isAdCurrentlyShowing = false;
+      (window as any).__adexiumActiveAd = false;
+      if (miniResult.shown) {
+        lastAdShownAt = Date.now();
+        return true;
+      }
+    } catch (_) {
+      isAdCurrentlyShowing = false;
+      (window as any).__adexiumActiveAd = false;
     }
-  } catch (_) {
-    isAdCurrentlyShowing = false;
-    (window as any).__adexiumActiveAd = false;
   }
 
   return false;
@@ -195,28 +202,20 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
 
 /**
  * Start the automated Ad scheduler:
- * - 1x Startup ad after 2.5 seconds (MiniAds first, Adexium fallback)
+ * - No ads on startup/login (first auto-ad waits 2 minutes after app open)
  * - 1x Recurring ad every 2 minutes thereafter
  */
 export function initAdexiumAutoScheduler() {
   if (isSchedulerStarted || typeof window === 'undefined') return;
   isSchedulerStarted = true;
+  appOpenedAt = Date.now();
+  lastAdShownAt = appOpenedAt;
 
-  // Pre-warm MiniAds singleton immediately on app open
-  getOrInitMiniAds().catch(() => {});
-
-  // 1. Startup ad: Run after 2.5 seconds to show 1st ad right after app opens
-  setTimeout(() => {
-    showAutoAdexiumAd(true).catch(() => {});
-  }, STARTUP_DELAY_MS);
-
-  // 2. Periodic ad timer: Checks every 15 seconds; retries startup if 1st ad hasn't shown yet, or triggers every 2 minutes
+  // Periodic ad timer: triggers only after 2 minutes from login/last ad
   setInterval(() => {
     const now = Date.now();
-    if (!lastAdShownAt) {
-      showAutoAdexiumAd(true).catch(() => {});
-    } else if ((now - lastAdShownAt) >= TWO_MINUTES_MS) {
-      showAutoAdexiumAd(false).catch(() => {});
+    if ((now - lastAdShownAt) >= TWO_MINUTES_MS) {
+      showAutoAdexiumAd(false).catch(() => { });
     }
   }, 15000);
 }
