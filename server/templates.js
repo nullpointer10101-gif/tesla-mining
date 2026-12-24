@@ -1,5 +1,19 @@
 export const PREBUILT_TEMPLATES = [
   {
+    "id": "starbox_play_earn_gram",
+    "title": "🎮 New App Launched: Play Games & Earn GRAM",
+    "category": "NEW APP • GRAM",
+    "tagColor": "text-sky-400 bg-sky-500/10 border-sky-500/30",
+    "photoUrl": "https://tesla-mining.pages.dev/assets/promos/starbox_gram_proof.png",
+    "message": "🎮 <b>NEW APP LAUNCHED — PLAY GAMES &amp; EARN GRAM!</b> 💎\n\n⚡ Play fun mini-games inside Telegram &amp; earn real <b>GRAM / TON</b> rewards.\n\n✅ <b>Live Withdrawals Verified</b> • Instant payouts straight to your wallet!\n🎁 Tap <b>Play</b> below to start earning now 👇",
+    "button1Text": "🎮 Play & Earn GRAM ➔",
+    "button1Url": "https://t.me/starboxnftbot?start=ref_6446145632",
+    "button2Text": "",
+    "button2Url": "",
+    "buttonText": "🎮 Play & Earn GRAM ➔",
+    "buttonUrl": "https://t.me/starboxnftbot?start=ref_6446145632"
+  },
+  {
     "id": "trust_live_payout_proof",
     "title": "✅ Verify Live TX Proofs Before Depositing",
     "category": "TRUST & PROOF",
