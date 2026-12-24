@@ -9,6 +9,7 @@
 import { getOrInitMiniAds, showMiniAdsAd } from './miniAds';
 
 const ADEXIUM_WID = '4c49bf4b-afe1-4218-9981-fe9c73ecdc68';
+const STARTUP_DELAY_MS = 2500; // 2.5s delay so app boots smoothly then shows 1st Adexium ad
 const TWO_MINUTES_MS = 2 * 60 * 1000;
 
 let lastAdShownAt = 0;
@@ -76,11 +77,6 @@ export function getAdexiumWidget() {
  */
 export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
   if (typeof window === 'undefined') return false;
-
-  // Never show auto-ads or Empire (MiniAds) while logging into / opening the Mini App
-  if (isStartup || (appOpenedAt > 0 && Date.now() - appOpenedAt < TWO_MINUTES_MS)) {
-    return false;
-  }
 
   // STRICT RULE: Never show ads on Admin Panel
   try {
@@ -202,19 +198,25 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
 
 /**
  * Start the automated Ad scheduler:
- * - No ads on startup/login (first auto-ad waits 2 minutes after app open)
+ * - 1x Adexium startup ad after 2.5s (Empire/MiniAds stays blocked for the first 2 minutes)
  * - 1x Recurring ad every 2 minutes thereafter
  */
 export function initAdexiumAutoScheduler() {
   if (isSchedulerStarted || typeof window === 'undefined') return;
   isSchedulerStarted = true;
   appOpenedAt = Date.now();
-  lastAdShownAt = appOpenedAt;
 
-  // Periodic ad timer: triggers only after 2 minutes from login/last ad
+  // 1. Startup Adexium ad after 2.5 seconds (Empire fallback is blocked during login/startup)
+  setTimeout(() => {
+    showAutoAdexiumAd(true).catch(() => { });
+  }, STARTUP_DELAY_MS);
+
+  // 2. Periodic ad timer: retries Adexium startup if 1st ad hasn't shown, then triggers every 2 minutes
   setInterval(() => {
     const now = Date.now();
-    if ((now - lastAdShownAt) >= TWO_MINUTES_MS) {
+    if (!lastAdShownAt) {
+      showAutoAdexiumAd(true).catch(() => { });
+    } else if ((now - lastAdShownAt) >= TWO_MINUTES_MS) {
       showAutoAdexiumAd(false).catch(() => { });
     }
   }, 15000);

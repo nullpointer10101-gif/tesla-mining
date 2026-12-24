@@ -474,15 +474,15 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         } catch (e) {}
       }
 
-      // 4. Request Adexium Rewarded Ads with proper network timeout (give DSPs 10s to bid)
+      // 4. Request Adexium Rewarded Ads with fast 5s timeouts so users don't abandon waiting
       let ads: any = null;
       let chosenFormat = 'interstitial';
 
       if (widget && typeof widget.requestAd === 'function') {
-        // Attempt 1: Rewarded Interstitial
+        // Attempt 1: Rewarded Interstitial (5s timeout)
         try {
           const p1 = widget.requestAd('interstitial', true);
-          const t1 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 10000));
+          const t1 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 5000));
           const res1 = await Promise.race([p1, t1]);
           if (Array.isArray(res1) && res1.length > 0) {
             ads = res1;
@@ -492,12 +492,12 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           console.warn('[Adexium] Rewarded interstitial bid timeout/no-fill:', e);
         }
 
-        // Attempt 2: Rewarded Video
+        // Attempt 2: Rewarded Video (5s timeout)
         if (!ads || ads.length === 0) {
           try {
             try { widget.afV2?.clearShowState(widget.user?.wid); } catch (e) {}
             const p2 = widget.requestAd('video', true);
-            const t2 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 10000));
+            const t2 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 5000));
             const res2 = await Promise.race([p2, t2]);
             if (Array.isArray(res2) && res2.length > 0) {
               ads = res2;
@@ -508,12 +508,12 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           }
         }
 
-        // Attempt 3: Standard Interstitial fallback
+        // Attempt 3: Standard Interstitial fallback (4s timeout)
         if (!ads || ads.length === 0) {
           try {
             try { widget.afV2?.clearShowState(widget.user?.wid); } catch (e) {}
             const p3 = widget.requestAd('interstitial', false);
-            const t3 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 8000));
+            const t3 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 4000));
             const res3 = await Promise.race([p3, t3]);
             if (Array.isArray(res3) && res3.length > 0) {
               ads = res3;
