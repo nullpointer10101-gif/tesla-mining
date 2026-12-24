@@ -17,7 +17,7 @@ export const TELEGRAM_MESSAGE_EFFECTS = {
 };
 
 export const BOT_CONFIG = {
-  token: (process.env.TELEGRAM_BOT_TOKEN || '8725805191:AAGndyVEP3BJ5eBmGDwJI7SUT0Nth7g1uAE').trim().replace('7SUTONth7g1uAE', '7SUT0Nth7g1uAE'),
+  token: (process.env.TELEGRAM_BOT_TOKEN || '').trim(),
   webAppUrl: (process.env.WEBAPP_URL && !process.env.WEBAPP_URL.includes('vercel.app'))
     ? process.env.WEBAPP_URL.trim()
     : 'https://tesla-mining.pages.dev',

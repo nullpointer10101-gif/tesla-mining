@@ -6,6 +6,7 @@ process.on('unhandledRejection', (reason) => {
   console.error('[CRITICAL CRASH GUARD] Unhandled Rejection trapped, server kept online:', reason?.message || reason);
 });
 
+import crypto from 'crypto';
 import express from 'express';
 import cors from 'cors';
 import compression from 'compression';
@@ -95,7 +96,8 @@ app.get('/api/ping', (req, res) => {
 });
 
 app.get('/api/health/db', async (req, res) => {
-  if ((req.query.secret || req.headers['x-admin-secret']) !== (process.env.ADMIN_SECRET || 'tesla2026')) {
+  const expectedSecret = process.env.ADMIN_SECRET;
+  if (!expectedSecret || (req.query.secret || req.headers['x-admin-secret']) !== expectedSecret) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   try {
@@ -137,8 +139,8 @@ app.post('/api/telegram-webhook', async (req, res) => {
 // One-click Telegram Webhook registration + Bot profile sync
 app.all('/api/telegram-setup-webhook', async (req, res) => {
   const secret = req.headers['x-admin-secret'] || req.query.secret || req.body?.secret;
-  const expectedSecret = process.env.ADMIN_SECRET || 'tesla2026';
-  if (secret !== expectedSecret) {
+  const expectedSecret = process.env.ADMIN_SECRET;
+  if (!expectedSecret || secret !== expectedSecret) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   try {
@@ -2253,9 +2255,12 @@ app.get('/api/bot/config', (req, res) => {
 // 15. COMPREHENSIVE TESLA MINING ADMIN PANEL API SUITE
 // ============================================================================
 
-// Cryptographically secure tokens - invalidates ALL previous sessions
-const ADMIN_SECRET = 'Tesla@Super#Secure2026!MasterX_99z';
-const ADMIN_SESSION_TOKEN = 'adm_tok_0967f18cfffc198cbd786f5a0a5f72c44f4f2670362e834a80d29624b28bf54a';
+const ADMIN_SECRET = (process.env.ADMIN_PANEL_PASSWORD || process.env.ADMIN_SECRET || '').trim();
+const ADMIN_SESSION_TOKEN = (process.env.ADMIN_SESSION_TOKEN || '').trim() || (
+  ADMIN_SECRET
+    ? `adm_tok_${crypto.createHmac('sha256', ADMIN_SECRET).update('tesla-admin-session').digest('hex')}`
+    : ''
+);
 
 // Middleware for Admin Protection
 function requireAdminAuth(req, res, next) {
@@ -2263,7 +2268,7 @@ function requireAdminAuth(req, res, next) {
   const adminKey = req.headers['x-admin-key'] || req.query.adminKey;
   const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : adminKey;
 
-  if (token && (token === ADMIN_SECRET || token === ADMIN_SESSION_TOKEN)) {
+  if (ADMIN_SECRET && token && (token === ADMIN_SECRET || token === ADMIN_SESSION_TOKEN)) {
     return next();
   }
   return res.status(401).json({ error: 'Unauthorized: Invalid Admin Token or Credentials' });
@@ -2272,7 +2277,7 @@ function requireAdminAuth(req, res, next) {
 // 15.1 Admin Authentication & Session
 app.post('/api/admin/auth', (req, res) => {
   const { password } = req.body;
-  if (password === ADMIN_SECRET) {
+  if (ADMIN_SECRET && password === ADMIN_SECRET) {
     addAuditLog('ADMIN_LOGIN', 'Master Admin successfully authenticated', 'SuperAdmin');
     return res.json({
       success: true,

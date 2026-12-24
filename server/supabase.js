@@ -11,10 +11,8 @@ if (typeof globalThis.WebSocket === 'undefined') {
   };
 }
 
-const KNOWN_GOOD_URL = 'https://hqtayzamfyypcnstjlxb.supabase.co';
-const KNOWN_GOOD_KEY = 'sb_secret_8cm6eucZitgmhpwW1DVmvQ_3KOWmeEZ';
-const supabaseUrl = KNOWN_GOOD_URL;
-const supabaseKey = KNOWN_GOOD_KEY;
+const supabaseUrl = (process.env.SUPABASE_URL || '').trim();
+const supabaseKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || process.env.SUPABASE_ANON_KEY || '').trim();
 
 export const supabase = (supabaseUrl && supabaseKey) 
   ? createClient(supabaseUrl, supabaseKey, {
