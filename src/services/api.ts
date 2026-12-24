@@ -8,7 +8,7 @@ const getApiBaseUrl = () => {
       return 'http://localhost:3001/api';
     }
   }
-  return 'https://tesla-mining-ebon.vercel.app/api';
+  return 'https://tesla-mining-ifub.onrender.com/api';
 };
 
 export const API_BASE = getApiBaseUrl();
