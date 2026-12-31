@@ -3700,6 +3700,68 @@ async function loadAutoMirrorStateFromSupabase(config) {
   return config;
 }
 
+const PAYOUT_PROOF_BANNER_URL = 'https://tesla-mining.pages.dev/assets/promos/verified_payout_banner.jpg';
+const PAYOUT_MINI_APP_URL = 'https://t.me/teslaFarmbot?startapp=6446145632';
+
+function detectPayoutChain(amount, txUrl) {
+  const url = String(txUrl || '').toLowerCase();
+  const amt = String(amount || '').toUpperCase();
+
+  if (url.includes('tronscan.org')) {
+    return { network: 'TRON (TRC-20)', explorerName: 'TronScan' };
+  }
+  if (url.includes('tonscan.org') || url.includes('tonviewer.com') || url.includes('toncx.com')) {
+    return { network: 'TON Network', explorerName: url.includes('tonviewer') ? 'Tonviewer' : 'TonScan' };
+  }
+  if (url.includes('bscscan.com')) {
+    return { network: 'BSC (BEP-20)', explorerName: 'BscScan' };
+  }
+  if (url.includes('etherscan.io')) {
+    return { network: 'Ethereum (ERC-20)', explorerName: 'Etherscan' };
+  }
+  if (url.includes('solscan.io')) {
+    return { network: 'Solana', explorerName: 'Solscan' };
+  }
+  if (url.includes('basescan.org')) {
+    return { network: 'Base', explorerName: 'BaseScan' };
+  }
+  if (url.includes('polygonscan.com')) {
+    return { network: 'Polygon', explorerName: 'PolygonScan' };
+  }
+  if (url.includes('arbiscan.io')) {
+    return { network: 'Arbitrum', explorerName: 'ArbiScan' };
+  }
+
+  if (/\bTRX\b/.test(amt)) return { network: 'TRON (TRC-20)', explorerName: 'TronScan' };
+  if (/\bTON\b/.test(amt)) return { network: 'TON Network', explorerName: 'TonScan' };
+  if (/\bBNB\b/.test(amt)) return { network: 'BSC (BEP-20)', explorerName: 'BscScan' };
+  if (/\bSOL\b/.test(amt)) return { network: 'Solana', explorerName: 'Solscan' };
+  if (/\bETH\b/.test(amt)) return { network: 'Ethereum (ERC-20)', explorerName: 'Etherscan' };
+  return { network: 'On-Chain', explorerName: 'Explorer' };
+}
+
+function buildPayoutProofPost(amount, usdVal, txIdFormatted) {
+  const txHrefMatch = String(txIdFormatted || '').match(/href="([^"]+)"/i);
+  const txUrl = txHrefMatch ? txHrefMatch[1] : null;
+  const cleanUsd = String(usdVal || '').trim().replace(/^≈\s*/, '');
+  const { network, explorerName } = detectPayoutChain(amount, txUrl);
+
+  const message =
+`✅ <b>Withdrawal Confirmed</b>
+
+<b>Amount:</b> <code>${amount}</code>${cleanUsd ? ` (≈ ${cleanUsd})` : ''}
+<b>Network:</b> <code>${network}</code>
+<b>TX Hash:</b> ${txIdFormatted}`;
+
+  const row = [];
+  if (txUrl) {
+    row.push({ text: `✅ Verify on ${explorerName}`, url: txUrl });
+  }
+  row.push({ text: '⚡ Start Mining', url: PAYOUT_MINI_APP_URL });
+
+  return { message, buttons: [row], network, explorerName, txUrl };
+}
+
 export async function mirrorLatestPayoutProof(force = false) {
   if (isMirroringRunning && !force) {
     return { success: false, reason: 'Auto-Mirror already in progress' };
@@ -3865,22 +3927,7 @@ export async function mirrorLatestPayoutProof(force = false) {
         continue;
       }
 
-      const message =
-`🚀 <b>Tesla Instant Withdrawal Complete!</b> ✅
-
-💸 <b>Amount Sent:</b> <code>${post.amount}</code>
-💎 <b>In USD:</b> <code>${post.usdVal}</code>
-🪙 <b>Network:</b> <code>BSC (BEP-20)</code>
-🔐 <b>TxId:</b> ${post.txIdFormatted}
-
-⛏️ <i>Real-time mining profits sent directly on-chain!</i>`;
-
-      const buttons = [
-        [
-          { text: 'Start Tesla Mining ➔', url: 'https://t.me/teslaFarmbot?start=6446145632' },
-          { text: 'Live Proofs Channel', url: 'https://t.me/TeslaMiningPayouts' }
-        ]
-      ];
+      const { message, buttons } = buildPayoutProofPost(post.amount, post.usdVal, post.txIdFormatted);
 
       // CRITICAL: Cross-instance Supabase deduplication check
       const alreadyMirrored = await wasMirrorPostAlreadySent(post.formattedId);
@@ -3893,7 +3940,7 @@ export async function mirrorLatestPayoutProof(force = false) {
       // Mark in Supabase BEFORE sending to block other containers
       await markMirrorPostSent(post.formattedId);
 
-      const sendRes = await sendChannelPost(targetChannel, message, buttons, 'https://tesla-mining.pages.dev/assets/promos/live_payout_proof.jpg');
+      const sendRes = await sendChannelPost(targetChannel, message, buttons, PAYOUT_PROOF_BANNER_URL);
       if (sendRes && sendRes.ok) {
         lastMirrored = post;
         if (!config.mirroredPostIds.includes(post.formattedId)) {
@@ -4006,24 +4053,9 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
     // fallback to default
   }
 
-  const testMsg =
-`🚀 <b>Tesla Instant Withdrawal Complete!</b> ✅
+  const { message: testMsg, buttons } = buildPayoutProofPost(liveAmount, liveUsd, liveTxFormatted);
 
-💸 <b>Amount Sent:</b> <code>${liveAmount}</code>
-💎 <b>In USD:</b> <code>${liveUsd}</code>
-🪙 <b>Network:</b> <code>BSC (BEP-20)</code>
-🔐 <b>TxId:</b> ${liveTxFormatted}
-
-⛏️ <i>Real-time mining profits sent directly on-chain!</i>`;
-
-  const buttons = [
-    [
-      { text: 'Start Tesla Mining ➔', url: 'https://t.me/teslaFarmbot?start=6446145632' },
-      { text: 'Live Proofs Channel', url: 'https://t.me/TeslaMiningPayouts' }
-    ]
-  ];
-
-  const sendRes = await sendChannelPost(targetChannel, testMsg, buttons, 'https://tesla-mining.pages.dev/assets/promos/live_payout_proof.jpg');
+  const sendRes = await sendChannelPost(targetChannel, testMsg, buttons, PAYOUT_PROOF_BANNER_URL);
   if (sendRes && sendRes.ok) {
     if (!db.settings) db.settings = {};
     if (!db.settings.autoMirror) db.settings.autoMirror = {};
