@@ -222,9 +222,10 @@ app.get('/api/config', (req, res) => {
   });
 });
 
-// 1b. Public System Status (cached 60s to reduce polling egress)
+// 1b. Public System Status (no-store so toggling maintenance ON/OFF takes effect immediately worldwide)
 app.get('/api/system/status', (req, res) => {
-  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
   res.json({
     maintenance: db.maintenance || { active: false, message: '' },
     announcement: db.announcement || { active: false, message: '', type: 'info', link: '' },

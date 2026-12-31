@@ -41,8 +41,7 @@ export const App: React.FC = () => {
   // Only accessible via secure standalone login or by authorized admin ID
   const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false);
 
-  // System Status: Maintenance, Announcements & Backend Reachability
-  const [backendOffline, setBackendOffline] = useState<boolean>(false);
+  // System Status: Maintenance & Announcements (NEVER lock out users on transient network errors)
   const [systemStatus, setSystemStatus] = useState<{
     maintenance?: { active: boolean; message: string };
     announcement?: { active: boolean; message: string; type?: string; link?: string };
@@ -53,19 +52,32 @@ export const App: React.FC = () => {
     },
   });
 
-  // Track system status — show Under Maintenance if backend is unreachable/suspended
+  // Track system status silently — ONLY show Under Maintenance when backend explicitly sets active: true
+  const statusRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const statusRetryAttemptRef = useRef<number>(0);
+
   const checkSystemStatus = useCallback(async () => {
     try {
       const data = await api.getSystemStatus();
       if (data && typeof data === 'object' && 'maintenance' in data) {
-        setBackendOffline(false);
+        statusRetryAttemptRef.current = 0;
+        if (statusRetryTimerRef.current) {
+          clearTimeout(statusRetryTimerRef.current);
+          statusRetryTimerRef.current = null;
+        }
         setSystemStatus(data);
-      } else {
-        setBackendOffline(true);
       }
     } catch (e) {
-      console.warn('System status check failed (showing maintenance gate):', e);
-      setBackendOffline(true);
+      // Transient timeout/blip/cold boot: keep user inside app and retry silently with backoff
+      const attempt = Math.min(statusRetryAttemptRef.current + 1, 4);
+      statusRetryAttemptRef.current = attempt;
+      const delayMs = Math.min(3000 * Math.pow(2, attempt - 1), 30000);
+      console.warn(`System status check failed (silent retry in ${delayMs}ms):`, e);
+      if (statusRetryTimerRef.current) clearTimeout(statusRetryTimerRef.current);
+      statusRetryTimerRef.current = setTimeout(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        checkSystemStatus();
+      }, delayMs);
     }
   }, []);
 
@@ -77,7 +89,13 @@ export const App: React.FC = () => {
       if (typeof document !== "undefined" && document.hidden) return;
       checkSystemStatus();
     }, 300000);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      if (statusRetryTimerRef.current) {
+        clearTimeout(statusRetryTimerRef.current);
+        statusRetryTimerRef.current = null;
+      }
+    };
   }, [checkSystemStatus]);
 
   // Initialize Telegram WebApp & Automated Adexium Engine (Startup + Every 2 Min, Anti-Spam)
@@ -136,13 +154,19 @@ export const App: React.FC = () => {
   });
 
   // Fetch live state from backend for the active Telegram user
-  const refreshUserData = useCallback(async () => {
+  const userRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshUserData = useCallback(async (isRetry = false) => {
     try {
       const data = await api.getUser();
-      if (data && typeof data === 'object' && ('telegramId' in data || 'usdBalance' in data)) {
-        setBackendOffline(false);
-      } else if (!data || typeof data !== 'object') {
-        setBackendOffline(true);
+      if (!data || typeof data !== 'object' || data._isPlaceholder || data.retryable) {
+        if (!isRetry) {
+          if (userRetryTimerRef.current) clearTimeout(userRetryTimerRef.current);
+          userRetryTimerRef.current = setTimeout(() => {
+            if (typeof document !== 'undefined' && document.hidden) return;
+            refreshUserData(true);
+          }, 3000);
+        }
+        return;
       }
       if (data && !data._isPlaceholder && !data.retryable) {
         setUsdBalance(data.usdBalance ?? 0.0);
@@ -195,8 +219,14 @@ export const App: React.FC = () => {
         } catch (_) { }
       }
     } catch (e) {
-      console.warn('Backend sync error:', e);
-      setBackendOffline(true);
+      console.warn('Backend sync error (retrying silently):', e);
+      if (!isRetry) {
+        if (userRetryTimerRef.current) clearTimeout(userRetryTimerRef.current);
+        userRetryTimerRef.current = setTimeout(() => {
+          if (typeof document !== 'undefined' && document.hidden) return;
+          refreshUserData(true);
+        }, 3000);
+      }
     }
   }, []);
 
@@ -234,6 +264,10 @@ export const App: React.FC = () => {
     return () => {
       cancelled = true;
       clearInterval(interval);
+      if (userRetryTimerRef.current) {
+        clearTimeout(userRetryTimerRef.current);
+        userRetryTimerRef.current = null;
+      }
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [refreshUserData]);
@@ -280,8 +314,8 @@ export const App: React.FC = () => {
     window.location.hash === '#admin'
   );
 
-  // Shows when admin turned ON maintenance mode OR when backend is offline/suspended
-  const showMaintenance = !isAdminDirectRoute && !isAdminOpen && (Boolean(systemStatus.maintenance?.active) || backendOffline);
+  // Shows ONLY when admin has explicitly turned ON maintenance mode in Admin Panel
+  const showMaintenance = !isAdminDirectRoute && !isAdminOpen && Boolean(systemStatus.maintenance?.active);
 
   if (showMaintenance) {
     return (
