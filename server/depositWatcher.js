@@ -275,7 +275,7 @@ export async function creditUserDeposit({
   const cleanTx = normalizeTxHash(txHash);
   const amount = parseFloat(amountUsd);
 
-  if (isNaN(amount) || amount <= 0) {
+  if (!Number.isFinite(amount) || amount <= 0) {
     throw new Error('Invalid deposit amount');
   }
 
@@ -398,7 +398,7 @@ export async function creditUserDeposit({
   let referralBonusGiven = false;
   if (user.referredBy) {
     if (!db.referrals) db.referrals = [];
-    const isFirstDeposit = Number(user.totalDepositedUsd) === Number(amount);
+    const isFirstDeposit = Math.abs(Number(user.totalDepositedUsd) - Number(amount)) < 0.001;
 
     // Level 1 Referrer (15%)
     const ref1Id = String(user.referredBy).trim();
@@ -680,16 +680,17 @@ async function scanTonTransactions() {
     const txs = data.result;
     for (const tx of txs) {
       const inMsg = tx.in_msg;
-      if (!inMsg) continue;
+      if (!inMsg || inMsg.bounced) continue;
 
       // Extract transaction hash
       const txHash = tx.transaction_id?.hash;
+      const inMsgHash = inMsg.hash;
       if (!txHash) continue;
 
-      // Check if already in DB
-      const alreadyCredited = db.deposits.some(
-        d => d.txHash && d.txHash.toLowerCase() === txHash.toLowerCase()
-      );
+      // Check if either TON hash (transaction_id or in_msg) is already used in deposits or tasks
+      const lowerSet = new Set([txHash, inMsgHash].filter(Boolean).map(h => h.toLowerCase()));
+      const alreadyCredited = db.deposits.some(d => d.txHash && lowerSet.has(String(d.txHash).toLowerCase()))
+        || (db.tasks || []).some(t => t.txHash && lowerSet.has(String(t.txHash).toLowerCase()));
       if (alreadyCredited) continue;
 
       // Incoming value in nanotons (1 TON = 1e9 nanotons)
@@ -861,6 +862,7 @@ async function verifyEvmOnChainTx({ txHash, expectedRecipient, chainName, rpcs, 
     // Check ERC-20/BEP-20 Transfer logs — STRICTLY require official stablecoin contract address!
     if (Array.isArray(receipt.logs)) {
       for (const log of receipt.logs) {
+        if (log.removed) continue;
         const contractAddr = (log.address || '').toLowerCase();
         const decimals = stablecoins.get(contractAddr);
         if (decimals === undefined) {
@@ -868,12 +870,16 @@ async function verifyEvmOnChainTx({ txHash, expectedRecipient, chainName, rpcs, 
         }
         if (
           log.topics &&
+          log.topics.length >= 3 &&
           log.topics[0]?.toLowerCase() === '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef' &&
-          log.topics[2]
+          log.topics[2] &&
+          typeof log.data === 'string' &&
+          /^0x[0-9a-fA-F]{64}$/.test(log.data)
         ) {
           const toAddress = '0x' + log.topics[2].slice(26).toLowerCase();
           if (toAddress === masterAddr) {
-            const rawVal = BigInt(log.data || '0x0');
+            const rawVal = BigInt(log.data);
+            if (rawVal <= 0n) continue;
             const divisor = 10n ** BigInt(Math.max(0, decimals - 2));
             detectedUsd = Number(rawVal / divisor) / 100;
             break;
@@ -1160,13 +1166,16 @@ async function verifyTronOnChainTx(txHash, expectedRecipient) {
       if (tokenContractHex !== OFFICIAL_TRON_USDT_HEX) {
         return { valid: false, reason: 'Only official TRON USDT (TRC20) transfers are accepted.' };
       }
-      const data = val.data || '';
-      if (data.startsWith('a9059cbb')) {
-        const toHex = data.slice(8, 72).toLowerCase();
-        if (toHex.includes('f2914d2444d069f66dad3513ab4b7b1a09d25e9c')) {
-          const rawAmountHex = data.slice(72);
-          const rawAmount = parseInt(rawAmountHex, 16);
-          detectedUsd = Number((rawAmount / 1e6).toFixed(2));
+      const data = String(val.data || '').toLowerCase();
+      const expectedToWord = '000000000000000000000000f2914d2444d069f66dad3513ab4b7b1a09d25e9c';
+      if (data.startsWith('a9059cbb') && data.length >= 136) {
+        const toHex = data.slice(8, 72);
+        const amountHex = data.slice(72, 136);
+        if (toHex === expectedToWord && /^[0-9a-f]{64}$/.test(amountHex)) {
+          const rawAmount = BigInt('0x' + amountHex);
+          if (rawAmount > 0n) {
+            detectedUsd = Number(rawAmount / 10000n) / 100;
+          }
         }
       }
     } else if (contract.type === 'TransferContract') {
@@ -1281,6 +1290,9 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     const matchedTx = txData.result.find(t => t.transaction_id?.hash === cleanTx || t.in_msg?.hash === cleanTx);
     if (!matchedTx) {
       throw new Error('Transaction hash not found on TON blockchain for master wallet. Please check your TXID.');
+    }
+    if (matchedTx.in_msg?.bounced) {
+      throw new Error('Bounced TON transactions cannot be credited as deposits.');
     }
     // Canonicalize TON tx hash to transaction_id.hash and check BOTH hashes to stop dual-hash double-spends!
     canonicalTxHash = normalizeTxHash(matchedTx.transaction_id?.hash || cleanTx);

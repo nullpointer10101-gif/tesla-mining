@@ -182,6 +182,13 @@ app.all('/api/telegram-setup-webhook', async (req, res) => {
 
 // Serverless Cron endpoint for DepositWatcher + 6h Session Expiry Alerts + Payout Channel Auto-Mirror
 app.all('/api/cron/tick', async (req, res) => {
+  const cronSecret = (process.env.CRON_SECRET || '').trim();
+  if (cronSecret) {
+    const provided = (req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7) : '') || req.headers['x-cron-secret'] || '';
+    if (!safeSecretEquals(provided, cronSecret)) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+  }
   try {
     await ensureDbReady();
     const results = { depositsScanned: false, sessionsChecked: false, payoutMirrored: false };
@@ -454,6 +461,7 @@ app.get('/api/user/:telegramId', async (req, res) => {
 app.post('/api/agent/start', async (req, res) => {
   const { telegramId } = req.body;
   if (!telegramId) return res.status(400).json({ error: 'telegramId is required' });
+  if (isUserBanned(telegramId)) return res.status(403).json({ error: 'Account suspended.' });
   const user = await ensureUser(telegramId);
 
   // Harvest existing tokens first
@@ -476,12 +484,14 @@ app.post('/api/agent/start', async (req, res) => {
   });
 });
 
-// 3.1 One-time channel verification & 500 Power bonus claim
+// 3.1 One-time channel verification & 500 Power bonus claim (locked against race-condition double claims)
 app.post('/api/user/claim-channels', async (req, res) => {
   const { telegramId } = req.body;
   if (!telegramId) return res.status(400).json({ success: false, error: 'telegramId is required' });
-
   const tid = String(telegramId).trim();
+  if (isUserBanned(tid)) return res.status(403).json({ success: false, error: 'Account suspended.' });
+
+  return withUserLock(tid, async () => {
   const user = await ensureUser(tid);
   if (user.claimedChannelBonus || (user.power && user.power > 100) || (user.totalDepositedUsd && user.totalDepositedUsd > 0)) {
     user.claimedChannelBonus = true;
@@ -612,6 +622,7 @@ app.post('/api/user/claim-channels', async (req, res) => {
     newPower: user.power,
     user,
   });
+  });
 });
 
 // 4. Power Store: Buy Power with USD balance
@@ -625,6 +636,7 @@ app.post('/api/power/buy', async (req, res) => {
   }
 
   return withUserLock(telegramId, async () => {
+    if (isUserBanned(telegramId)) return res.status(403).json({ error: 'Account suspended.' });
     const user = await ensureUser(telegramId);
     if (user.usdBalance < amount) {
       return res.status(400).json({
@@ -666,6 +678,7 @@ app.post('/api/power/buy', async (req, res) => {
 app.post('/api/tokens/sell', async (req, res) => {
   const { telegramId, tokenAmount } = req.body;
   return withUserLock(telegramId, async () => {
+    if (isUserBanned(telegramId)) return res.status(403).json({ error: 'Account suspended.' });
     const user = await ensureUser(telegramId);
     harvestUserTokens(user);
 
@@ -712,6 +725,7 @@ app.post('/api/tokens/sell', async (req, res) => {
 app.post('/api/reinvest', async (req, res) => {
   const { telegramId, amountUsd } = req.body;
   return withUserLock(telegramId, async () => {
+    if (isUserBanned(telegramId)) return res.status(403).json({ error: 'Account suspended.' });
     const user = await ensureUser(telegramId);
     harvestUserTokens(user);
 
@@ -896,6 +910,7 @@ app.get('/api/deposit/history/:telegramId', (req, res) => {
 app.post('/api/payout/request', async (req, res) => {
   const { telegramId, networkId, address, amountUsd } = req.body;
   return withUserLock(telegramId, async () => {
+    if (isUserBanned(telegramId)) return res.status(403).json({ error: 'Account suspended.' });
     const user = await ensureUser(telegramId);
     const amount = parseFloat(amountUsd);
 
@@ -1201,6 +1216,7 @@ app.post('/api/tasks/watch-ad', async (req, res) => {
     return res.status(403).json({ success: false, error: 'User is banned' });
   }
 
+  return withUserLock(telegramId, async () => {
   const user = await ensureUser(telegramId);
   const adStats = getDailyAdStats(user);
 
@@ -1254,6 +1270,7 @@ app.post('/api/tasks/watch-ad', async (req, res) => {
     lastWatchedAt: now,
     cooldownRemaining: 7,
     message: `+${REWARD_POWER} Power awarded! (${adStats.count}/${MAX_DAILY} today)`,
+  });
   });
 });
 
@@ -1401,18 +1418,21 @@ app.post('/api/story/claim', async (req, res) => {
     return res.status(403).json({ success: false, error: 'User is banned' });
   }
 
+  return withUserLock(telegramId, async () => {
   const user = await ensureUser(telegramId);
   const story = getDailyStoryStats(user);
   const now = Date.now();
 
-  // Verify eligibility: status must be CLAIMABLE or claimableAt must have passed
-  if (story.status !== 'CLAIMABLE' && (!story.claimableAt || story.claimableAt > now)) {
+  // Verify eligibility: must have an active started timer that has completed
+  if ((!story.claimableAt || story.claimableAt <= 0 || story.claimableAt > now) && story.status !== 'CLAIMABLE') {
     const remainingMs = Math.max(0, (story.claimableAt || 0) - now);
     const hours = Math.floor(remainingMs / (1000 * 60 * 60));
     const minutes = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
     return res.status(400).json({
       success: false,
-      error: `Story verification in progress. Claim unlocks in ${hours}h ${minutes}m.`,
+      error: story.claimableAt > 0
+        ? `Story verification in progress. Claim unlocks in ${hours}h ${minutes}m.`
+        : 'Please post a story and start the 24-hour verification timer first.',
       story,
     });
   }
@@ -1466,6 +1486,7 @@ app.post('/api/story/claim', async (req, res) => {
     message: `🎉 Success! +$${rewardUsd.toFixed(2)} USDT credited to your balance!`,
     story,
   });
+  });
 });
 
 // Admin endpoint: update story campaign settings
@@ -1511,7 +1532,7 @@ async function verifyTonPayment(walletAddress, expectedAmountGram, memoOrHash) {
     const nowSec = Math.floor(Date.now() / 1000);
     for (const tx of data.result) {
       const inMsg = tx.in_msg;
-      if (!inMsg) continue;
+      if (!inMsg || inMsg.bounced) continue;
       const canonicalHash = tx.transaction_id?.hash;
       const inMsgHash = inMsg.hash;
       if (!canonicalHash) continue;
@@ -2085,13 +2106,17 @@ app.get('/api/referral-crates/:telegramId', async (req, res) => {
   });
 });
 
-// 13.5b POST /api/referral-crates/open — Unbox Crate
+// 13.5b POST /api/referral-crates/open — Unbox Crate (locked against parallel double-open)
 app.post('/api/referral-crates/open', async (req, res) => {
   const { telegramId, tierId } = req.body;
   if (!telegramId || !tierId) {
     return res.status(400).json({ error: 'telegramId and tierId are required' });
   }
+  if (isUserBanned(telegramId)) {
+    return res.status(403).json({ error: 'Account suspended.' });
+  }
 
+  return withUserLock(telegramId, async () => {
   const user = await ensureUser(telegramId);
   if (!db.referralCrateClaims) db.referralCrateClaims = [];
 
@@ -2284,6 +2309,7 @@ app.post('/api/referral-crates/open', async (req, res) => {
     newGramBalance: user.gramBalance || 0,
     freshReferrals,
   });
+  });
 });
 
 // 14. Telegram Bot Configuration Endpoints
@@ -2308,22 +2334,40 @@ const ADMIN_SESSION_TOKEN = (process.env.ADMIN_SESSION_TOKEN || '').trim() || (
     : ''
 );
 
-// Middleware for Admin Protection
+function safeSecretEquals(a, b) {
+  if (!a || !b) return false;
+  const bufA = Buffer.from(String(a));
+  const bufB = Buffer.from(String(b));
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+const _adminAuthFailures = new Map();
+
+// Middleware for Admin Protection (constant-time compare)
 function requireAdminAuth(req, res, next) {
   const authHeader = req.headers.authorization;
   const adminKey = req.headers['x-admin-key'] || req.query.adminKey;
   const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : adminKey;
 
-  if (ADMIN_SECRET && token && (token === ADMIN_SECRET || token === ADMIN_SESSION_TOKEN)) {
+  if (ADMIN_SECRET && token && (safeSecretEquals(token, ADMIN_SECRET) || safeSecretEquals(token, ADMIN_SESSION_TOKEN))) {
     return next();
   }
   return res.status(401).json({ error: 'Unauthorized: Invalid Admin Token or Credentials' });
 }
 
-// 15.1 Admin Authentication & Session
+// 15.1 Admin Authentication & Session (constant-time compare + brute-force lockout)
 app.post('/api/admin/auth', (req, res) => {
+  const ip = String(req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+  const now = Date.now();
+  const rec = _adminAuthFailures.get(ip);
+  if (rec && rec.blockedUntil > now) {
+    return res.status(429).json({ error: 'Too many failed login attempts. Please wait 10 minutes.' });
+  }
+
   const { password } = req.body;
-  if (ADMIN_SECRET && password === ADMIN_SECRET) {
+  if (ADMIN_SECRET && safeSecretEquals(password, ADMIN_SECRET)) {
+    _adminAuthFailures.delete(ip);
     addAuditLog('ADMIN_LOGIN', 'Master Admin successfully authenticated', 'SuperAdmin');
     return res.json({
       success: true,
@@ -2333,6 +2377,13 @@ app.post('/api/admin/auth', (req, res) => {
       timestamp: Date.now(),
     });
   }
+
+  const count = (rec && (now - rec.firstAt) < 10 * 60 * 1000 ? rec.count : 0) + 1;
+  _adminAuthFailures.set(ip, {
+    count,
+    firstAt: (rec && (now - rec.firstAt) < 10 * 60 * 1000) ? rec.firstAt : now,
+    blockedUntil: count >= 8 ? now + 10 * 60 * 1000 : 0,
+  });
   return res.status(401).json({ error: 'Invalid master admin password. Please try again.' });
 });
 
