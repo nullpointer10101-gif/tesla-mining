@@ -291,28 +291,34 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
 }
 
 /**
- * Automated Ad scheduler:
- * - 1x Adexium startup ad after 4s (Empire blocked for first 2 min)
- * - Clean 60s retry backoff on no-fill (never spams bid.tgads.live every 15s)
- * - 1x recurring ad every 2 minutes after an impression
+ * Ensure Adexium official autoMode() is running on the single shared widget instance.
+ * Does NOT run a second competing setInterval loop or fall back to Empire on auto-ads
+ * (so Adexium handles auto-ad pacing, anti-fraud, and CPM optimization natively).
  */
 export function initAdexiumAutoScheduler() {
   if (isSchedulerStarted || typeof window === 'undefined') return;
   isSchedulerStarted = true;
   appOpenedAt = Date.now();
 
-  setTimeout(() => {
-    showAutoAdexiumAd(true).catch(() => {});
-  }, STARTUP_DELAY_MS);
-
-  setInterval(() => {
-    const now = Date.now();
-    if (!lastAdShownAt) {
-      if ((now - lastAttemptAt) >= NO_FILL_RETRY_MS) {
-        showAutoAdexiumAd(true).catch(() => {});
-      }
-    } else if ((now - lastAdShownAt) >= TWO_MINUTES_MS) {
-      showAutoAdexiumAd(false).catch(() => {});
+  try {
+    const loc = window.location;
+    if (
+      loc.pathname?.toLowerCase().includes('admin') ||
+      loc.hash?.toLowerCase().includes('admin') ||
+      loc.search?.toLowerCase().includes('admin') ||
+      (window as any).__isAdminOpen
+    ) {
+      return;
     }
-  }, 30000);
+  } catch (_) {}
+
+  // Ensure the official Adexium widget exists and autoMode() is started once
+  ensureAdexiumWidget()
+    .then((widget) => {
+      if (widget && !widget.autoModeStarted && typeof widget.autoMode === 'function') {
+        widget.autoMode();
+        console.log('[Adexium] Official autoMode() activated');
+      }
+    })
+    .catch(() => {});
 }

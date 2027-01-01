@@ -19,36 +19,31 @@
     <title>TESLA MINING FARM — Mine • Earn • Grow</title>
     <!-- Telegram WebApp SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js?56"></script>
-    <!-- Adexium Monetization SDK (PRIMARY — loaded before Empire/MiniAds, zero localStorage tampering) -->
+    <!-- Official Adexium Integration (PRIMARY — exact dashboard snippet with autoMode()) -->
     <script type="text/javascript" src="https://cdn.tgads.space/assets/js/adexium-widget.min.js"></script>
     <script type="text/javascript">
-      (function() {
-        // Initialize Adexium Widget cleanly ONLY when real Telegram user context is present.
-        // Never wipe tgads:sentinel:* or tg-ads-co-* keys (required for anti-fraud & high CPM).
-        function initAdexiumOnce() {
-          try {
-            if (window.adexiumWidget || typeof AdexiumWidget === 'undefined') return;
-            var tg = window.Telegram && window.Telegram.WebApp;
-            var hasRealUser = !!(tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id);
-            if (!hasRealUser) return;
-            var adexiumWidget = new AdexiumWidget({
-              wid: '4c49bf4b-afe1-4218-9981-fe9c73ecdc68',
-              adFormat: 'interstitial',
-              adImpressionIntervalInSeconds: 45,
-              firstAdImpressionIntervalInSeconds: 10,
-              debug: false
-            });
-            window.adexiumWidget = adexiumWidget;
-            console.log('[Adexium] Live widget initialized cleanly');
-          } catch (e) {
-            console.warn('[Adexium] Init deferred until Telegram context ready:', e && e.message);
-          }
+      document.addEventListener('DOMContentLoaded', () => {
+        try {
+          const loc = window.location;
+          const isAdmin =
+            (loc.pathname || '').toLowerCase().includes('admin') ||
+            (loc.hash || '').toLowerCase().includes('admin') ||
+            (loc.search || '').toLowerCase().includes('admin');
+          if (isAdmin || typeof AdexiumWidget === 'undefined') return;
+
+          const adexiumWidget = new AdexiumWidget({
+            wid: '4c49bf4b-afe1-4218-9981-fe9c73ecdc68',
+            adFormat: 'interstitial'
+          });
+          window.adexiumWidget = adexiumWidget;
+          adexiumWidget.autoMode();
+          console.log('[Adexium] Official autoMode() started');
+        } catch (e) {
+          console.warn('[Adexium] Init deferred until Telegram context ready:', e && e.message);
         }
-        initAdexiumOnce();
-        document.addEventListener('DOMContentLoaded', initAdexiumOnce);
-      })();
+      });
     </script>
-    <!-- MiniAds / Empire Monetization SDK (FALLBACK ONLY — initialized lazily when Adexium has no-fill) -->
+    <!-- MiniAds / Empire Monetization SDK (FALLBACK ONLY — initialized lazily on Watch Ad no-fill) -->
     <script async src="https://app.miniempire.app/mads/sdk.js"></script>
     <!-- Google Fonts: Lilita One (chunky numbers & headings) + Nunito (labels) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
