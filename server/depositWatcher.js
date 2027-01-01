@@ -213,6 +213,55 @@ export function getMasterWallets() {
  * Guarantees zero double-spending, updates balance & mining power,
  * processes referral bonuses, records deposit, and notifies Telegram bot.
  */
+// Helper: normalize txHash for consistent case-insensitive deduplication
+function normalizeTxHash(txHash) {
+  const s = String(txHash || '').trim();
+  if (s.startsWith('0x') || s.startsWith('0X')) return s.toLowerCase();
+  return s;
+}
+
+const MAX_VERIFY_TX_AGE_SECONDS = 6 * 3600; // 6 hours max for manual TXID claims
+
+export async function isTxHashAlreadyUsed(candidates = []) {
+  const normList = Array.from(
+    new Set(
+      (Array.isArray(candidates) ? candidates : [candidates])
+        .map(h => normalizeTxHash(h))
+        .filter(Boolean)
+    )
+  );
+  if (normList.length === 0) return false;
+  const lowerSet = new Set(normList.map(h => h.toLowerCase()));
+
+  // Check in-memory deposits
+  if ((db.deposits || []).some(d => d.txHash && lowerSet.has(String(d.txHash).toLowerCase()))) {
+    return true;
+  }
+
+  // Check in-memory promoter/campaign tasks (prevent reusing a campaign payment as a deposit or vice-versa)
+  if ((db.tasks || []).some(t => t.txHash && lowerSet.has(String(t.txHash).toLowerCase()))) {
+    return true;
+  }
+
+  // Check Supabase deposits (case-insensitive, fail-closed on DB errors)
+  if (isSupabaseConfigured()) {
+    for (const h of normList) {
+      const { data: remoteDep, error } = await supabase
+        .from('deposits')
+        .select('id, tx_hash')
+        .ilike('tx_hash', h)
+        .limit(1)
+        .maybeSingle();
+      if (error) {
+        throw new Error('Unable to verify transaction uniqueness right now. Please retry in a moment.');
+      }
+      if (remoteDep) return true;
+    }
+  }
+
+  return false;
+}
+
 export async function creditUserDeposit({
   telegramId,
   networkId,
@@ -223,7 +272,7 @@ export async function creditUserDeposit({
   note = '',
   backfillOnly = false, // When true: inserts deposit record ONLY — does NOT add power/balance (for ledger reconciliation)
 }) {
-  const cleanTx = (txHash || '').trim();
+  const cleanTx = normalizeTxHash(txHash);
   const amount = parseFloat(amountUsd);
 
   if (isNaN(amount) || amount <= 0) {
@@ -251,18 +300,22 @@ export async function creditUserDeposit({
       throw new Error(`Transaction ${cleanTx.slice(0, 10)}... has already been credited!`);
     }
 
+    if (!backfillOnly && (db.tasks || []).some(t => t.txHash && String(t.txHash).toLowerCase() === cleanTx.toLowerCase())) {
+      throw new Error(`Transaction ${cleanTx.slice(0, 10)}... was already used for a promoted task payment!`);
+    }
+
     if (isSupabaseConfigured()) {
-      try {
-        const { data: remoteDep } = await supabase
-          .from('deposits')
-          .select('id, tx_hash')
-          .eq('tx_hash', cleanTx)
-          .maybeSingle();
-        if (remoteDep) {
-          throw new Error(`Transaction ${cleanTx.slice(0, 10)}... has already been credited in Supabase!`);
-        }
-      } catch (err) {
-        if (err.message && err.message.includes('already been credited')) throw err;
+      const { data: remoteDep, error: supaCheckErr } = await supabase
+        .from('deposits')
+        .select('id, tx_hash')
+        .ilike('tx_hash', cleanTx)
+        .limit(1)
+        .maybeSingle();
+      if (supaCheckErr) {
+        throw new Error('Database verification temporarily unavailable. Please retry in a moment.');
+      }
+      if (remoteDep) {
+        throw new Error(`Transaction ${cleanTx.slice(0, 10)}... has already been credited in Supabase!`);
       }
     }
   }
@@ -844,10 +897,22 @@ async function verifyEvmOnChainTx({ txHash, expectedRecipient, chainName, rpcs, 
       return { valid: false, reason: `No official stablecoin or native transfer to our master ${chainName} address was found in this transaction.` };
     }
 
+    // Check block timestamp to block replaying old historical TX hashes
+    let blockTime = 0;
+    if (receipt.blockNumber) {
+      try {
+        const blk = await callEvmRpc(rpcs, 'eth_getBlockByNumber', [receipt.blockNumber, false]);
+        if (blk && blk.timestamp) {
+          blockTime = Number(BigInt(blk.timestamp));
+        }
+      } catch (_) {}
+    }
+
     return {
       valid: true,
       sender: receipt.from,
       amountUsd: detectedUsd,
+      blockTime,
     };
   } catch (err) {
     return { valid: false, reason: err.message };
@@ -1116,11 +1181,15 @@ async function verifyTronOnChainTx(txHash, expectedRecipient) {
       return { valid: false, reason: 'Transaction recipient does not match our official Tron master wallet or amount is 0.' };
     }
 
+    const rawTs = Number(tx.raw_data?.timestamp || tx.block_timestamp || 0);
+    const blockTime = rawTs > 1e12 ? Math.floor(rawTs / 1000) : Math.floor(rawTs);
+
     return {
       valid: true,
       amountUsd: detectedUsd,
       sender,
       txHash,
+      blockTime,
     };
   } catch (err) {
     return { valid: false, reason: err.message };
@@ -1135,9 +1204,12 @@ async function verifyTronOnChainTx(txHash, expectedRecipient) {
  * Called when user enters a txHash or requests instant verification.
  */
 export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUsd }) {
-  const cleanTx = (txHash || '').trim();
+  const cleanTx = normalizeTxHash(txHash);
   const uid = String(telegramId || '').trim();
 
+  if (!uid || !/^\d{5,15}$/.test(uid)) {
+    throw new Error('Valid user ID is required for deposit verification.');
+  }
   if (!cleanTx) {
     throw new Error('Please enter your transaction hash (TXID) from your wallet');
   }
@@ -1167,33 +1239,16 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     throw new Error('You entered a TON wallet address. Please enter your Transaction Hash from your wallet history.');
   }
 
-  // Double-spend guard: Memory
-  const existing = (db.deposits || []).find(
-    d => d.txHash && d.txHash.toLowerCase() === cleanTx.toLowerCase()
-  );
-  if (existing) {
-    throw new Error('This transaction hash has already been credited.');
-  }
-
-  // Double-spend guard: Supabase cloud
-  if (isSupabaseConfigured()) {
-    try {
-      const { data: remoteDep } = await supabase
-        .from('deposits')
-        .select('id, tx_hash')
-        .eq('tx_hash', cleanTx)
-        .maybeSingle();
-      if (remoteDep) {
-        throw new Error('This transaction hash has already been credited in the blockchain database.');
-      }
-    } catch (e) {
-      if (e.message && e.message.includes('already been credited')) throw e;
-    }
+  // Strict double-spend guard across memory deposits, promoter tasks, and Supabase (case-insensitive, fail-closed)
+  if (await isTxHashAlreadyUsed([cleanTx])) {
+    throw new Error('This transaction hash has already been credited or used.');
   }
 
   const masterWallets = getMasterWallets();
+  let canonicalTxHash = cleanTx;
   let verifiedAmount = 0; // STRICT: Start at 0, NEVER trust user-supplied amount!
   let senderAddr = '';
+  const nowSec = Math.floor(Date.now() / 1000);
 
   // Network-specific on-chain lookup
   if (networkId === 'USDT_BEP20' || networkId === 'BNB') {
@@ -1201,12 +1256,18 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     if (!check.valid || !check.amountUsd || check.amountUsd <= 0) {
       throw new Error(check.reason || 'Transaction could not be verified on the BSC blockchain.');
     }
+    if (check.blockTime && (nowSec - check.blockTime) > MAX_VERIFY_TX_AGE_SECONDS) {
+      throw new Error('This BSC transaction is older than 6 hours and cannot be claimed automatically. Please contact support.');
+    }
     verifiedAmount = check.amountUsd;
     if (check.sender) senderAddr = check.sender;
   } else if (networkId === 'USDT_TRC20' || networkId === 'TRX') {
     const check = await verifyTronOnChainTx(cleanTx, masterWallets.TRON);
     if (!check.valid || !check.amountUsd || check.amountUsd <= 0) {
       throw new Error(check.reason || 'Transaction could not be verified on the Tron blockchain.');
+    }
+    if (check.blockTime && (nowSec - check.blockTime) > MAX_VERIFY_TX_AGE_SECONDS) {
+      throw new Error('This TRON transaction is older than 6 hours and cannot be claimed automatically. Please contact support.');
     }
     verifiedAmount = check.amountUsd;
     if (check.sender) senderAddr = check.sender;
@@ -1221,8 +1282,14 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     if (!matchedTx) {
       throw new Error('Transaction hash not found on TON blockchain for master wallet. Please check your TXID.');
     }
+    // Canonicalize TON tx hash to transaction_id.hash and check BOTH hashes to stop dual-hash double-spends!
+    canonicalTxHash = normalizeTxHash(matchedTx.transaction_id?.hash || cleanTx);
+    const tonCandidates = [matchedTx.transaction_id?.hash, matchedTx.in_msg?.hash, cleanTx].filter(Boolean);
+    if (await isTxHashAlreadyUsed(tonCandidates)) {
+      throw new Error('This TON transaction has already been credited or used.');
+    }
     // Reject old historical transactions (> 4 hours old) to prevent stealing unclaimed old TXs
-    const txAgeSeconds = Math.floor(Date.now() / 1000) - Number(matchedTx.utime || 0);
+    const txAgeSeconds = nowSec - Number(matchedTx.utime || 0);
     if (matchedTx.utime && txAgeSeconds > 4 * 3600) {
       throw new Error('This TON transaction is older than 4 hours. Please contact support with your wallet screenshot.');
     }
@@ -1246,12 +1313,18 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
     if (!check.valid || !check.amountUsd || check.amountUsd <= 0) {
       throw new Error(check.reason || 'Transaction could not be verified on Base or Ethereum Mainnet.');
     }
+    if (check.blockTime && (nowSec - check.blockTime) > MAX_VERIFY_TX_AGE_SECONDS) {
+      throw new Error('This transaction is older than 6 hours and cannot be claimed automatically. Please contact support.');
+    }
     verifiedAmount = check.amountUsd;
     if (check.sender) senderAddr = check.sender;
   } else if (networkId === 'SOL' || networkId === 'SOLANA') {
     const check = await verifySolanaOnChainTx(cleanTx, masterWallets.SOLANA);
     if (!check.valid || !check.amountUsd || check.amountUsd <= 0) {
       throw new Error(check.reason || 'Transaction could not be verified on Solana.');
+    }
+    if (check.blockTime && (nowSec - check.blockTime) > MAX_VERIFY_TX_AGE_SECONDS) {
+      throw new Error('This Solana transaction is older than 6 hours and cannot be claimed automatically. Please contact support.');
     }
     verifiedAmount = check.amountUsd;
     if (check.sender) senderAddr = check.sender;
@@ -1267,10 +1340,10 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
   }
 
   return await creditUserDeposit({
-    telegramId,
+    telegramId: uid,
     networkId,
     amountUsd: verifiedAmount,
-    txHash: cleanTx,
+    txHash: canonicalTxHash,
     senderAddress: senderAddr,
     isAuto: false,
     note: 'Instant On-Chain Verified',
@@ -1283,195 +1356,19 @@ export async function autoVerifyTxHash({ telegramId, networkId, txHash, amountUs
 export async function verifyDepositOnDemand({ telegramId, networkId, amountUsd, txHash }) {
   const amount = parseFloat(amountUsd || 1.0);
 
-  // If a transaction hash was entered, verify that specific hash on-chain
-  if (txHash && txHash.trim()) {
-    return await autoVerifyTxHash({ telegramId, networkId, txHash: txHash.trim(), amountUsd: amount });
-  }
-
-  // If no hash was provided, query the blockchain explorer right now for a real uncredited incoming transfer
-  const masterWallets = getMasterWallets();
-  let detected = null;
-
-  // 1. TON check (Toncenter)
-  if (['GRAM', 'TON'].includes(networkId)) {
-    const address = masterWallets.TON;
-    if (address) {
-      try {
-        const res = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${encodeURIComponent(address)}&limit=15`, {
-          headers: { 'Accept': 'application/json' },
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.ok && Array.isArray(json.result)) {
-            for (const tx of json.result) {
-              const inMsg = tx.in_msg;
-              if (!inMsg) continue;
-              const hash = tx.transaction_id?.hash;
-              if (!hash) continue;
-
-              let comment = '';
-              if (inMsg.message) comment = inMsg.message.trim();
-              else if (inMsg.decoded_body?.text) comment = inMsg.decoded_body.text.trim();
-
-              const alreadyCredited = db.deposits.some(d => d.txHash && d.txHash.toLowerCase() === hash.toLowerCase());
-              if (alreadyCredited) continue;
-
-              const nanoTons = parseFloat(inMsg.value || 0);
-              const tonVal = nanoTons / 1e9;
-              const usdRate = await getLiveTonPrice();
-              const usdVal = Number((tonVal * usdRate).toFixed(2));
-              if (usdVal >= AILAB_MATH.MIN_DEPOSIT_USD) {
-                detected = {
-                  txHash: hash,
-                  amountUsd: usdVal,
-                  sender: inMsg.source,
-                  networkId: 'GRAM',
-                  note: `On-chain TON transfer: ${tonVal.toFixed(4)} TON`,
-                };
-                break;
-              }
-            }
-          }
-        }
-      } catch (e) {}
-    }
-  }
-
-  // 2. TRON check (TronGrid)
-  if (['USDT_TRC20', 'TRX'].includes(networkId) && !detected) {
-    const address = masterWallets.TRON;
-    if (address) {
-      try {
-        const res = await fetch(`https://api.trongrid.io/v1/accounts/${encodeURIComponent(address)}/transactions/trc20?limit=15`, {
-          headers: { 'Accept': 'application/json' },
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && Array.isArray(json.data)) {
-            for (const item of json.data) {
-              if (item.to !== address) continue;
-              const hash = item.transaction_id;
-              if (!hash) continue;
-
-              const alreadyCredited = db.deposits.some(d => d.txHash && d.txHash.toLowerCase() === hash.toLowerCase());
-              if (alreadyCredited) continue;
-
-              const usdt = parseFloat(item.value || 0) / 1e6;
-              if (usdt >= AILAB_MATH.MIN_DEPOSIT_USD) {
-                detected = {
-                  txHash: hash,
-                  amountUsd: Number(usdt.toFixed(2)),
-                  sender: item.from,
-                  networkId: 'USDT_TRC20',
-                  note: `On-chain TRON USDT: ${usdt.toFixed(2)} USDT`,
-                };
-                break;
-              }
-            }
-          }
-        }
-      } catch (e) {}
-    }
-  }
-
-  // 3. BSC check (USDT/USDC/BUSD BEP20)
-  if (['USDT_BEP20', 'BNB'].includes(networkId) && !detected) {
-    try {
-      const found = await scanRecentEvmStablecoinTransfers({
-        rpcs: BSC_RPCS,
-        stablecoins: OFFICIAL_BSC_STABLECOINS,
-        expectedRecipient: masterWallets.BSC,
-        networkId: 'USDT_BEP20',
-        chainLabel: 'BSC BEP20',
-        lookbackBlocks: 3000,
-      });
-      if (found.length > 0) detected = found[0];
-    } catch (e) {}
-  }
-
-  // 4. Base & Ethereum Mainnet check (USDC/USDT)
-  if (['BASE', 'ETH', 'ETH_ERC20', 'USDT_ERC20', 'USDC_ERC20'].includes(networkId) && !detected) {
-    const evmAddr = masterWallets.BASE || masterWallets.BSC;
-    try {
-      const baseFound = await scanRecentEvmStablecoinTransfers({
-        rpcs: BASE_RPCS,
-        stablecoins: OFFICIAL_BASE_STABLECOINS,
-        expectedRecipient: evmAddr,
-        networkId: 'BASE',
-        chainLabel: 'Base',
-        lookbackBlocks: 4000,
-      });
-      if (baseFound.length > 0) detected = baseFound[0];
-    } catch (e) {}
-    if (!detected) {
-      try {
-        const ethFound = await scanRecentEvmStablecoinTransfers({
-          rpcs: ETH_RPCS,
-          stablecoins: OFFICIAL_ETH_STABLECOINS,
-          expectedRecipient: evmAddr,
-          networkId: 'ETH',
-          chainLabel: 'Ethereum',
-          lookbackBlocks: 1000,
-        });
-        if (ethFound.length > 0) detected = ethFound[0];
-      } catch (e) {}
-    }
-  }
-
-  // 5. Solana check (SOL)
-  if (['SOL', 'SOLANA'].includes(networkId) && !detected && masterWallets.SOLANA) {
-    try {
-      const sigRes = await fetch(SOLANA_RPC, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          jsonrpc: '2.0',
-          id: 1,
-          method: 'getSignaturesForAddress',
-          params: [masterWallets.SOLANA, { limit: 10 }],
-        }),
-        signal: AbortSignal.timeout(6000),
-      });
-      if (sigRes.ok) {
-        const sigJson = await sigRes.json();
-        const nowSec = Math.floor(Date.now() / 1000);
-        for (const s of (sigJson.result || [])) {
-          if (s.err) continue;
-          if (s.blockTime && (nowSec - Number(s.blockTime)) > 4 * 3600) continue;
-          const alreadyCredited = db.deposits.some(d => d.txHash && d.txHash.toLowerCase() === s.signature.toLowerCase());
-          if (alreadyCredited) continue;
-          const check = await verifySolanaOnChainTx(s.signature, masterWallets.SOLANA);
-          if (check.valid && check.amountUsd >= AILAB_MATH.MIN_DEPOSIT_USD) {
-            detected = {
-              txHash: s.signature,
-              amountUsd: check.amountUsd,
-              sender: check.sender,
-              networkId: 'SOL',
-              note: `On-chain SOL transfer: ${check.solAmount.toFixed(4)} SOL`,
-            };
-            break;
-          }
-        }
-      }
-    } catch (e) {}
-  }
-
-  // IF NO REAL ON-CHAIN TRANSACTION EXISTS: REJECT! NEVER CREDIT FREE MONEY!
-  if (!detected) {
+  // STRICT SECURITY: NEVER allow blind "claim first uncredited transfer" without a real TXID!
+  // Previously, attackers could call POST /api/deposit/verify with no txHash to steal other users' deposits.
+  if (!txHash || !String(txHash).trim()) {
     throw new Error(
-      `No uncredited transfer detected on ${networkId} blockchain yet. Please transfer the funds from your wallet first, then wait 30-60 seconds for network confirmations.`
+      'Please paste your transaction hash (TXID) from your wallet to verify instantly. Deposits with your memo or from a linked wallet are still credited automatically within 1-3 minutes.'
     );
   }
 
-  // Credit the verified on-chain deposit
-  return await creditUserDeposit({
+  return await autoVerifyTxHash({
     telegramId,
-    networkId: detected.networkId || networkId,
-    amountUsd: detected.amountUsd,
-    txHash: detected.txHash,
-    senderAddress: detected.sender || '',
-    isAuto: true,
-    note: detected.note || 'On-chain verified deposit',
+    networkId,
+    txHash: String(txHash).trim(),
+    amountUsd: amount,
   });
 }
 

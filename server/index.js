@@ -60,6 +60,7 @@ import {
   registerDepositIntent,
   notifyDepositActivity,
   verifyDepositOnDemand,
+  isTxHashAlreadyUsed,
 } from './depositWatcher.js';
 import { PREBUILT_TEMPLATES } from './templates.js';
 import {
@@ -777,7 +778,12 @@ app.post('/api/deposit/create', async (req, res) => {
 // 7b. Register active deposit session (Zero hash, zero memo needed)
 app.post('/api/deposit/intent', (req, res) => {
   const { telegramId, networkId, amountUsd } = req.body;
-  if (!telegramId) return res.status(400).json({ error: 'telegramId required' });
+  if (!telegramId || !/^\d{5,15}$/.test(String(telegramId).trim())) {
+    return res.status(400).json({ error: 'Valid telegramId required' });
+  }
+  if (isUserBanned(telegramId)) {
+    return res.status(403).json({ error: 'Account suspended.' });
+  }
   registerDepositIntent(telegramId, networkId, amountUsd);
   res.json({ success: true, message: 'Deposit session active' });
 });
@@ -786,6 +792,12 @@ app.post('/api/deposit/intent', (req, res) => {
 app.post('/api/deposit/verify', async (req, res) => {
   try {
     const { telegramId, networkId, txHash, amountUsd } = req.body;
+    if (!telegramId || !/^\d{5,15}$/.test(String(telegramId).trim())) {
+      return res.status(400).json({ error: 'Valid telegramId is required' });
+    }
+    if (isUserBanned(telegramId)) {
+      return res.status(403).json({ error: 'Account suspended.' });
+    }
     const amount = parseFloat(amountUsd || 1.0);
 
     if (isNaN(amount) || amount < AILAB_MATH.MIN_DEPOSIT_USD) {
@@ -817,6 +829,12 @@ app.post('/api/deposit/verify', async (req, res) => {
 app.post('/api/deposit/auto-verify', async (req, res) => {
   try {
     const { telegramId, networkId, txHash, amountUsd } = req.body;
+    if (!telegramId || !/^\d{5,15}$/.test(String(telegramId).trim())) {
+      return res.status(400).json({ error: 'Valid telegramId is required' });
+    }
+    if (isUserBanned(telegramId)) {
+      return res.status(403).json({ error: 'Account suspended.' });
+    }
     if (!txHash || !txHash.trim()) {
       return res.status(400).json({ error: 'Please enter transaction hash (TXID)' });
     }
@@ -839,13 +857,13 @@ app.post('/api/deposit/auto-verify', async (req, res) => {
   }
 });
 
-// 8b. Auto-Deposit Watcher Status (Admin & Dashboard)
-app.get('/api/admin/auto-deposit/status', (req, res) => {
+// 8b. Auto-Deposit Watcher Status (Admin ONLY — previously leaked live user IDs, amounts & TX hashes)
+app.get('/api/admin/auto-deposit/status', requireAdminAuth, (req, res) => {
   res.json(getDepositWatcherStatus());
 });
 
-// 8c. Trigger Immediate Blockchain Scan (Admin)
-app.post('/api/admin/auto-deposit/scan-now', async (req, res) => {
+// 8c. Trigger Immediate Blockchain Scan (Admin ONLY)
+app.post('/api/admin/auto-deposit/scan-now', requireAdminAuth, async (req, res) => {
   try {
     const scanResult = await scanAllChains();
     const status = getDepositWatcherStatus();
@@ -1475,63 +1493,75 @@ app.post('/api/admin/story-settings', requireAdminAuth, (req, res) => {
   });
 });
 
-// Function to verify incoming TON / GRAM transaction from Toncenter API
+// Function to verify incoming TON / GRAM transaction from Toncenter API (strict: requires txHash or unique memo, cross-checks deposits & tasks)
 async function verifyTonPayment(walletAddress, expectedAmountGram, memoOrHash) {
+  const cleanRef = String(memoOrHash || '').trim();
+  if (!cleanRef || cleanRef.length < 4) {
+    return { verified: false, reason: 'A valid transaction hash (TXID) or unique payment memo is required to verify payment.' };
+  }
+
   try {
-    const res = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${encodeURIComponent(walletAddress)}&limit=25`, {
+    const res = await fetch(`https://toncenter.com/api/v2/getTransactions?address=${encodeURIComponent(walletAddress)}&limit=40`, {
       headers: { 'Accept': 'application/json' },
     });
     if (!res.ok) return { verified: false, reason: 'Could not connect to TON blockchain indexer' };
     const data = await res.json();
     if (!data.ok || !Array.isArray(data.result)) return { verified: false, reason: 'Invalid TON node response' };
 
-    const now = Date.now();
+    const nowSec = Math.floor(Date.now() / 1000);
     for (const tx of data.result) {
       const inMsg = tx.in_msg;
       if (!inMsg) continue;
-      const txHash = tx.transaction_id?.hash;
+      const canonicalHash = tx.transaction_id?.hash;
+      const inMsgHash = inMsg.hash;
+      if (!canonicalHash) continue;
+
+      // Reject transactions older than 6 hours
+      const txUtime = Number(tx.utime || 0);
+      if (txUtime && (nowSec - txUtime) > 6 * 3600) continue;
+
       const nanoTons = parseFloat(inMsg.value || 0);
       const tonAmount = nanoTons / 1e9;
+      if (tonAmount < (expectedAmountGram * 0.98)) continue;
 
       let comment = '';
       if (inMsg.message) comment = inMsg.message.trim();
       else if (inMsg.decoded_body?.text) comment = inMsg.decoded_body.text.trim();
 
-      // Check if hash matches
-      if (memoOrHash && txHash && txHash.toLowerCase() === memoOrHash.toLowerCase()) {
-        const alreadyUsed = (db.tasks || []).some(t => t.txHash && t.txHash.toLowerCase() === txHash.toLowerCase());
-        if (!alreadyUsed) {
-          return { verified: true, txHash, tonAmount };
-        }
+      const hashMatched =
+        canonicalHash.toLowerCase() === cleanRef.toLowerCase() ||
+        (inMsgHash && inMsgHash.toLowerCase() === cleanRef.toLowerCase());
+      const memoMatched = Boolean(comment && comment.toLowerCase() === cleanRef.toLowerCase());
+
+      if (!hashMatched && !memoMatched) continue;
+
+      // Strict cross-check across deposits, promoter tasks, and Supabase (both hashes!)
+      const alreadyUsed = await isTxHashAlreadyUsed([canonicalHash, inMsgHash].filter(Boolean));
+      if (alreadyUsed) {
+        return { verified: false, reason: 'This TON transaction has already been used for a deposit or another campaign.' };
       }
 
-      // Check if memo/comment matches
-      if (memoOrHash && comment && comment.toLowerCase().includes(memoOrHash.toLowerCase())) {
-        const alreadyUsed = (db.tasks || []).some(t => t.txHash && t.txHash.toLowerCase() === txHash.toLowerCase());
-        if (!alreadyUsed) {
-          return { verified: true, txHash, tonAmount };
-        }
-      }
-
-      // Check recent transaction within 45 mins matching required amount
-      const txTimestamp = (tx.utime || 0) * 1000;
-      if (now - txTimestamp < 45 * 60 * 1000 && tonAmount >= (expectedAmountGram * 0.95)) {
-        const alreadyUsed = (db.tasks || []).some(t => t.txHash && t.txHash === txHash);
-        if (!alreadyUsed) {
-          return { verified: true, txHash, tonAmount };
-        }
-      }
+      return { verified: true, txHash: canonicalHash, tonAmount };
     }
-    return { verified: false, reason: 'No matching transaction found on TON blockchain yet' };
+    return { verified: false, reason: 'No matching unused TON transaction found for this TXID/memo yet.' };
   } catch (err) {
     return { verified: false, reason: err.message };
   }
 }
 
+const _promotePaymentLocks = new Set();
+
 // 12.2 Promote Community Task (min 1,000 members = 3 GRAM ratio, strict on-chain TON verification, queued for Admin approval)
 app.post('/api/tasks/promote', async (req, res) => {
+  let acquiredPromoteLock = null;
   try {
     const { telegramId, title, link, members, txHash, memo } = req.body;
+    if (!telegramId || !/^\d{5,15}$/.test(String(telegramId).trim())) {
+      return res.status(400).json({ success: false, error: 'Valid telegramId is required' });
+    }
+    if (isUserBanned(telegramId)) {
+      return res.status(403).json({ success: false, error: 'Account suspended.' });
+    }
     if (!link || (!link.includes('t.me/') && !link.startsWith('@'))) {
       return res.status(400).json({ success: false, error: 'Valid Telegram link (t.me/) is required' });
     }
@@ -1539,12 +1569,22 @@ app.post('/api/tasks/promote', async (req, res) => {
       return res.status(403).json({ success: false, error: 'This channel or task is permanently banned.' });
     }
 
+    const lockKey = String(txHash || memo || '').trim().toLowerCase();
+    if (!lockKey) {
+      return res.status(400).json({ success: false, error: 'Transaction hash (TXID) or payment memo is required.' });
+    }
+    if (_promotePaymentLocks.has(lockKey)) {
+      return res.status(429).json({ success: false, error: 'Payment verification already in progress.' });
+    }
+    _promotePaymentLocks.add(lockKey);
+    acquiredPromoteLock = lockKey;
+
     const targetMembers = Math.max(1000, parseInt(members) || 1000);
     // Dynamic price: 1,000 members = 3 GRAM (0.003 GRAM per member)
     const requiredGram = Number(((targetMembers / 1000) * 3).toFixed(2));
     const receiverWallet = AILAB_MATH.MASTER_WALLETS.TON;
 
-    // Strict on-chain verification (no test bypass)
+    // Strict on-chain verification (no test bypass, requires TXID or exact memo, cross-checks deposits & tasks)
     const verification = await verifyTonPayment(receiverWallet, requiredGram, txHash || memo);
     if (!verification.verified) {
       return res.status(402).json({
@@ -1554,7 +1594,10 @@ app.post('/api/tasks/promote', async (req, res) => {
       });
     }
 
-    const confirmedTx = verification.txHash || txHash || `TON_${Date.now()}`;
+    const confirmedTx = verification.txHash;
+    if (!confirmedTx || await isTxHashAlreadyUsed([confirmedTx])) {
+      return res.status(409).json({ success: false, error: 'This TON transaction has already been used.' });
+    }
     const clientIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || 'unknown';
     const userAgent = req.headers['user-agent'] || 'unknown';
 
@@ -1607,6 +1650,8 @@ app.post('/api/tasks/promote', async (req, res) => {
   } catch (e) {
     console.error('Error promoting task:', e);
     res.status(500).json({ success: false, error: 'Failed to process promotion' });
+  } finally {
+    if (acquiredPromoteLock) _promotePaymentLocks.delete(acquiredPromoteLock);
   }
 });
 
@@ -4194,7 +4239,7 @@ app.post('/api/admin/db/backup', requireAdminAuth, async (req, res) => {
   });
 });
 
-app.post('/api/admin/test-session-alert', async (req, res) => {
+app.post('/api/admin/test-session-alert', requireAdminAuth, async (req, res) => {
   const { telegramId } = req.body;
   const targetId = telegramId || BOT_CONFIG.adminId || '6446145632';
   try {
