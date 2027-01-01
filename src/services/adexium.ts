@@ -1,26 +1,31 @@
 /**
- * Auto Ad Monetization Engine (Adexium Primary + MiniAds Backup)
+ * Auto Ad Monetization Engine (Adexium FORCED Primary + MiniAds/Empire Backup)
  * Handles:
- * 1. Startup ad (fires 2.5s after app loads, retries if no-fill until 1st ad shows)
- * 2. Periodic ad every 2 minutes (120 seconds)
- * 3. Anti-spam guardrails (cooldown checks, active lock, visibility check, MiniAds fallback on Adexium no-fill)
+ * 1. Dynamic Adexium SDK loading & fresh Telegram initData hydration before every bid
+ * 2. Clearing Adexium afV2 showStates + rewardTimes + localStorage throttle caps
+ * 3. Proper widget.off() listener cleanup (SDK's on() returns undefined!)
+ * 4. Deadlock-safe active-ad locking with safety timeout
+ * 5. Startup ad (2.5s after boot, Adexium ONLY) + periodic ad every 2 minutes (Adexium first, Empire fallback)
  */
 
-import { getOrInitMiniAds, showMiniAdsAd } from './miniAds';
+import { showMiniAdsAd } from './miniAds';
 
-const ADEXIUM_WID = '4c49bf4b-afe1-4218-9981-fe9c73ecdc68';
-const STARTUP_DELAY_MS = 2500; // 2.5s delay so app boots smoothly then shows 1st Adexium ad
+export const ADEXIUM_WID = '4c49bf4b-afe1-4218-9981-fe9c73ecdc68';
+const ADEXIUM_SDK_URL = 'https://cdn.tgads.space/assets/js/adexium-widget.min.js';
+const STARTUP_DELAY_MS = 2500;
 const TWO_MINUTES_MS = 2 * 60 * 1000;
+const SAFETY_UNLOCK_MS = 60000;
 
 let lastAdShownAt = 0;
 let appOpenedAt = 0;
 let isAdCurrentlyShowing = false;
 let isSchedulerStarted = false;
+let safetyUnlockTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
- * Clear Adexium client throttle caps to maximize fill rate
+ * Clear Adexium client throttle caps (localStorage + afV2 showStates & rewardTimes)
  */
-function clearAdexiumCaps() {
+export function clearAdexiumCaps(widget?: any) {
   if (typeof window === 'undefined') return;
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -29,36 +34,86 @@ function clearAdexiumCaps() {
         localStorage.removeItem(k);
       }
     }
-  } catch (_) { }
+  } catch (_) {}
+
+  if (widget) {
+    try {
+      const wid = widget.user?.wid || ADEXIUM_WID;
+      widget.afV2?.clearShowState?.(wid);
+      widget.afV2?.rewardTimes?.delete?.(wid);
+    } catch (_) {}
+  }
 }
 
 /**
- * Get or initialize the Adexium Widget instance
+ * Ensure Telegram WebView platform context & signed initData are available for Adexium SDK
  */
-export function getAdexiumWidget() {
+export function syncTelegramContextForAdexium() {
+  if (typeof window === 'undefined') return;
+  const tg = (window as any).Telegram;
+  if (!tg?.WebApp) return;
+
+  const platform = tg.WebApp.platform || 'android';
+  if (!tg.WebView) {
+    tg.WebView = { initParams: { tgWebAppPlatform: platform } };
+  } else if (!tg.WebView.initParams) {
+    tg.WebView.initParams = { tgWebAppPlatform: platform };
+  }
+
+  if (tg.WebApp.initData) {
+    try {
+      sessionStorage.setItem(
+        '__telegram__initParams',
+        JSON.stringify({
+          tgWebAppData: tg.WebApp.initData,
+          tgWebAppPlatform: platform,
+          tgWebAppVersion: tg.WebApp.version || '8.0',
+        })
+      );
+    } catch (_) {}
+  }
+}
+
+/**
+ * Ensure Adexium SDK script is loaded (retries dynamically if blocked/slow on initial page load)
+ */
+async function ensureAdexiumSdkLoaded(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  if (typeof (window as any).AdexiumWidget !== 'undefined') return true;
+
+  await new Promise<void>((resolve) => {
+    const existing = document.querySelector(
+      'script[src*="adexium-widget"]'
+    ) as HTMLScriptElement | null;
+
+    if (existing && typeof (window as any).AdexiumWidget !== 'undefined') {
+      resolve();
+      return;
+    }
+
+    const timer = setTimeout(resolve, 6000);
+    const script = existing || document.createElement('script');
+    if (!existing) {
+      script.src = ADEXIUM_SDK_URL;
+      script.async = true;
+      document.head.appendChild(script);
+    }
+    script.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+    script.addEventListener('error', () => { clearTimeout(timer); resolve(); }, { once: true });
+  });
+
+  return typeof (window as any).AdexiumWidget !== 'undefined';
+}
+
+/**
+ * Get or initialize the Adexium Widget instance and refresh its Telegram session context
+ */
+export function getAdexiumWidget(): any {
   if (typeof window === 'undefined') return null;
 
+  syncTelegramContextForAdexium();
   let widget = (window as any).adexiumWidget;
   if (!widget && typeof (window as any).AdexiumWidget !== 'undefined') {
-    if ((window as any).Telegram?.WebApp) {
-      const platform = (window as any).Telegram.WebApp.platform || 'android';
-      if (!(window as any).Telegram?.WebView) {
-        (window as any).Telegram.WebView = {
-          initParams: { tgWebAppPlatform: platform },
-        };
-      } else if (!(window as any).Telegram.WebView.initParams) {
-        (window as any).Telegram.WebView.initParams = { tgWebAppPlatform: platform };
-      }
-      if ((window as any).Telegram.WebApp.initData) {
-        try {
-          sessionStorage.setItem('__telegram__initParams', JSON.stringify({
-            tgWebAppData: (window as any).Telegram.WebApp.initData,
-            tgWebAppPlatform: platform,
-            tgWebAppVersion: (window as any).Telegram.WebApp.version || '8.0'
-          }));
-        } catch (_) { }
-      }
-    }
     clearAdexiumCaps();
     widget = new (window as any).AdexiumWidget({
       wid: ADEXIUM_WID,
@@ -69,11 +124,74 @@ export function getAdexiumWidget() {
     });
     (window as any).adexiumWidget = widget;
   }
+
+  // Always refresh Telegram user/initData so early DOMContentLoaded init never stays stale
+  if (widget) {
+    try {
+      if (typeof widget.initTelegram === 'function') {
+        const tgInitData = (window as any).Telegram?.WebApp?.initData;
+        if (!widget.user?.telegramId || (!widget.user?.initData && tgInitData)) {
+          widget.initTelegram();
+        }
+      }
+    } catch (_) {}
+    clearAdexiumCaps(widget);
+  }
+
   return widget;
 }
 
 /**
- * Attempt to show an Adexium interstitial or video ad with anti-spam protections
+ * Async version that also dynamically loads Adexium SDK if missing
+ */
+export async function ensureAdexiumWidget(): Promise<any> {
+  let widget = getAdexiumWidget();
+  if (widget) return widget;
+  const loaded = await ensureAdexiumSdkLoaded();
+  if (!loaded) return null;
+  return getAdexiumWidget();
+}
+
+/**
+ * Force Adexium bid request across multiple formats with full DSP timeouts (SDK timeout is 15s)
+ */
+export async function requestAdexiumBid(
+  widget: any,
+  attempts: Array<{ format: 'interstitial' | 'video'; motivated: boolean; timeoutMs: number }>
+): Promise<{ ads: any[]; format: 'interstitial' | 'video' } | null> {
+  if (!widget || typeof widget.requestAd !== 'function') return null;
+
+  for (const attempt of attempts) {
+    try {
+      clearAdexiumCaps(widget);
+      const reqPromise = widget.requestAd(attempt.format, attempt.motivated);
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('ADEXIUM_TIMEOUT')), attempt.timeoutMs)
+      );
+      const res: any = await Promise.race([reqPromise, timeoutPromise]);
+      if (Array.isArray(res) && res.length > 0) {
+        return { ads: res, format: attempt.format };
+      }
+    } catch (e) {
+      console.warn(`[Adexium] ${attempt.format} (motivated=${attempt.motivated}) no-fill/timeout:`, e);
+    }
+  }
+  return null;
+}
+
+function releaseActiveLock(widget?: any) {
+  isAdCurrentlyShowing = false;
+  (window as any).__adexiumActiveAd = false;
+  if (safetyUnlockTimer) {
+    clearTimeout(safetyUnlockTimer);
+    safetyUnlockTimer = null;
+  }
+  clearAdexiumCaps(widget);
+}
+
+/**
+ * Attempt to show an Adexium ad FIRST (forced across formats), then fall back to Empire (MiniAds).
+ * Never shows Empire during the first 2 minutes of app login/startup.
  */
 export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
   if (typeof window === 'undefined') return false;
@@ -86,110 +204,71 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
     const isSearchAdmin = loc.search?.toLowerCase().includes('admin');
     const isAdminActive = (window as any).__isAdminOpen || !!document.querySelector('[data-admin-panel="true"]');
     if (isPathAdmin || isHashAdmin || isSearchAdmin || isAdminActive) {
-      console.log('[Adexium] Ad permanently suppressed on Tesla Admin Panel.');
       return false;
     }
-  } catch (e) { }
+  } catch (_) {}
 
-  // Anti-Spam Check 1: Do not show if document is hidden / backgrounded
-  if (typeof document !== 'undefined' && document.hidden) {
-    return false;
-  }
+  if (typeof document !== 'undefined' && document.hidden) return false;
+  if (isAdCurrentlyShowing || (window as any).__adexiumActiveAd) return false;
 
-  // Anti-Spam Check 2: Do not trigger if an ad is already actively showing
-  if (isAdCurrentlyShowing || (window as any).__adexiumActiveAd) {
-    return false;
-  }
-
-  // Anti-Spam Check 3: Check 2-minute cooldown between ads (unless it's the startup ad)
   const now = Date.now();
   if (!isStartup && lastAdShownAt > 0 && (now - lastAdShownAt) < TWO_MINUTES_MS) {
     return false;
   }
 
-  // 1. Try Adexium FIRST
-  const widget = getAdexiumWidget();
+  // 1. FORCE ADEXIUM FIRST (dynamic SDK load + fresh initData + multi-format full timeouts)
+  const widget = await ensureAdexiumWidget();
   if (widget && typeof widget.requestAd === 'function') {
-    try {
-      if (widget.afV2?.clearShowState) {
-        widget.afV2.clearShowState(widget.user?.wid);
-      }
-    } catch (_) { }
+    const bid = await requestAdexiumBid(widget, [
+      { format: 'interstitial', motivated: false, timeoutMs: 12000 },
+      { format: 'video', motivated: false, timeoutMs: 12000 },
+      { format: 'interstitial', motivated: true, timeoutMs: 10000 },
+      { format: 'video', motivated: true, timeoutMs: 10000 },
+    ]);
 
-    try {
-      let ads: any = null;
-      let chosenFormat = 'interstitial';
+    if (bid && bid.ads.length > 0) {
+      isAdCurrentlyShowing = true;
+      (window as any).__adexiumActiveAd = true;
+      lastAdShownAt = Date.now();
 
-      // Attempt 1: Standard Interstitial (give DSPs 8s to respond)
-      try {
-        const p1 = widget.requestAd('interstitial', false);
-        const t1 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 8000));
-        const res1 = await Promise.race([p1, t1]);
-        if (Array.isArray(res1) && res1.length > 0) {
-          ads = res1;
-          chosenFormat = 'interstitial';
-        }
-      } catch (_) { }
-
-      // Attempt 2: If no interstitial, clear showState and try Video
-      if (!ads || ads.length === 0) {
-        try {
-          if (widget.afV2?.clearShowState) {
-            widget.afV2.clearShowState(widget.user?.wid);
-          }
-          const p2 = widget.requestAd('video', false);
-          const t2 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 8000));
-          const res2 = await Promise.race([p2, t2]);
-          if (Array.isArray(res2) && res2.length > 0) {
-            ads = res2;
-            chosenFormat = 'video';
-          }
-        } catch (_) {}
-      }
-
-      if (ads && Array.isArray(ads) && ads.length > 0) {
-        isAdCurrentlyShowing = true;
-        (window as any).__adexiumActiveAd = true;
+      const cleanup = () => {
         lastAdShownAt = Date.now();
+        try {
+          widget.off?.('adClosed', cleanup);
+          widget.off?.('adPlaybackCompleted', cleanup);
+        } catch (_) {}
+        releaseActiveLock(widget);
+      };
 
-        const cleanup = () => {
-          isAdCurrentlyShowing = false;
-          (window as any).__adexiumActiveAd = false;
-          lastAdShownAt = Date.now();
-          try { widget.afV2?.clearShowState(widget.user?.wid); } catch (_) {}
-          if (typeof unsubClosed === 'function') unsubClosed();
-          if (typeof unsubComplete === 'function') unsubComplete();
-        };
+      // Safety unlock in case the SDK never emits adClosed
+      safetyUnlockTimer = setTimeout(cleanup, SAFETY_UNLOCK_MS);
 
-        const unsubClosed = widget.on('adClosed', cleanup);
-        const unsubComplete = widget.on('adPlaybackCompleted', cleanup);
-
-        widget.displayAd(ads, chosenFormat || ads[0].adFormat || 'interstitial');
+      try {
+        widget.on('adClosed', cleanup);
+        widget.on('adPlaybackCompleted', cleanup);
+        widget.displayAd(bid.ads, bid.format || bid.ads[0].adFormat || 'interstitial');
         return true;
+      } catch (err) {
+        console.warn('[Adexium] displayAd error:', err);
+        cleanup();
       }
-    } catch (err) {
-      isAdCurrentlyShowing = false;
-      (window as any).__adexiumActiveAd = false;
-      try { widget.afV2?.clearShowState(widget.user?.wid); } catch (_) {}
     }
   }
 
-  // 2. Fallback to MiniAds (Mini Empire) if Adexium has no-fill / unavailable (never during login/startup)
+  // 2. Fallback to Empire (MiniAds) ONLY after all Adexium attempts fail (never during login/startup)
   if (!isStartup && (!appOpenedAt || Date.now() - appOpenedAt >= TWO_MINUTES_MS)) {
     try {
-      console.warn('[AutoAd] Adexium unavailable/no-fill, falling back to MiniAds');
+      console.warn('[AutoAd] Adexium unavailable/no-fill across all formats, falling back to Empire (MiniAds)');
       isAdCurrentlyShowing = true;
       (window as any).__adexiumActiveAd = true;
       const miniResult = await showMiniAdsAd(45000);
-      isAdCurrentlyShowing = false;
-      (window as any).__adexiumActiveAd = false;
+      releaseActiveLock(widget);
       if (miniResult.shown) {
         lastAdShownAt = Date.now();
         return true;
       }
     } catch (_) {
-      isAdCurrentlyShowing = false;
-      (window as any).__adexiumActiveAd = false;
+      releaseActiveLock(widget);
     }
   }
 
@@ -199,26 +278,23 @@ export async function showAutoAdexiumAd(isStartup = false): Promise<boolean> {
 /**
  * Start the automated Ad scheduler:
  * - 1x Adexium startup ad after 2.5s (Empire/MiniAds stays blocked for the first 2 minutes)
- * - 1x Recurring ad every 2 minutes thereafter
+ * - 1x Recurring ad every 2 minutes thereafter (Adexium forced first, then Empire fallback)
  */
 export function initAdexiumAutoScheduler() {
   if (isSchedulerStarted || typeof window === 'undefined') return;
   isSchedulerStarted = true;
   appOpenedAt = Date.now();
 
-  // 1. Startup Adexium ad after 2.5 seconds (Empire fallback is blocked during login/startup)
   setTimeout(() => {
-    showAutoAdexiumAd(true).catch(() => { });
+    showAutoAdexiumAd(true).catch(() => {});
   }, STARTUP_DELAY_MS);
 
-  // 2. Periodic ad timer: retries Adexium startup if 1st ad hasn't shown, then triggers every 2 minutes
   setInterval(() => {
     const now = Date.now();
     if (!lastAdShownAt) {
-      showAutoAdexiumAd(true).catch(() => { });
+      showAutoAdexiumAd(true).catch(() => {});
     } else if ((now - lastAdShownAt) >= TWO_MINUTES_MS) {
-      showAutoAdexiumAd(false).catch(() => { });
+      showAutoAdexiumAd(false).catch(() => {});
     }
   }, 15000);
 }
-

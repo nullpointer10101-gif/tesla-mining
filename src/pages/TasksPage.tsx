@@ -7,7 +7,8 @@ import { triggerHaptic } from '../utils/telegram';
 import { TelegramService, getActiveTelegramId } from '../services/telegram';
 import { playFeedback } from '../services/sound';
 import { api } from '../services/api';
-import { getOrInitMiniAds, showMiniAdsAd } from '../services/miniAds';
+import { showMiniAdsAd } from '../services/miniAds';
+import { ensureAdexiumWidget, requestAdexiumBid, clearAdexiumCaps } from '../services/adexium';
 import { DailyStoryModal } from '../components/DailyStoryModal';
 
 // Promote Master Wallet – TON/GRAM only, locked
@@ -149,7 +150,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
   useEffect(() => {
     loadStoryStatus();
-    getOrInitMiniAds().catch(() => {});
+    // Keep Empire (MiniAds) lazy — do NOT preload ahead of Adexium
   }, []);
 
   useEffect(() => {
@@ -407,7 +408,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     }
   };
 
-  // Watch Daily Ad: Try Adexium first, fallback to MiniAds (Empire) if Adexium is unavailable
+  // Watch Daily Ad: FORCE Adexium first across all formats with proper timeouts, then fallback to Empire (MiniAds)
   const handleWatchAd = async () => {
     if (dailyAds.count >= dailyAds.maxDaily || dailyAds.remaining <= 0) {
       toast.error(`Daily limit reached! You have completed all ${dailyAds.maxDaily} ads today. Resets at 00:00 UTC.`, { icon: '🛑' });
@@ -423,110 +424,21 @@ export const TasksPage: React.FC<TasksPageProps> = ({
     setAdLoading(true);
 
     try {
-      // 1. Clear Adexium throttle caps & stale debug session from localStorage
-      try {
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-          const k = localStorage.key(i);
-          if (k && (k.startsWith('tg-ads-co') || k.startsWith('tgads'))) {
-            localStorage.removeItem(k);
-          }
-        }
-      } catch (e) {}
+      // 1. Dynamically load Adexium SDK if needed, refresh Telegram initData, and clear afV2 caps/locks
+      const widget = await ensureAdexiumWidget();
 
-      // 2. Ensure Telegram WebView platform context is available for Adexium SDK
-      if (typeof window !== 'undefined') {
-        const tg = (window as any).Telegram;
-        if (tg?.WebApp) {
-          const platform = tg.WebApp.platform || 'android';
-          if (!tg.WebView) {
-            tg.WebView = { initParams: { tgWebAppPlatform: platform } };
-          } else if (!tg.WebView.initParams) {
-            tg.WebView.initParams = { tgWebAppPlatform: platform };
-          }
-          if (tg.WebApp.initData) {
-            try {
-              sessionStorage.setItem('__telegram__initParams', JSON.stringify({
-                tgWebAppData: tg.WebApp.initData,
-                tgWebAppPlatform: platform,
-                tgWebAppVersion: tg.WebApp.version || '8.0'
-              }));
-            } catch (e) {}
-          }
-        }
-      }
+      // 2. Force Adexium across all rewarded + standard formats (SDK timeout is 15s)
+      const bid = widget
+        ? await requestAdexiumBid(widget, [
+            { format: 'interstitial', motivated: true, timeoutMs: 12000 },
+            { format: 'video', motivated: true, timeoutMs: 12000 },
+            { format: 'interstitial', motivated: false, timeoutMs: 10000 },
+            { format: 'video', motivated: false, timeoutMs: 10000 },
+          ])
+        : null;
 
-      // 3. Ensure Adexium Widget instance is ready in LIVE mode
-      let widget = (window as any).adexiumWidget;
-      if (!widget && typeof (window as any).AdexiumWidget !== 'undefined') {
-        widget = new (window as any).AdexiumWidget({
-          wid: '4c49bf4b-afe1-4218-9981-fe9c73ecdc68',
-          adFormat: 'interstitial',
-          adImpressionIntervalInSeconds: 0,
-          firstAdImpressionIntervalInSeconds: 0,
-          debug: false,
-        });
-        (window as any).adexiumWidget = widget;
-      }
-
-      if (widget) {
-        try {
-          widget.afV2?.clearShowState(widget.user?.wid);
-        } catch (e) {}
-      }
-
-      // 4. Request Adexium Rewarded Ads with fast 5s timeouts so users don't abandon waiting
-      let ads: any = null;
-      let chosenFormat = 'interstitial';
-
-      if (widget && typeof widget.requestAd === 'function') {
-        // Attempt 1: Rewarded Interstitial (5s timeout)
-        try {
-          const p1 = widget.requestAd('interstitial', true);
-          const t1 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 5000));
-          const res1 = await Promise.race([p1, t1]);
-          if (Array.isArray(res1) && res1.length > 0) {
-            ads = res1;
-            chosenFormat = 'interstitial';
-          }
-        } catch (e) {
-          console.warn('[Adexium] Rewarded interstitial bid timeout/no-fill:', e);
-        }
-
-        // Attempt 2: Rewarded Video (5s timeout)
-        if (!ads || ads.length === 0) {
-          try {
-            try { widget.afV2?.clearShowState(widget.user?.wid); } catch (e) {}
-            const p2 = widget.requestAd('video', true);
-            const t2 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 5000));
-            const res2 = await Promise.race([p2, t2]);
-            if (Array.isArray(res2) && res2.length > 0) {
-              ads = res2;
-              chosenFormat = 'video';
-            }
-          } catch (e) {
-            console.warn('[Adexium] Rewarded video bid timeout/no-fill:', e);
-          }
-        }
-
-        // Attempt 3: Standard Interstitial fallback (4s timeout)
-        if (!ads || ads.length === 0) {
-          try {
-            try { widget.afV2?.clearShowState(widget.user?.wid); } catch (e) {}
-            const p3 = widget.requestAd('interstitial', false);
-            const t3 = new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 4000));
-            const res3 = await Promise.race([p3, t3]);
-            if (Array.isArray(res3) && res3.length > 0) {
-              ads = res3;
-              chosenFormat = 'interstitial';
-            }
-          } catch (e) {
-            console.warn('[Adexium] Standard interstitial fallback no-fill:', e);
-          }
-        }
-      }
-
-      // 5. If a real ad was returned from Adexium DSP, display it!
-      if (ads && Array.isArray(ads) && ads.length > 0) {
+      // 3. If a real ad was returned from Adexium DSP, display it with proper widget.off() cleanup!
+      if (widget && bid && bid.ads.length > 0) {
         setAdLoading(false);
         setAdPlaying(true);
         (window as any).__adexiumActiveAd = true;
@@ -534,30 +446,67 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
         let completedSuccessfully = false;
         let alreadyClaimed = false;
+        let cleanedUp = false;
+        let safetyTimer: ReturnType<typeof setTimeout> | null = null;
 
-        const unsubCompleted = widget.on('adPlaybackCompleted', () => {
+        const detachListeners = () => {
+          if (cleanedUp) return;
+          cleanedUp = true;
+          if (safetyTimer) {
+            clearTimeout(safetyTimer);
+            safetyTimer = null;
+          }
+          try {
+            widget.off?.('adPlaybackCompleted', onCompleted);
+            widget.off?.('adClosed', onClosed);
+          } catch (_) {}
+        };
+
+        const onCompleted = () => {
           completedSuccessfully = true;
           if (!alreadyClaimed) {
             alreadyClaimed = true;
+            detachListeners();
             claimReward();
           }
-        });
+        };
 
-        const unsubClosed = widget.on('adClosed', () => {
+        const onClosed = () => {
+          detachListeners();
           setAdPlaying(false);
+          setAdLoading(false);
           (window as any).__adexiumActiveAd = false;
-          try { widget.afV2?.clearShowState(widget.user?.wid); } catch (e) {}
+          clearAdexiumCaps(widget);
           if (!completedSuccessfully && !alreadyClaimed) {
             toast.error('⚠️ Ad was closed before completing. Watch full ad to earn power.', { icon: '⚠️' });
           }
-          if (typeof unsubCompleted === 'function') unsubCompleted();
-          if (typeof unsubClosed === 'function') unsubClosed();
-        });
+        };
 
-        widget.displayAd(ads, chosenFormat || ads[0].adFormat || 'interstitial');
+        safetyTimer = setTimeout(() => {
+          detachListeners();
+          setAdPlaying(false);
+          setAdLoading(false);
+          (window as any).__adexiumActiveAd = false;
+          clearAdexiumCaps(widget);
+        }, 60000);
+
+        widget.on('adPlaybackCompleted', onCompleted);
+        widget.on('adClosed', onClosed);
+
+        try {
+          widget.displayAd(bid.ads, bid.format || bid.ads[0].adFormat || 'interstitial');
+        } catch (dispErr) {
+          console.warn('[Adexium] displayAd error:', dispErr);
+          detachListeners();
+          setAdPlaying(false);
+          setAdLoading(false);
+          (window as any).__adexiumActiveAd = false;
+          clearAdexiumCaps(widget);
+          throw dispErr;
+        }
       } else {
-        // 6. Adexium had no-fill across all formats — fallback to MiniAds (Mini Empire)
-        console.warn('[Adexium] No-fill across all formats, falling back to MiniAds');
+        // 4. Adexium had no-fill across ALL formats — fallback to Empire (MiniAds)
+        console.warn('[Adexium] No-fill across all formats, falling back to Empire (MiniAds)');
         const miniResult = await showMiniAdsAd(45000);
         if (miniResult.completed) {
           setAdLoading(false);
@@ -573,7 +522,7 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         setAdLoading(false);
         setAdPlaying(false);
         (window as any).__adexiumActiveAd = false;
-        try { widget?.afV2?.clearShowState(widget?.user?.wid); } catch (e) {}
+        clearAdexiumCaps(widget);
         toast.error('Ad inventory currently filling. Please try again in a few moments.', {
           icon: '⏳',
           duration: 4500,
