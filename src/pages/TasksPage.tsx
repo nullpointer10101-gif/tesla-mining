@@ -427,13 +427,11 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       // 1. Dynamically load Adexium SDK if needed, refresh Telegram initData, and clear afV2 caps/locks
       const widget = await ensureAdexiumWidget();
 
-      // 2. Force Adexium across all rewarded + standard formats (SDK timeout is 15s)
+      // 2. Force Adexium strictly as high-CPM rewarded traffic (motivated: true) before Empire fallback
       const bid = widget
         ? await requestAdexiumBid(widget, [
-            { format: 'interstitial', motivated: true, timeoutMs: 12000 },
-            { format: 'video', motivated: true, timeoutMs: 12000 },
-            { format: 'interstitial', motivated: false, timeoutMs: 10000 },
-            { format: 'video', motivated: false, timeoutMs: 10000 },
+            { format: 'interstitial', motivated: true, timeoutMs: 10000 },
+            { format: 'video', motivated: true, timeoutMs: 10000 },
           ])
         : null;
 

@@ -19,61 +19,29 @@
     <title>TESLA MINING FARM — Mine • Earn • Grow</title>
     <!-- Telegram WebApp SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js?56"></script>
-    <!-- Adexium Monetization SDK (PRIMARY — loaded before Empire/MiniAds) -->
+    <!-- Adexium Monetization SDK (PRIMARY — loaded before Empire/MiniAds, zero localStorage tampering) -->
     <script type="text/javascript" src="https://cdn.tgads.space/assets/js/adexium-widget.min.js"></script>
     <script type="text/javascript">
       (function() {
-        // 1. Clear any stale Adexium throttle or mock debug data from previous sessions
-        try {
-          var toRemove = [];
-          for (var i = 0; i < localStorage.length; i++) {
-            var k = localStorage.key(i);
-            if (k && (k.indexOf('tg-ads-co') === 0 || k.indexOf('tgads') === 0)) {
-              toRemove.push(k);
-            }
-          }
-          toRemove.forEach(function(k) { localStorage.removeItem(k); });
-        } catch (e) {}
-
-        // 2. Ensure Telegram WebView platform context is available for Adexium SDK
-        function ensureTgContext() {
-          if (window.Telegram && window.Telegram.WebApp) {
-            var platform = window.Telegram.WebApp.platform || 'android';
-            if (!window.Telegram.WebView) {
-              window.Telegram.WebView = { initParams: { tgWebAppPlatform: platform } };
-            } else if (!window.Telegram.WebView.initParams) {
-              window.Telegram.WebView.initParams = { tgWebAppPlatform: platform };
-            }
-            if (window.Telegram.WebApp.initData) {
-              try {
-                sessionStorage.setItem('__telegram__initParams', JSON.stringify({
-                  tgWebAppData: window.Telegram.WebApp.initData,
-                  tgWebAppPlatform: platform,
-                  tgWebAppVersion: window.Telegram.WebApp.version || '8.0'
-                }));
-              } catch (e) {}
-            }
-          }
-        }
-        ensureTgContext();
-
-        // 3. Initialize Adexium Widget in LIVE production mode (debug: false)
+        // Initialize Adexium Widget cleanly ONLY when real Telegram user context is present.
+        // Never wipe tgads:sentinel:* or tg-ads-co-* keys (required for anti-fraud & high CPM).
         function initAdexiumOnce() {
           try {
-            ensureTgContext();
-            if (!window.adexiumWidget && typeof AdexiumWidget !== 'undefined') {
-              var adexiumWidget = new AdexiumWidget({
-                wid: '4c49bf4b-afe1-4218-9981-fe9c73ecdc68',
-                adFormat: 'interstitial',
-                adImpressionIntervalInSeconds: 0,
-                firstAdImpressionIntervalInSeconds: 0,
-                debug: false
-              });
-              window.adexiumWidget = adexiumWidget;
-              console.log('[Adexium] Live production Adexium Widget initialized');
-            }
+            if (window.adexiumWidget || typeof AdexiumWidget === 'undefined') return;
+            var tg = window.Telegram && window.Telegram.WebApp;
+            var hasRealUser = !!(tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id);
+            if (!hasRealUser) return;
+            var adexiumWidget = new AdexiumWidget({
+              wid: '4c49bf4b-afe1-4218-9981-fe9c73ecdc68',
+              adFormat: 'interstitial',
+              adImpressionIntervalInSeconds: 45,
+              firstAdImpressionIntervalInSeconds: 10,
+              debug: false
+            });
+            window.adexiumWidget = adexiumWidget;
+            console.log('[Adexium] Live widget initialized cleanly');
           } catch (e) {
-            console.warn('[Adexium] Init deferred:', e);
+            console.warn('[Adexium] Init deferred until Telegram context ready:', e && e.message);
           }
         }
         initAdexiumOnce();
