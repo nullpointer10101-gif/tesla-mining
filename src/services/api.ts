@@ -30,6 +30,10 @@ export const api = {
     const res = await axios.get(`${API_BASE}/system/status`, { timeout: 15000 });
     return res.data;
   },
+  getVerifiedSettlements: async () => {
+    const res = await axios.get(`${API_BASE}/payouts/verified-settlements`, { timeout: 12000 });
+    return res.data;
+  },
   // Get Master Config & Live Deposit Networks from Backend
   getConfig: async () => {
     try {

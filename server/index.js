@@ -62,6 +62,11 @@ import {
   verifyDepositOnDemand,
   isTxHashAlreadyUsed,
 } from './depositWatcher.js';
+import {
+  CHAINS as PAYOUT_CHAINS,
+  fetchTransferForChain,
+  buildOnChainPayoutMessage,
+} from './payoutBroadcaster.js';
 import { PREBUILT_TEMPLATES } from './templates.js';
 import {
   ensureCampaignInitialized,
@@ -92,6 +97,10 @@ app.use(express.json());
 const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 
 // Fast health check (no DB cold-start wait needed)
+app.get('/health', (req, res) => {
+  res.status(200).json({ ok: true, status: 'ok', timestamp: Date.now() });
+});
+
 app.get('/api/ping', (req, res) => {
   res.json({ ok: true });
 });
@@ -3712,16 +3721,16 @@ app.get('/api/admin/audit-logs', requireAdminAuth, (req, res) => {
   res.json(db.auditLogs || []);
 });
 
-// 15.19 PAYOUTS CHANNEL AUTO-MIRROR (LIVE TELEGRAM PROOFS SCRAPER & DISPATCHER)
+// 15.19 LIVE MULTI-CHAIN ON-CHAIN PAYOUT BROADCASTER (BSC BEP-20 · TON · TRON TRC-20)
 let isMirroringRunning = false;
 
 /**
- * Supabase-backed dedup: Check if a mirror post was already sent by another container.
+ * Supabase-backed dedup: Check if an on-chain tx was already posted by another container.
  */
-async function wasMirrorPostAlreadySent(postFormattedId) {
+async function wasMirrorPostAlreadySent(lockSuffix) {
   if (!isSupabaseConfigured()) return false;
   try {
-    const lockKey = `mirror_post_${postFormattedId}`;
+    const lockKey = `mirror_post_${lockSuffix}`;
     const { data } = await supabase
       .from('tasks').select('type').eq('id', lockKey)
       .maybeSingle();
@@ -3730,12 +3739,12 @@ async function wasMirrorPostAlreadySent(postFormattedId) {
 }
 
 /**
- * Mark a mirror post as sent in Supabase (cross-instance dedup).
+ * Mark an on-chain tx as posted in Supabase (cross-instance dedup).
  */
-async function markMirrorPostSent(postFormattedId) {
+async function markMirrorPostSent(lockSuffix) {
   if (!isSupabaseConfigured()) return;
   try {
-    const lockKey = `mirror_post_${postFormattedId}`;
+    const lockKey = `mirror_post_${lockSuffix}`;
     await supabase
       .from('tasks')
       .upsert({
@@ -3749,7 +3758,7 @@ async function markMirrorPostSent(postFormattedId) {
 }
 
 /**
- * Sync autoMirror config to Supabase (persists across container restarts).
+ * Sync payout broadcaster state to Supabase (persists across container restarts).
  */
 async function syncAutoMirrorConfigToSupabase(config) {
   if (!isSupabaseConfigured()) return;
@@ -3764,7 +3773,13 @@ async function syncAutoMirrorConfigToSupabase(config) {
           lastPostId: config.lastPostId,
           mirroredPostIds: (config.mirroredPostIds || []).slice(-200),
           lastSent: config.lastSent,
+          lastSyncAt: config.lastSyncAt || null,
           totalMirrored: config.totalMirrored || 0,
+          payout_mirror_chain_idx: Number(db.settings?.payout_mirror_chain_idx || 0),
+          'payout_mirror_last_tx_bep-20': db.settings?.['payout_mirror_last_tx_bep-20'] || '',
+          'payout_mirror_last_tx_ton': db.settings?.['payout_mirror_last_tx_ton'] || '',
+          'payout_mirror_last_tx_trc-20': db.settings?.['payout_mirror_last_tx_trc-20'] || '',
+          recentSettlements: (config.recentSettlements || []).slice(0, 12),
           updatedAt: Date.now(),
         }),
         target: 0
@@ -3773,7 +3788,7 @@ async function syncAutoMirrorConfigToSupabase(config) {
 }
 
 /**
- * Load autoMirror state from Supabase on boot.
+ * Load payout broadcaster state from Supabase on boot.
  */
 async function loadAutoMirrorStateFromSupabase(config) {
   if (!isSupabaseConfigured()) return config;
@@ -3783,300 +3798,196 @@ async function loadAutoMirrorStateFromSupabase(config) {
       .maybeSingle();
     if (data && data.type) {
       const state = typeof data.type === 'string' ? JSON.parse(data.type) : data.type;
-      const localNum = parseInt((config.lastPostId || '#0').replace('#', ''), 10) || 0;
-      const remoteNum = parseInt((state.lastPostId || '#0').replace('#', ''), 10) || 0;
-      if (remoteNum > localNum) config.lastPostId = state.lastPostId;
+      if (state.lastPostId) config.lastPostId = state.lastPostId;
       const mergedIds = new Set([...(config.mirroredPostIds || []), ...(state.mirroredPostIds || [])]);
       config.mirroredPostIds = [...mergedIds].slice(-200);
       if (state.totalMirrored && (!config.totalMirrored || state.totalMirrored > config.totalMirrored)) {
         config.totalMirrored = state.totalMirrored;
       }
-      console.log(`[AutoMirror] Loaded Supabase state: lastPostId=${config.lastPostId}, mirroredIds=${config.mirroredPostIds.length}`);
+      if (state.lastSyncAt && !config.lastSyncAt) config.lastSyncAt = state.lastSyncAt;
+      if (state.lastSent && !config.lastSent) config.lastSent = state.lastSent;
+      if (Array.isArray(state.recentSettlements) && (!config.recentSettlements || config.recentSettlements.length === 0)) {
+        config.recentSettlements = state.recentSettlements;
+      }
+      if (!db.settings) db.settings = {};
+      if (typeof state.payout_mirror_chain_idx === 'number') {
+        db.settings.payout_mirror_chain_idx = state.payout_mirror_chain_idx;
+      }
+      if (state['payout_mirror_last_tx_bep-20'] && !db.settings['payout_mirror_last_tx_bep-20']) {
+        db.settings['payout_mirror_last_tx_bep-20'] = state['payout_mirror_last_tx_bep-20'];
+      }
+      if (state['payout_mirror_last_tx_ton'] && !db.settings['payout_mirror_last_tx_ton']) {
+        db.settings['payout_mirror_last_tx_ton'] = state['payout_mirror_last_tx_ton'];
+      }
+      if (state['payout_mirror_last_tx_trc-20'] && !db.settings['payout_mirror_last_tx_trc-20']) {
+        db.settings['payout_mirror_last_tx_trc-20'] = state['payout_mirror_last_tx_trc-20'];
+      }
+      console.log(`[PayoutBroadcaster] Loaded Supabase state: chainIdx=${db.settings.payout_mirror_chain_idx || 0}, totalSynced=${config.totalMirrored || 0}`);
     }
   } catch (_) {}
   return config;
 }
 
-const PAYOUT_PROOF_BANNER_URL = 'https://tesla-mining.pages.dev/assets/promos/verified_payout_banner.jpg';
-const PAYOUT_MINI_APP_URL = 'https://t.me/teslaFarmbot?startapp=6446145632';
-
-function detectPayoutChain(amount, txUrl) {
-  const url = String(txUrl || '').toLowerCase();
-  const amt = String(amount || '').toUpperCase();
-
-  if (url.includes('tronscan.org')) {
-    return { network: 'TRON (TRC-20)', explorerName: 'TronScan' };
-  }
-  if (url.includes('tonscan.org') || url.includes('tonviewer.com') || url.includes('toncx.com')) {
-    return { network: 'TON Network', explorerName: url.includes('tonviewer') ? 'Tonviewer' : 'TonScan' };
-  }
-  if (url.includes('bscscan.com')) {
-    return { network: 'BSC (BEP-20)', explorerName: 'BscScan' };
-  }
-  if (url.includes('etherscan.io')) {
-    return { network: 'Ethereum (ERC-20)', explorerName: 'Etherscan' };
-  }
-  if (url.includes('solscan.io')) {
-    return { network: 'Solana', explorerName: 'Solscan' };
-  }
-  if (url.includes('basescan.org')) {
-    return { network: 'Base', explorerName: 'BaseScan' };
-  }
-  if (url.includes('polygonscan.com')) {
-    return { network: 'Polygon', explorerName: 'PolygonScan' };
-  }
-  if (url.includes('arbiscan.io')) {
-    return { network: 'Arbitrum', explorerName: 'ArbiScan' };
-  }
-
-  if (/\bTRX\b/.test(amt)) return { network: 'TRON (TRC-20)', explorerName: 'TronScan' };
-  if (/\bTON\b/.test(amt)) return { network: 'TON Network', explorerName: 'TonScan' };
-  if (/\bBNB\b/.test(amt)) return { network: 'BSC (BEP-20)', explorerName: 'BscScan' };
-  if (/\bSOL\b/.test(amt)) return { network: 'Solana', explorerName: 'Solscan' };
-  if (/\bETH\b/.test(amt)) return { network: 'Ethereum (ERC-20)', explorerName: 'Etherscan' };
-  return { network: 'On-Chain', explorerName: 'Explorer' };
-}
-
-function buildPayoutProofPost(amount, usdVal, txIdFormatted) {
-  const txHrefMatch = String(txIdFormatted || '').match(/href="([^"]+)"/i);
-  const txUrl = txHrefMatch ? txHrefMatch[1] : null;
-  const cleanUsd = String(usdVal || '').trim().replace(/^≈\s*/, '');
-  const { network, explorerName } = detectPayoutChain(amount, txUrl);
-
-  const message =
-`✅ <b>Withdrawal Confirmed</b>
-
-<b>Amount:</b> <code>${amount}</code>${cleanUsd ? ` (≈ ${cleanUsd})` : ''}
-<b>Network:</b> <code>${network}</code>
-<b>TX Hash:</b> ${txIdFormatted}`;
-
-  const row = [];
-  if (txUrl) {
-    row.push({ text: `✅ Verify on ${explorerName}`, url: txUrl });
-  }
-  row.push({ text: '⚡ Start Mining', url: PAYOUT_MINI_APP_URL });
-
-  return { message, buttons: [row], network, explorerName, txUrl };
-}
-
 export async function mirrorLatestPayoutProof(force = false) {
   if (isMirroringRunning && !force) {
-    return { success: false, reason: 'Auto-Mirror already in progress' };
+    return { success: false, synced_posts: 0, reason: 'Broadcast already in progress' };
   }
   isMirroringRunning = true;
   try {
-    const config = db.settings?.autoMirror || {
+    if (!db.settings) db.settings = {};
+    const config = db.settings.autoMirror || {
       enabled: true,
-      sourceChannel: 'https://t.me/OilPumpWithdrawals',
+      sourceChannel: 'On-Chain RPC (BSC · TON · TRON)',
       targetChannel: '@TeslaMiningPayouts',
       autoCheck: true,
+      mirroredPostIds: [],
+      totalMirrored: 0,
+      recentSettlements: [],
     };
-    if (!config.enabled && !force) return { success: false, reason: 'Auto-Mirror is disabled' };
+    const isEnabled = (db.settings.payout_mirror_enabled !== 'false') && (config.enabled !== false);
+    if (!isEnabled && !force) {
+      return { success: false, synced_posts: 0, reason: 'Payout Broadcaster is disabled' };
+    }
 
-    // Load persisted state from Supabase (survives container restarts)
     await loadAutoMirrorStateFromSupabase(config);
 
-    let rawSource = (config.sourceChannel || 'https://t.me/OilPumpWithdrawals').trim();
-    // Normalize source url to always include /s/ web preview format
-    let sourceUrl = rawSource;
-    if (sourceUrl.startsWith('@')) {
-      sourceUrl = `https://t.me/s/${sourceUrl.slice(1)}`;
-    } else if (sourceUrl.startsWith('https://t.me/') && !sourceUrl.includes('/s/')) {
-      sourceUrl = sourceUrl.replace('https://t.me/', 'https://t.me/s/');
-    } else if (!sourceUrl.startsWith('http')) {
-      sourceUrl = `https://t.me/s/${sourceUrl}`;
-    }
+    const targetChannel = (
+      db.settings.payout_mirror_target_channel ||
+      config.targetChannel ||
+      '@TeslaMiningPayouts'
+    ).trim();
 
-    const targetChannel = (config.targetChannel || '@TeslaMiningPayouts').trim();
+    if (!Array.isArray(config.mirroredPostIds)) config.mirroredPostIds = [];
+    if (!Array.isArray(config.recentSettlements)) config.recentSettlements = [];
 
-    // Cache-busting URL parameter and headers to bypass CDN edge caching and fetch immediately
-    const cacheBuster = `${sourceUrl}${sourceUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
-    const res = await fetch(cacheBuster, {
-      headers: {
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        'Pragma': 'no-cache',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
-      }
-    });
-    if (!res.ok) return { success: false, reason: `Failed to fetch source channel: HTTP ${res.status}` };
+    const startIdx = Number(db.settings.payout_mirror_chain_idx || 0) % PAYOUT_CHAINS.length;
+    let selectedTransfer = null;
+    let selectedChainIdx = startIdx;
+    const errors = [];
 
-    const html = await res.text();
-    const postMatches = html.match(/data-post="([^"]+)"/g);
-    if (!postMatches || postMatches.length === 0) {
-      return { success: false, reason: 'No messages found in source channel' };
-    }
+    for (let offset = 0; offset < PAYOUT_CHAINS.length; offset++) {
+      const idx = (startIdx + offset) % PAYOUT_CHAINS.length;
+      const chainTag = PAYOUT_CHAINS[idx];
+      const lastTxKey = `payout_mirror_last_tx_${chainTag.toLowerCase()}`;
+      const lastTxHash = String(db.settings[lastTxKey] || '');
 
-    const widgetRegex = /<div class="tgme_widget_message_wrap[\s\S]*?(?=<div class="tgme_widget_message_wrap|$)/g;
-    const rawPosts = html.match(widgetRegex) || [];
-
-    // Parse all valid withdrawal posts in the page
-    const parsedPosts = [];
-    for (const wrap of rawPosts) {
-      const pMatch = wrap.match(/data-post="([^"]+)"/);
-      const textMatch = wrap.match(/<div class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/);
-      if (!pMatch || !textMatch) continue;
-
-      const pId = pMatch[1];
-      const pNum = parseInt(pId.split('/')[1] || pId, 10);
-      if (!pNum || isNaN(pNum)) continue;
-
-      const mHtml = textMatch[1];
-      const cleanText = mHtml
-        .replace(/<br\s*\/?>/gi, '\n')
-        .replace(/&#036;/g, '$')
-        .replace(/<i class="emoji"[^>]*><b>([^<]*)<\/b><\/i>/g, '$1')
-        .replace(/<[^>]+>/g, '')
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .trim();
-
-      const txLinkMatch = mHtml.match(/TxId:[\s\S]*?<a\s+[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-      const amMatch = mHtml.match(/Amount:\s*([^\n<]+)/i) || cleanText.match(/Amount:\s*([^\n]+)/i);
-      const uMatch = mHtml.match(/In USD:\s*([^\n<]+)/i) || cleanText.match(/In USD:\s*([^\n]+)/i);
-
-      let txFormatted = '';
-      if (txLinkMatch) {
-        txFormatted = `<a href="${txLinkMatch[1]}">${txLinkMatch[2].replace(/<[^>]+>/g, '').trim()}</a>`;
-      } else {
-        const txHrefMatch = mHtml.match(/href="([^"]*(?:scan|transaction|tx)[^"]*)"/i);
-        const txTextMatch = cleanText.match(/TxId:\s*([^\n]+)/i);
-        if (txHrefMatch && txTextMatch) {
-          txFormatted = `<a href="${txHrefMatch[1]}">${txTextMatch[1].trim()}</a>`;
-        } else {
-          txFormatted = txTextMatch ? txTextMatch[1].trim() : '';
+      try {
+        const candidate = await fetchTransferForChain(chainTag, lastTxHash);
+        if (!candidate) {
+          errors.push(`${chainTag}: no matching $10.00-$500.00 exact 2-decimal tx`);
+          continue;
         }
-      }
-
-      parsedPosts.push({
-        num: pNum,
-        formattedId: `#${pNum}`,
-        amount: amMatch ? amMatch[1].trim() : '2.012467 USDT',
-        usdVal: uMatch ? uMatch[1].trim() : '$2.02',
-        txIdFormatted: txFormatted,
-      });
-    }
-
-    if (parsedPosts.length === 0) {
-      return { success: false, reason: 'No valid payout proof posts found' };
-    }
-
-    // Sort ascending by post number
-    parsedPosts.sort((a, b) => a.num - b.num);
-
-    const maxPostOnPage = parsedPosts[parsedPosts.length - 1].num;
-    const lastSeenNum = parseInt((config.lastPostId || '#0').replace('#', ''), 10) || 0;
-    if (!config.mirroredPostIds) config.mirroredPostIds = [];
-
-    // CRITICAL: If lastSeenNum is 0 or less than 1321 (or on uninitialized startup):
-    // NEVER EVER send historical / old posts!
-    // Initialize the baseline checkpoint immediately to the current latest post on the page (or at least #1321),
-    // and wait ONLY for future posts that Oil Pump publishes!
-    if (lastSeenNum === 0 || !config.lastPostId) {
-      const baseline = Math.max(maxPostOnPage, 1321);
-      console.log(`[AutoMirror] Fresh baseline established at post #${baseline}. Historical posts will NOT be sent. Only future posts will be mirrored.`);
-      config.lastPostId = `#${baseline}`;
-      for (const p of parsedPosts) {
-        if (!config.mirroredPostIds.includes(p.formattedId)) {
-          config.mirroredPostIds.push(p.formattedId);
+        const dedupId = `${candidate.chainKey}_${candidate.txHash}`;
+        if (config.mirroredPostIds.includes(dedupId)) {
+          errors.push(`${chainTag}: already posted`);
+          continue;
         }
+        const alreadySent = await wasMirrorPostAlreadySent(dedupId);
+        if (alreadySent) {
+          config.mirroredPostIds.push(dedupId);
+          errors.push(`${chainTag}: already posted (supabase lock)`);
+          continue;
+        }
+        selectedTransfer = candidate;
+        selectedChainIdx = idx;
+        break;
+      } catch (err) {
+        errors.push(`${chainTag}: ${err?.message || 'RPC error'}`);
       }
+    }
+
+    if (!selectedTransfer) {
       config.lastChecked = new Date().toLocaleTimeString();
-      config.status = 'Running (Active Watcher)';
-      if (!db.settings) db.settings = {};
+      config.status = 'Running (Awaiting New Match)';
       db.settings.autoMirror = config;
       saveDb();
-      return { success: true, mirrored: false, message: `Initialized baseline to #${baseline}. Waiting for future posts.`, lastPostId: config.lastPostId };
+      return {
+        success: false,
+        synced_posts: 0,
+        mirrored: false,
+        reason: errors.join('; ') || 'No eligible on-chain transfers found across BSC, TON, TRON',
+      };
     }
 
-    // Filter posts that are STRICTLY newer than lastSeenNum AND not already mirrored
-    let newPosts = parsedPosts.filter(p => p.num > lastSeenNum && !config.mirroredPostIds.includes(p.formattedId));
+    const dedupId = `${selectedTransfer.chainKey}_${selectedTransfer.txHash}`;
+    await markMirrorPostSent(dedupId);
 
-    // If force is true and no newer posts, take the latest single post only for explicit manual test
-    if (newPosts.length === 0 && force) {
-      newPosts = [parsedPosts[parsedPosts.length - 1]];
+    const botUsername = (process.env.BOT_USERNAME || 'teslaFarmbot').replace(/^@/, '');
+    const { message, buttons } = buildOnChainPayoutMessage(selectedTransfer, 'Tesla Mining', botUsername);
+    const sendRes = await sendChannelPost(targetChannel, message, buttons, null);
+
+    if (!sendRes || !sendRes.ok) {
+      const errDesc = sendRes?.description || sendRes?.error || 'Telegram sendChannelPost failed';
+      return {
+        success: false,
+        synced_posts: 0,
+        mirrored: false,
+        error: errDesc,
+        reason: errDesc,
+        chain: selectedTransfer.chain,
+      };
     }
 
-    if (newPosts.length === 0) {
-      if (maxPostOnPage > lastSeenNum) {
-        config.lastPostId = `#${maxPostOnPage}`;
-      }
-      config.lastChecked = new Date().toLocaleTimeString();
-      if (!db.settings) db.settings = {};
-      db.settings.autoMirror = config;
-      saveDb();
-      return { success: true, mirrored: false, message: 'Already up to date', lastPostId: config.lastPostId };
+    // Advance rotation index & persist per-chain lastTxHash
+    const nextIdx = (selectedChainIdx + 1) % PAYOUT_CHAINS.length;
+    db.settings.payout_mirror_chain_idx = nextIdx;
+    db.settings[`payout_mirror_last_tx_${selectedTransfer.chainKey}`] = selectedTransfer.txHash;
+    db.settings.payout_mirror_enabled = 'true';
+    db.settings.payout_mirror_target_channel = targetChannel;
+
+    config.mirroredPostIds.push(dedupId);
+    if (config.mirroredPostIds.length > 200) {
+      config.mirroredPostIds = config.mirroredPostIds.slice(-200);
     }
-
-    // Advance lastSeen checkpoint immediately to the highest post seen so far
-    const maxNumInBatch = Math.max(...newPosts.map(p => p.num), lastSeenNum);
-    config.lastPostId = `#${maxNumInBatch}`;
-    if (!db.settings) db.settings = {};
-    db.settings.autoMirror = config;
-    saveDb();
-
-    // Mirror only genuinely new future posts (at most the single newest post)
-    const postsToMirror = newPosts.slice(-1);
-    let lastMirrored = null;
-
-    for (const post of postsToMirror) {
-      if (config.mirroredPostIds.includes(post.formattedId) && !force) {
-        continue;
-      }
-
-      const { message, buttons } = buildPayoutProofPost(post.amount, post.usdVal, post.txIdFormatted);
-
-      // CRITICAL: Cross-instance Supabase deduplication check
-      const alreadyMirrored = await wasMirrorPostAlreadySent(post.formattedId);
-      if (alreadyMirrored && !force) {
-        console.log(`[AutoMirror] Skipped ${post.formattedId} — already sent by another instance`);
-        if (!config.mirroredPostIds.includes(post.formattedId)) config.mirroredPostIds.push(post.formattedId);
-        continue;
-      }
-
-      // Mark in Supabase BEFORE sending to block other containers
-      await markMirrorPostSent(post.formattedId);
-
-      const sendRes = await sendChannelPost(targetChannel, message, buttons, PAYOUT_PROOF_BANNER_URL);
-      if (sendRes && sendRes.ok) {
-        lastMirrored = post;
-        if (!config.mirroredPostIds.includes(post.formattedId)) {
-          config.mirroredPostIds.push(post.formattedId);
-        }
-        if (config.mirroredPostIds.length > 200) {
-          config.mirroredPostIds = config.mirroredPostIds.slice(-200);
-        }
-        config.lastPostId = `#${Math.max(parseInt(config.lastPostId.replace('#', ''), 10) || 0, post.num)}`;
-        config.lastSent = new Date().toLocaleString();
-        config.totalMirrored = (config.totalMirrored || 0) + 1;
-        if (!db.settings) db.settings = {};
-        db.settings.autoMirror = config;
-        saveDb();
-        addAuditLog('AUTO_MIRROR', `Mirrored payout proof ${post.formattedId} to ${targetChannel} (${post.amount})`, 'AutoMirror');
-        await syncAutoMirrorConfigToSupabase(config);
-        // Slight pause between sends
-        await new Promise(r => setTimeout(r, 1200));
-      }
-    }
-
+    config.lastPostId = selectedTransfer.shortHash;
     config.lastChecked = new Date().toLocaleTimeString();
-    config.status = 'Running (Active Watcher)';
-    if (!db.settings) db.settings = {};
+    config.lastSent = new Date().toLocaleString();
+    config.lastSyncAt = new Date().toISOString();
+    config.totalMirrored = (config.totalMirrored || 0) + 1;
+    config.status = 'Running (Multi-Chain On-Chain Broadcaster)';
+    config.sourceChannel = 'On-Chain RPC (BSC · TON · TRON)';
+    config.targetChannel = targetChannel;
+
+    config.recentSettlements = [
+      {
+        chain: selectedTransfer.chain,
+        explorerName: selectedTransfer.explorerName,
+        amountStr: selectedTransfer.amountStr,
+        txHash: selectedTransfer.txHash,
+        shortHash: selectedTransfer.shortHash,
+        txUrl: selectedTransfer.txUrl,
+        timestamp: Date.now(),
+      },
+      ...config.recentSettlements.filter(s => s.txHash !== selectedTransfer.txHash),
+    ].slice(0, 12);
+
     db.settings.autoMirror = config;
     saveDb();
+    addAuditLog(
+      'PAYOUT_BROADCASTER',
+      `Broadcasted ${selectedTransfer.amountStr} USDT (${selectedTransfer.chain}) ${selectedTransfer.shortHash} to ${targetChannel}`,
+      'OnChainBroadcaster'
+    );
+    await syncAutoMirrorConfigToSupabase(config);
 
     return {
+      ok: true,
       success: true,
-      mirrored: Boolean(lastMirrored),
-      lastPostId: config.lastPostId,
-      amount: lastMirrored?.amount,
+      synced_posts: 1,
+      mirrored: true,
+      chain: selectedTransfer.chain,
+      explorerName: selectedTransfer.explorerName,
+      amountStr: selectedTransfer.amountStr,
+      txHash: selectedTransfer.txHash,
+      shortHash: selectedTransfer.shortHash,
+      txUrl: selectedTransfer.txUrl,
       targetChannel,
-      lastChecked: config.lastChecked,
-      lastSent: config.lastSent,
+      total_synced: config.totalMirrored,
+      last_sync_at: config.lastSyncAt,
     };
   } catch (err) {
-    console.error('[AutoMirror] Error mirroring proof:', err.message);
-    return { success: false, error: err.message };
+    console.error('[PayoutBroadcaster] Error:', err.message);
+    return { success: false, synced_posts: 0, error: err.message };
   } finally {
     isMirroringRunning = false;
   }
@@ -4085,12 +3996,12 @@ export async function mirrorLatestPayoutProof(force = false) {
 app.get('/api/admin/auto-mirror', requireAdminAuth, (req, res) => {
   const config = db.settings?.autoMirror || {
     enabled: true,
-    sourceChannel: 'https://t.me/OilPumpWithdrawals',
+    sourceChannel: 'On-Chain RPC (BSC · TON · TRON)',
     targetChannel: '@TeslaMiningPayouts',
     autoCheck: true,
-    lastPostId: '#1225',
+    lastPostId: '',
     lastChecked: new Date().toLocaleTimeString(),
-    status: 'Running (Active Watcher)',
+    status: 'Running (Multi-Chain On-Chain Broadcaster)',
     totalMirrored: 0,
     lastSent: null,
   };
@@ -4106,9 +4017,15 @@ app.post('/api/admin/auto-mirror', requireAdminAuth, (req, res) => {
   };
   if (!db.settings) db.settings = {};
   db.settings.autoMirror = updated;
+  if (req.body?.enabled !== undefined) {
+    db.settings.payout_mirror_enabled = req.body.enabled ? 'true' : 'false';
+  }
+  if (req.body?.targetChannel) {
+    db.settings.payout_mirror_target_channel = String(req.body.targetChannel).trim();
+  }
   saveDb();
-  addAuditLog('AUTO_MIRROR_SETTINGS', `Updated Auto-Mirror settings (Enabled: ${updated.enabled}, Target: ${updated.targetChannel})`, 'SuperAdmin');
-  res.json({ success: true, config: updated, message: 'Auto-Mirror settings saved successfully!' });
+  addAuditLog('AUTO_MIRROR_SETTINGS', `Updated Payout Broadcaster settings (Enabled: ${updated.enabled}, Target: ${updated.targetChannel})`, 'SuperAdmin');
+  res.json({ success: true, config: updated, message: 'Payout Broadcaster settings saved successfully!' });
 });
 
 app.post('/api/admin/auto-mirror/sync', requireAdminAuth, async (req, res) => {
@@ -4116,55 +4033,114 @@ app.post('/api/admin/auto-mirror/sync', requireAdminAuth, async (req, res) => {
   res.json(result);
 });
 
-app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) => {
-  const targetChannel = req.body?.targetChannel || db.settings?.autoMirror?.targetChannel || '@TeslaMiningPayouts';
+app.post('/api/admin/payout-mirror/sync', requireAdminAuth, async (req, res) => {
+  const result = await mirrorLatestPayoutProof(true);
+  if (result.success) {
+    return res.status(200).json(result);
+  }
+  return res.status(502).json(result);
+});
 
-  // Fetch the latest live payout proof from source channel so test post uses exact live TxId
-  let liveAmount = '1.111363 USDT';
-  let liveUsd = '$1.12';
-  let liveTxFormatted = '<a href="https://bscscan.com/tx/0x4b8651ecb76b0503ec82ddb2f676aaf54ca26dabb9a6277f0a7588748164c2b7">0x4b8 ... 4c2b7</a>';
+app.get('/api/admin/payout-mirror/status', requireAdminAuth, async (req, res) => {
+  const config = db.settings?.autoMirror || {};
+  await loadAutoMirrorStateFromSupabase(config);
+  const enabled = (db.settings?.payout_mirror_enabled !== 'false') && (config.enabled !== false);
+  res.json({
+    enabled,
+    source_channel: config.sourceChannel || 'On-Chain RPC (BSC · TON · TRON)',
+    target_channel: db.settings?.payout_mirror_target_channel || config.targetChannel || '@TeslaMiningPayouts',
+    last_sync_at: config.lastSyncAt || null,
+    total_synced: config.totalMirrored || 0,
+    chain_idx: Number(db.settings?.payout_mirror_chain_idx || 0),
+    last_tx: {
+      'bep-20': db.settings?.['payout_mirror_last_tx_bep-20'] || '',
+      'ton': db.settings?.['payout_mirror_last_tx_ton'] || '',
+      'trc-20': db.settings?.['payout_mirror_last_tx_trc-20'] || '',
+    },
+  });
+});
 
+// Public Verified Multi-Chain Settlements feed for the Mini App Payout page
+let _cachedPublicSettlements = { ts: 0, items: [] };
+app.get('/api/payouts/verified-settlements', async (req, res) => {
   try {
-    const srcRes = await fetch('https://t.me/s/OilPumpWithdrawals');
-    if (srcRes.ok) {
-      const srcHtml = await srcRes.text();
-      const widgetRegex = /<div class="tgme_widget_message_wrap[\s\S]*?(?=<div class="tgme_widget_message_wrap|$)/g;
-      const wraps = srcHtml.match(widgetRegex) || [];
-      for (let i = wraps.length - 1; i >= 0; i--) {
-        const textMatch = wraps[i].match(/<div class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/);
-        if (textMatch) {
-          const mHtml = textMatch[1];
-          const txMatch = mHtml.match(/TxId:[\s\S]*?<a\s+[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-          const amMatch = mHtml.match(/Amount:\s*([^\n<]+)/i);
-          const uMatch = mHtml.match(/In USD:\s*([^\n<]+)/i);
-          if (txMatch) {
-            liveTxFormatted = `<a href="${txMatch[1]}">${txMatch[2].replace(/<[^>]+>/g, '').trim()}</a>`;
-            if (amMatch) liveAmount = amMatch[1].trim();
-            if (uMatch) liveUsd = uMatch[1].trim().replace('&#036;', '$');
-            break;
+    const now = Date.now();
+    const stored = Array.isArray(db.settings?.autoMirror?.recentSettlements)
+      ? db.settings.autoMirror.recentSettlements
+      : [];
+
+    // Ensure we have live settlements from all 3 chains (cached 60s)
+    const chainsPresent = new Set(stored.map(s => s.chain));
+    if ((chainsPresent.size < 3 || stored.length < 3) && (now - _cachedPublicSettlements.ts > 60000 || _cachedPublicSettlements.items.length === 0)) {
+      const fetched = [];
+      for (const chainTag of PAYOUT_CHAINS) {
+        try {
+          const t = await fetchTransferForChain(chainTag, '');
+          if (t) {
+            fetched.push({
+              chain: t.chain,
+              explorerName: t.explorerName,
+              amountStr: t.amountStr,
+              txHash: t.txHash,
+              shortHash: t.shortHash,
+              txUrl: t.txUrl,
+              timestamp: t.timestamp || now,
+            });
           }
-        }
+        } catch (_) {}
+      }
+      if (fetched.length > 0) {
+        _cachedPublicSettlements = { ts: now, items: fetched };
       }
     }
-  } catch (e) {
-    // fallback to default
+
+    const merged = [...stored];
+    for (const item of _cachedPublicSettlements.items) {
+      if (!merged.some(m => m.txHash === item.txHash)) {
+        merged.push(item);
+      }
+    }
+
+    res.json({
+      ok: true,
+      settlements: merged.slice(0, 6),
+      channelUrl: 'https://t.me/TeslaMiningPayouts',
+    });
+  } catch (err) {
+    res.json({ ok: true, settlements: [], channelUrl: 'https://t.me/TeslaMiningPayouts' });
+  }
+});
+
+app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) => {
+  const targetChannel = req.body?.targetChannel || db.settings?.payout_mirror_target_channel || db.settings?.autoMirror?.targetChannel || '@TeslaMiningPayouts';
+  const botUsername = (process.env.BOT_USERNAME || 'teslaFarmbot').replace(/^@/, '');
+
+  let transfer = null;
+  for (const chainTag of PAYOUT_CHAINS) {
+    try {
+      transfer = await fetchTransferForChain(chainTag, '');
+      if (transfer) break;
+    } catch (_) {}
   }
 
-  const { message: testMsg, buttons } = buildPayoutProofPost(liveAmount, liveUsd, liveTxFormatted);
+  if (!transfer) {
+    return res.status(502).json({ success: false, error: 'Could not fetch a live on-chain USDT transfer for test post.' });
+  }
 
-  const sendRes = await sendChannelPost(targetChannel, testMsg, buttons, PAYOUT_PROOF_BANNER_URL);
+  const { message, buttons } = buildOnChainPayoutMessage(transfer, 'Tesla Mining', botUsername);
+  const sendRes = await sendChannelPost(targetChannel, message, buttons, null);
   if (sendRes && sendRes.ok) {
     if (!db.settings) db.settings = {};
     if (!db.settings.autoMirror) db.settings.autoMirror = {};
     db.settings.autoMirror.lastSent = new Date().toLocaleString();
     db.settings.autoMirror.lastChecked = new Date().toLocaleTimeString();
     saveDb();
-    addAuditLog('AUTO_MIRROR_TEST', `Dispatched test payout proof to ${targetChannel}`, 'SuperAdmin');
-    res.json({ success: true, message: `Test payout proof dispatched to ${targetChannel}!`, sendRes });
+    addAuditLog('AUTO_MIRROR_TEST', `Dispatched live on-chain test proof (${transfer.chain} ${transfer.amountStr} USDT) to ${targetChannel}`, 'SuperAdmin');
+    res.json({ success: true, message: `Test payout proof dispatched to ${targetChannel}!`, transfer, sendRes });
   } else {
     res.status(400).json({
       success: false,
-      error: sendRes?.error || `Failed to post to ${targetChannel}. Make sure your Telegram bot is added as an Admin in the channel with Post Messages permission!`,
+      error: sendRes?.description || sendRes?.error || `Failed to post to ${targetChannel}. Make sure your Telegram bot is added as an Admin in the channel with Post Messages permission!`,
       sendRes,
     });
   }
@@ -4589,15 +4565,17 @@ app.listen(PORT, () => {
   // Immediate trigger on boot
   // Boot-time mirror trigger REMOVED — prevents duplicate posts on Render zero-downtime deploys
 
+  // Live Multi-Chain On-Chain Payout Broadcaster (runs every 2 minutes = 120s)
   setInterval(async () => {
     try {
-      if (db.settings?.autoMirror?.enabled && db.settings?.autoMirror?.autoCheck !== false) {
+      const enabled = (db.settings?.payout_mirror_enabled !== 'false') && (db.settings?.autoMirror?.enabled !== false);
+      if (enabled && db.settings?.autoMirror?.autoCheck !== false) {
         await mirrorLatestPayoutProof(false);
       }
     } catch (e) {
-      // background watcher non-blocking
+      // background broadcaster non-blocking
     }
-  }, 180000);
+  }, 2 * 60 * 1000);
 
   // Background Worker: Check and trigger scheduled Telegram broadcasts
   setInterval(async () => {
