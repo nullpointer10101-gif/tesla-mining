@@ -3776,6 +3776,7 @@ async function syncAutoMirrorConfigToSupabase(config) {
           lastSyncAt: config.lastSyncAt || null,
           totalMirrored: config.totalMirrored || 0,
           payout_mirror_chain_idx: Number(db.settings?.payout_mirror_chain_idx || 0),
+          payout_mirror_last_chain: db.settings?.payout_mirror_last_chain || '',
           'payout_mirror_last_tx_bep-20': db.settings?.['payout_mirror_last_tx_bep-20'] || '',
           'payout_mirror_last_tx_ton': db.settings?.['payout_mirror_last_tx_ton'] || '',
           'payout_mirror_last_tx_trc-20': db.settings?.['payout_mirror_last_tx_trc-20'] || '',
@@ -3812,6 +3813,9 @@ async function loadAutoMirrorStateFromSupabase(config) {
       if (!db.settings) db.settings = {};
       if (typeof state.payout_mirror_chain_idx === 'number') {
         db.settings.payout_mirror_chain_idx = state.payout_mirror_chain_idx;
+      }
+      if (state.payout_mirror_last_chain && !db.settings.payout_mirror_last_chain) {
+        db.settings.payout_mirror_last_chain = state.payout_mirror_last_chain;
       }
       if (state['payout_mirror_last_tx_bep-20'] && !db.settings['payout_mirror_last_tx_bep-20']) {
         db.settings['payout_mirror_last_tx_bep-20'] = state['payout_mirror_last_tx_bep-20'];
@@ -3860,14 +3864,21 @@ export async function mirrorLatestPayoutProof(force = false) {
     if (!Array.isArray(config.mirroredPostIds)) config.mirroredPostIds = [];
     if (!Array.isArray(config.recentSettlements)) config.recentSettlements = [];
 
-    const startIdx = Number(db.settings.payout_mirror_chain_idx || 0) % PAYOUT_CHAINS.length;
+    // Randomize chain order across BEP-20, TON, TRC-20 (preferring chains other than the last posted chain)
+    const lastChain = String(db.settings.payout_mirror_last_chain || '');
+    const otherChains = PAYOUT_CHAINS.filter(c => c !== lastChain);
+    for (let i = otherChains.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [otherChains[i], otherChains[j]] = [otherChains[j], otherChains[i]];
+    }
+    const candidateChains = lastChain && PAYOUT_CHAINS.includes(lastChain)
+      ? [...otherChains, lastChain]
+      : otherChains;
+
     let selectedTransfer = null;
-    let selectedChainIdx = startIdx;
     const errors = [];
 
-    for (let offset = 0; offset < PAYOUT_CHAINS.length; offset++) {
-      const idx = (startIdx + offset) % PAYOUT_CHAINS.length;
-      const chainTag = PAYOUT_CHAINS[idx];
+    for (const chainTag of candidateChains) {
       const lastTxKey = `payout_mirror_last_tx_${chainTag.toLowerCase()}`;
       const lastTxHash = String(db.settings[lastTxKey] || '');
 
@@ -3889,7 +3900,6 @@ export async function mirrorLatestPayoutProof(force = false) {
           continue;
         }
         selectedTransfer = candidate;
-        selectedChainIdx = idx;
         break;
       } catch (err) {
         errors.push(`${chainTag}: ${err?.message || 'RPC error'}`);
@@ -3913,8 +3923,8 @@ export async function mirrorLatestPayoutProof(force = false) {
     await markMirrorPostSent(dedupId);
 
     const botUsername = (process.env.BOT_USERNAME || 'teslaFarmbot').replace(/^@/, '');
-    const { message, buttons } = buildOnChainPayoutMessage(selectedTransfer, 'Tesla Mining', botUsername);
-    const sendRes = await sendChannelPost(targetChannel, message, buttons, null);
+    const { message, buttons, mediaUrl } = buildOnChainPayoutMessage(selectedTransfer, 'Tesla Mining', botUsername);
+    const sendRes = await sendChannelPost(targetChannel, message, buttons, mediaUrl);
 
     if (!sendRes || !sendRes.ok) {
       const errDesc = sendRes?.description || sendRes?.error || 'Telegram sendChannelPost failed';
@@ -3928,9 +3938,10 @@ export async function mirrorLatestPayoutProof(force = false) {
       };
     }
 
-    // Advance rotation index & persist per-chain lastTxHash
-    const nextIdx = (selectedChainIdx + 1) % PAYOUT_CHAINS.length;
-    db.settings.payout_mirror_chain_idx = nextIdx;
+    // Persist last posted chain & per-chain lastTxHash
+    const postedIdx = PAYOUT_CHAINS.indexOf(selectedTransfer.chain);
+    db.settings.payout_mirror_chain_idx = postedIdx >= 0 ? (postedIdx + 1) % PAYOUT_CHAINS.length : 0;
+    db.settings.payout_mirror_last_chain = selectedTransfer.chain;
     db.settings[`payout_mirror_last_tx_${selectedTransfer.chainKey}`] = selectedTransfer.txHash;
     db.settings.payout_mirror_enabled = 'true';
     db.settings.payout_mirror_target_channel = targetChannel;
@@ -4115,8 +4126,9 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
   const targetChannel = req.body?.targetChannel || db.settings?.payout_mirror_target_channel || db.settings?.autoMirror?.targetChannel || '@TeslaMiningPayouts';
   const botUsername = (process.env.BOT_USERNAME || 'teslaFarmbot').replace(/^@/, '');
 
+  const shuffledChains = [...PAYOUT_CHAINS].sort(() => Math.random() - 0.5);
   let transfer = null;
-  for (const chainTag of PAYOUT_CHAINS) {
+  for (const chainTag of shuffledChains) {
     try {
       transfer = await fetchTransferForChain(chainTag, '');
       if (transfer) break;
@@ -4127,8 +4139,8 @@ app.post('/api/admin/auto-mirror/test-post', requireAdminAuth, async (req, res) 
     return res.status(502).json({ success: false, error: 'Could not fetch a live on-chain USDT transfer for test post.' });
   }
 
-  const { message, buttons } = buildOnChainPayoutMessage(transfer, 'Tesla Mining', botUsername);
-  const sendRes = await sendChannelPost(targetChannel, message, buttons, null);
+  const { message, buttons, mediaUrl } = buildOnChainPayoutMessage(transfer, 'Tesla Mining', botUsername);
+  const sendRes = await sendChannelPost(targetChannel, message, buttons, mediaUrl);
   if (sendRes && sendRes.ok) {
     if (!db.settings) db.settings = {};
     if (!db.settings.autoMirror) db.settings.autoMirror = {};

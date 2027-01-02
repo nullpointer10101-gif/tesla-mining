@@ -242,29 +242,49 @@ export async function fetchTransferForChain(chainTag, lastTxHash = '') {
   throw new Error(`Unsupported chain: ${chainTag}`);
 }
 
+export const PAYOUT_PROOF_BANNER_URL = 'https://tesla-mining.pages.dev/assets/promos/verified_payout_banner.jpg';
+export const PAYOUT_MINI_APP_URL = 'https://t.me/teslaFarmbot?startapp=6446145632';
+
+const CHAIN_NETWORK_LABELS = {
+  'BEP-20': 'BSC (BEP-20)',
+  'TON': 'TON Network',
+  'TRC-20': 'TRON (TRC-20)',
+};
+
 /**
- * Build the HTML message and standard URL inline keyboard button for Telegram channel.
- * CRITICAL: Uses standard URL button (never web_app) to avoid Telegram BUTTON_TYPE_INVALID in channels.
+ * Build the previous Withdrawal Confirmed HTML caption, banner, and 2 standard URL buttons.
+ * CRITICAL: Uses standard URL buttons (never web_app) to avoid Telegram BUTTON_TYPE_INVALID in channels.
  */
 export function buildOnChainPayoutMessage(transfer, brandName = 'Tesla Mining', botUsername = 'teslaFarmbot') {
-  const cleanBrand = String(brandName || 'Tesla Mining').trim();
   const cleanBot = String(botUsername || 'teslaFarmbot').replace(/^@/, '').trim();
+  const networkLabel = CHAIN_NETWORK_LABELS[transfer.chain] || transfer.chain;
+  const startMiningUrl = cleanBot === 'teslaFarmbot'
+    ? PAYOUT_MINI_APP_URL
+    : `https://t.me/${cleanBot}?startapp=6446145632`;
 
   const message =
-`✅ <b>${cleanBrand} · Settlement Complete</b>
+`✅ <b>Withdrawal Confirmed</b>
 
-💎 <b>Amount:</b> ${transfer.amountStr} USD₮ (${transfer.chain})
-💵 <b>Value:</b> $${transfer.amountStr} USD
-🌐 <b>${transfer.explorerName} TxID:</b> <a href="${transfer.txUrl}">${transfer.shortHash}</a>`;
+<b>Amount:</b> <code>${transfer.amountStr} USD₮</code> (≈ $${transfer.amountStr})
+<b>Network:</b> <code>${networkLabel}</code>
+<b>TX Hash:</b> <a href="${transfer.txUrl}">${transfer.shortHash}</a>`;
 
   const buttons = [
     [
       {
-        text: `⚡ Launch ${cleanBrand} ➔`,
-        url: `https://t.me/${cleanBot}?start=start`,
+        text: `✅ Verify on ${transfer.explorerName}`,
+        url: transfer.txUrl,
+      },
+      {
+        text: '⚡ Start Mining',
+        url: startMiningUrl,
       },
     ],
   ];
 
-  return { message, buttons };
+  return {
+    message,
+    buttons,
+    mediaUrl: PAYOUT_PROOF_BANNER_URL,
+  };
 }
