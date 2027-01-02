@@ -60,60 +60,25 @@ export const BroadcastView: React.FC<BroadcastViewProps> = ({
   const [showConfirmSend, setShowConfirmSend] = useState(false);
 
   const photoPresets = [
-    {
-      id: 'verified_payouts',
-      title: '✅ Verified Payout Proofs',
-      url: 'https://tesla-mining.pages.dev/assets/promos/verified_payout_banner.jpg',
-      badge: 'Trust & Proof',
-    },
-    {
-      id: 'starter_plans',
-      title: '⚡ Starter Plans ($5–$50)',
-      url: 'https://tesla-mining.pages.dev/assets/promos/starter_plans_card.jpg',
-      badge: '10% Daily',
-    },
-    {
-      id: 'multichain_deposit',
-      title: '💳 Multi-Chain Deposits',
-      url: 'https://tesla-mining.pages.dev/assets/promos/multichain_deposit_card.jpg',
-      badge: '6 Networks',
-    },
-    {
-      id: 'pro_clusters',
-      title: '👑 Pro Clusters ($100–$1K)',
-      url: 'https://tesla-mining.pages.dev/assets/promos/pro_clusters_card.jpg',
-      badge: 'High Yield',
-    },
-    {
-      id: 'reinvest_compound',
-      title: '🔄 Reinvest (+5% Bonus)',
-      url: 'https://tesla-mining.pages.dev/assets/promos/reinvest_compound_card.jpg',
-      badge: 'Compound',
-    },
-    {
-      id: 'referral_rewards',
-      title: '👥 3-Tier Referral Program',
-      url: 'https://tesla-mining.pages.dev/assets/promos/referral_rewards_card.jpg',
-      badge: '15% / 7% / 2%',
-    },
-    {
-      id: 'session_harvest',
-      title: '⏱️ 6-Hour Harvest Cycle',
-      url: 'https://tesla-mining.pages.dev/assets/promos/session_harvest_card.jpg',
-      badge: 'Retention',
-    },
-    {
-      id: 'starbox_real_proof',
-      title: '🎮 StarBox Real Proof',
-      url: 'https://tesla-mining.pages.dev/assets/promos/starbox_gram_proof.png',
-      badge: 'Screenshot',
-    },
-    {
-      id: 'text_only',
-      title: 'Clean Text Only',
-      url: '',
-      badge: 'No Photo',
-    },
+    { id: 'elon_keynote', title: '📸 Elon Musk Keynote', url: 'https://tesla-mining.pages.dev/assets/promos/elon_ted_keynote.jpg', badge: 'Real Photo' },
+    { id: 'elon_stage', title: '🎤 Elon Musk Stage', url: 'https://tesla-mining.pages.dev/assets/promos/elon_interview_stage.jpg', badge: 'Real Photo' },
+    { id: 'elon_roadster', title: '🏎️ Elon & Roadster', url: 'https://tesla-mining.pages.dev/assets/promos/elon_roadster_real.jpg', badge: 'Real Photo' },
+    { id: 'starship_launch', title: '🚀 SpaceX Launch', url: 'https://tesla-mining.pages.dev/assets/promos/starship_night_launch.jpg', badge: 'SpaceX' },
+    { id: 'falcon9_landing', title: '🌠 Falcon 9 Landing', url: 'https://tesla-mining.pages.dev/assets/promos/falcon9_landing_real.jpg', badge: 'SpaceX' },
+    { id: 'tesla_gigafactory', title: '🏭 Tesla Gigafactory', url: 'https://tesla-mining.pages.dev/assets/promos/tesla_gigafactory_aerial.jpg', badge: 'Facility' },
+    { id: 'tesla_cybertruck', title: '🚙 Tesla Cybertruck', url: 'https://tesla-mining.pages.dev/assets/promos/tesla_cybertruck_foundation.jpg', badge: 'Real Photo' },
+    { id: 'tesla_supercharger', title: '⚡ Tesla Supercharger', url: 'https://tesla-mining.pages.dev/assets/promos/tesla_supercharger_night.jpg', badge: 'Power' },
+    { id: 'tesla_optimus', title: '🤖 Tesla Optimus', url: 'https://tesla-mining.pages.dev/assets/promos/tesla_optimus_robot.jpg', badge: 'Real Photo' },
+    { id: 'tesla_semi', title: '🚛 Tesla Semi', url: 'https://tesla-mining.pages.dev/assets/promos/tesla_semi_real.jpg', badge: 'Real Photo' },
+    { id: 'datacenter_servers', title: '🖥️ Data Center Racks', url: 'https://tesla-mining.pages.dev/assets/promos/datacenter_servers.jpg', badge: 'Hardware' },
+    { id: 'nvidia_gpu', title: '⚡ NVIDIA GPU Core', url: 'https://tesla-mining.pages.dev/assets/promos/nvidia_gpu_core.jpg', badge: 'Compute' },
+    { id: 'asic_racks', title: '⛏️ ASIC Mining Racks', url: 'https://tesla-mining.pages.dev/assets/promos/asic_miner_racks.jpg', badge: 'Mining' },
+    { id: 'ledger_payout', title: '🔐 Hardware Wallet Proof', url: 'https://tesla-mining.pages.dev/assets/promos/bitcoin_ledger_payout.jpg', badge: 'Trust Proof' },
+    { id: 'gold_btc', title: '🪙 Gold Bitcoin', url: 'https://tesla-mining.pages.dev/assets/promos/bitcoin_gold_coin.jpg', badge: 'Crypto' },
+    { id: 'mobile_apps', title: '📱 Mobile Crypto Apps', url: 'https://tesla-mining.pages.dev/assets/promos/mobile_trading_apps.jpg', badge: 'Deposits' },
+    { id: 'starbox_real_proof', title: '🎮 StarBox Real Proof', url: 'https://tesla-mining.pages.dev/assets/promos/starbox_gram_proof.png', badge: 'Screenshot' },
+    { id: 'verified_payouts', title: '✅ Payout Ledger Banner', url: 'https://tesla-mining.pages.dev/assets/promos/verified_payout_banner.jpg', badge: 'Payouts' },
+    { id: 'text_only', title: 'Clean Text Only', url: '', badge: 'No Photo' },
   ];
 
   const handleApplyTemplate = (tmpl: any) => {
