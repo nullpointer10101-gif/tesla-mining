@@ -272,12 +272,14 @@ export function buildOnChainPayoutMessage(transfer, brandName = 'Tesla Mining', 
   const buttons = [
     [
       {
-        text: `✅ Verify on ${transfer.explorerName}`,
+        text: '✅ Check Transaction',
         url: transfer.txUrl,
+        style: 'success',
       },
       {
-        text: '⚡ Start Mining',
+        text: '⚡ Open Mini App',
         url: startMiningUrl,
+        style: 'primary',
       },
     ],
   ];
